@@ -1,75 +1,37 @@
-import {
-  formatGraphUrl,
-  parseGraphUrl,
-  type GraphUrlLocation,
-} from "../graph/url-state";
+import { formatGraphUrl, parseGraphPath } from "../graph/url-state";
 import type { GraphUiState } from "./code-graph";
+import { applyGlobalPathToState } from "./symbol-path-entry";
 
-/** Apply query params to the central state and return the location to restore. */
+/** Apply the shareable path; view/layout preferences live in host storage. */
 export function applyGraphUrlToState(state: GraphUiState, search: string): void {
-  const next = parseGraphUrl(search, {
-    source: state.setup.source,
-    project: state.setup.project,
-    symbol: state.setup.entry,
-    renderer: state.current.view.renderer,
-    depth: state.current.view.depth,
-    direction: state.current.view.direction,
-    layout: state.current.view.layout,
-  });
-  state.setup.source = next.source;
-  state.setup.project = next.project;
-  state.setup.entry = next.symbol;
-  state.setup.refProject = next.project;
-  state.current.view.renderer = next.renderer;
-  state.current.view.depth = next.depth;
-  state.current.view.direction = next.direction;
-  state.current.view.layout = next.layout;
-  state.current.navigation.pendingLocation = next.location;
+  const raw = parseGraphPath(search);
+  if (!raw) return;
+  // Browsers split a raw `#` into the fragment. Accept that hand-written form
+  // and canonicalize it on the next sync.
+  const fragment =
+    typeof window === "undefined" ? "" : decodeURIComponent(window.location.hash.slice(1));
+  const path = !raw.includes("#") && fragment ? `${raw}#${fragment}` : raw;
+  applyGlobalPathToState(state, path);
 }
 
-/** Canonical query params for the current low-frequency state. */
-export function graphUrlParams(
-  state: GraphUiState,
-  location: GraphUrlLocation | null,
-): URLSearchParams {
-  return new URLSearchParams(
-    formatGraphUrl(
-      {
-        source: state.setup.source,
-        project: state.setup.project,
-        symbol: state.setup.entry,
-        renderer: state.current.view.renderer,
-        depth: state.current.view.depth,
-        direction: state.current.view.direction,
-        layout: state.current.view.layout,
-      },
-      location,
-    ),
-  );
-}
-
-/** Write the canonical current state to the address bar without navigating. */
+/** Write the canonical `?path=` address without navigating. */
 export function syncGraphUrl(state: GraphUiState): void {
   if (typeof window === "undefined") return;
-  const file =
-    state.current.selection.node?.filePath ??
-    state.current.detail.symbol?.node.filePath;
-  const line =
-    state.current.selection.node?.startLine ??
-    state.current.detail.symbol?.node.startLine;
-  const params = graphUrlParams(state, file && line ? { file, line } : null);
-  // Keep embed-only knobs that are not part of the graph state.
-  const currentParams = new URLSearchParams(window.location.search);
-  for (const key of ["scale", "theme"]) {
-    const value = currentParams.get(key);
-    if (value) params.set(key, value);
+  const current = new URLSearchParams(window.location.search);
+  const extras = new URLSearchParams();
+  for (const key of ["theme"]) {
+    const value = current.get(key);
+    if (value) extras.set(key, value);
   }
-  const nextSearch = `?${params.toString()}`;
-  if (window.location.search !== nextSearch) {
+  const extra = extras.toString();
+  const nextSearch = `${formatGraphUrl(state.setup.path)}${extra ? `&${extra}` : ""}`;
+  // A raw `#symbol` is consumed into `path`; keep unrelated anchors only.
+  const hash = state.setup.path.includes("#") ? "" : window.location.hash;
+  if (window.location.search !== nextSearch || hash !== window.location.hash) {
     window.history.replaceState(
       null,
       "",
-      `${window.location.pathname}${nextSearch}${window.location.hash}`,
+      `${window.location.pathname}${nextSearch}${hash}`,
     );
   }
 }

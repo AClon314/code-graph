@@ -1,6 +1,4 @@
 {
-  // Optional: customize node rendering.
-  "node": { "renderer": "code-graph.config.mjs" },
   "backends": {
     "cbm": {
       "project": "graph-ui-svelte"

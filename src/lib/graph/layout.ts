@@ -97,8 +97,8 @@ export async function layoutGraphView(
   // The empty path bar renders a root-entry overview. ELK treats every
   // disconnected node as its own component and packs them into a very tall
   // column, so use a compact grid that stays legible when fitted.
-  if (data.root === "" && data.edges.length === 0 && data.nodes.length > 0) {
-    return gridLayout(data.nodes);
+  if (data.repository || (data.root === "" && data.edges.length === 0 && data.nodes.length > 0)) {
+    return gridLayout(data.nodes, data.edges);
   }
   const nodes = data.nodes.map((node) => ({
     id: node.id,
@@ -310,7 +310,10 @@ function fallbackPosition(
   return { nodes: positioned, width: maxX, height: maxY, edges: new Map() };
 }
 
-function gridLayout(nodes: readonly GraphViewData["nodes"][number][]): GraphLayout {
+function gridLayout(
+  nodes: readonly GraphViewData["nodes"][number][],
+  edges: GraphViewData["edges"] = [],
+): GraphLayout {
   const columns = Math.ceil(Math.sqrt(nodes.length));
   const gapX = 64;
   const gapY = 56;
@@ -321,6 +324,25 @@ function gridLayout(nodes: readonly GraphViewData["nodes"][number][]): GraphLayo
     width: NODE_WIDTH,
     height: NODE_HEIGHT,
   }));
+  const byId = new Map(placed.map((node) => [node.id, node]));
+  const laidOutEdges: LaidOutEdge[] = [];
+  for (const edge of edges) {
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    if (!source || !target) continue;
+    laidOutEdges.push({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      points:
+        edge.source === edge.target
+          ? selfLoopPoints(source)
+          : [
+              { x: round(source.x + source.width / 2), y: round(source.y + source.height / 2) },
+              { x: round(target.x + target.width / 2), y: round(target.y + target.height / 2) },
+            ],
+    });
+  }
   const width = Math.max(
     PADDING_LEFT + PADDING_RIGHT,
     (placed.at(-1)?.x ?? 0) + NODE_WIDTH + PADDING_RIGHT,
@@ -330,7 +352,7 @@ function gridLayout(nodes: readonly GraphViewData["nodes"][number][]): GraphLayo
     PADDING_TOP + PADDING_BOTTOM,
     PADDING_TOP + rows * NODE_HEIGHT + Math.max(rows - 1, 0) * gapY + PADDING_BOTTOM,
   );
-  return { width: round(width), height: round(height), nodes: placed, edges: [] };
+  return { width: round(width), height: round(height), nodes: placed, edges: laidOutEdges };
 }
 
 function uniqueEdgeId(id: string, index: number, seen: Set<string>): string {

@@ -39,8 +39,7 @@
 }
 
 .terminal-art-text {
-  margin: 0;
-  color: var(--text);
+  margin: 0;  color: var(--text);
   font-family: var(--font-code);
   font-size: var(--cg-terminal-font-size, 15px);
   line-height: 1;
@@ -53,9 +52,7 @@
 .terminal-node-hit {
   position: absolute;
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  border: 1px solid transparent;
+  margin: 0;  padding: 0;  border: 1px solid transparent;
   border-radius: 0.2rem;
   background: transparent;
   font: inherit;
@@ -119,9 +116,7 @@
   position: absolute;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  margin: 0;
-  padding: 0.5lh 1ch;
-  border-radius: 0.45rem;
+  margin: 0;  padding: 0.375lh 0.75ch;  border-radius: 0.45rem;
   background: var(--panel);
   color: var(--muted);
   font-size: 0.82rem;
@@ -234,8 +229,7 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0.55lh 0.8ch;
-  overflow: hidden;
+  padding: 0.4125lh 0.6ch;  overflow: hidden;
   color: var(--text);
   font-family: var(--font-code);
   pointer-events: none;
@@ -247,8 +241,7 @@
   flex-direction: column;
   justify-content: center;
   height: 100%;
-  gap: 0.1lh;
-}
+  gap: 0.075lh;}
 
 .code-graph-node-html .node-card-kind {
   position: absolute;

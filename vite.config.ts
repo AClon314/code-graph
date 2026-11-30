@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, stat, unlink, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,8 +21,11 @@ async function readRequestBody(req: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** Dev/preview endpoint for raw workspace config files (HTML must not be transformed). */
-function configFilesPlugin(): Plugin {
+/** Only the layered Code Graph config files may be read or edited here. */
+const CONFIG_FILE_NAME = /^\.?code-graph\.config\.(?:jsonc|css|mjs|js|json)$/i;
+
+/** Dev/preview file endpoint for Code Graph config files (HTML must not be transformed). */
+function filesPlugin(): Plugin {
   const workspace = resolve(process.env.CODE_GRAPH_WORKSPACE_ROOT ?? process.cwd());
   const globalRoot = GLOBAL_CONFIG_ROOT;
   const handler = async (
@@ -30,7 +33,12 @@ function configFilesPlugin(): Plugin {
     res: ServerResponse,
     next: () => void,
   ): Promise<void> => {
-    if (req.url?.startsWith("/__code-graph/restart-cbm")) {
+    if (!req.url) {
+      next();
+      return;
+    }
+    const requestUrl = new URL(req.url, "http://code-graph.local");
+    if (requestUrl.pathname === "/api/restart-cbm") {
       if ((req.method ?? "GET") !== "POST") {
         res.statusCode = 405;
         res.end("method not allowed");
@@ -58,11 +66,25 @@ function configFilesPlugin(): Plugin {
       }
       return;
     }
-    if (!req.url?.startsWith("/api/config-file")) {
+    if (requestUrl.pathname !== "/api/file") {
       next();
       return;
     }
-    const params = new URL(req.url, "http://code-graph.local").searchParams;
+    const params = requestUrl.searchParams;
+    const target = (requested: string): { absolute?: string; error?: string } => {
+      const absolute = resolve(workspace, requested);
+      const underWorkspace =
+        absolute === workspace || absolute.startsWith(workspace + sep);
+      const underGlobal =
+        absolute === globalRoot || absolute.startsWith(globalRoot + sep);
+      if (!underWorkspace && !underGlobal) {
+        return { error: "path outside workspace or global config" };
+      }
+      if (!CONFIG_FILE_NAME.test(basename(absolute))) {
+        return { error: "only code-graph.config.* files are allowed" };
+      }
+      return { absolute };
+    };
     if ((req.method ?? "GET") === "POST") {
       try {
         const payload = JSON.parse(await readRequestBody(req)) as {
@@ -79,22 +101,19 @@ function configFilesPlugin(): Plugin {
           res.end(JSON.stringify({ error: "path and content are required" }));
           return;
         }
-        const requested = payload.path;
-        if (!/^\.?code-graph\.config\.(jsonc|css|mjs|js|json)$/i.test(basename(requested))) {
+        const resolved = target(payload.path);
+        if (!resolved.absolute) {
           res.statusCode = 403;
-          res.setHeader("content-type", "application/json; charset=utf-8");
-          res.end(JSON.stringify({ error: "only code-graph.config.* files are writable" }));
+          res.end(resolved.error ?? "path is not an allowed code-graph config file");
           return;
         }
-        const isGlobal = payload.global === true || params.get("global") === "1";
-        const base = isGlobal ? globalRoot : workspace;
-        const absolute = resolve(base, requested);
-        if (absolute !== base && !absolute.startsWith(base + sep)) {
-          res.statusCode = 403;
-          res.end(isGlobal ? "path outside global config" : "path outside workspace");
-          return;
+        const { absolute } = resolved;
+        // Creation follows mkdir semantics: the immediate parent must already
+        // exist. writeFile itself never creates folders.
+        const parent = await stat(dirname(absolute)).catch(() => null);
+        if (!parent?.isDirectory()) {
+          throw new Error(`Parent directory does not exist: ${dirname(absolute)}`);
         }
-        await mkdir(dirname(absolute), { recursive: true });
         await writeFile(absolute, payload.content, "utf8");
         res.statusCode = 200;
         res.setHeader("content-type", "application/json; charset=utf-8");
@@ -111,20 +130,46 @@ function configFilesPlugin(): Plugin {
       }
       return;
     }
+    if ((req.method ?? "GET") === "DELETE") {
+      const requested = params.get("path") ?? "";
+      const resolved = target(requested);
+      if (!resolved.absolute) {
+        res.statusCode = 403;
+        res.end(resolved.error ?? "path is not an allowed code-graph config file");
+        return;
+      }
+      const { absolute } = resolved;
+      try {
+        await unlink(absolute);
+        res.statusCode = 200;
+        res.setHeader("content-type", "application/json; charset=utf-8");
+        res.setHeader("cache-control", "no-store");
+        res.end(JSON.stringify({ deleted: true, path: absolute }));
+      } catch (cause) {
+        const code = (cause as NodeJS.ErrnoException).code;
+        res.statusCode = code === "ENOENT" ? 404 : 500;
+        res.setHeader("content-type", "application/json; charset=utf-8");
+        res.end(
+          JSON.stringify({
+            error: cause instanceof Error ? cause.message : String(cause),
+          }),
+        );
+      }
+      return;
+    }
     if ((req.method ?? "GET") !== "GET") {
       res.statusCode = 405;
       res.end("method not allowed");
       return;
     }
     const requested = params.get("path") ?? "";
-    const isGlobal = params.get("global") === "1";
-    const base = isGlobal ? globalRoot : workspace;
-    const absolute = resolve(base, requested);
-    if (absolute !== base && !absolute.startsWith(base + sep)) {
+    const resolved = target(requested);
+    if (!resolved.absolute) {
       res.statusCode = 403;
-      res.end(isGlobal ? "path outside global config" : "path outside workspace");
+      res.end(resolved.error ?? "path is not an allowed code-graph config file");
       return;
     }
+    const { absolute } = resolved;
     try {
       const text = await readFile(absolute, "utf8");
       // The browser host imports code-graph.config.mjs through this endpoint.
@@ -139,7 +184,7 @@ function configFilesPlugin(): Plugin {
       res.setHeader("cache-control", "no-store");
       res.end(text);
     } catch {
-      if (new URL(req.url, "http://code-graph.local").searchParams.has("optional")) {
+      if (params.has("optional")) {
         res.statusCode = 200;
         res.setHeader("cache-control", "no-store");
         res.end("");
@@ -150,7 +195,7 @@ function configFilesPlugin(): Plugin {
     }
   };
   return {
-    name: "code-graph-config-files",
+    name: "code-graph-files",
     configureServer(server) {
       server.middlewares.use(handler);
     },
@@ -184,7 +229,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [svelte(), configFilesPlugin()],
+    plugins: [svelte(), filesPlugin()],
     define: {
       // The browser host has no Node `process`; bake the caller's cwd in so
       // copied absolute paths are meaningful in `bun run web`.

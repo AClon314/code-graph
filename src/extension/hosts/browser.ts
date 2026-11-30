@@ -6,20 +6,25 @@ import {
 } from "../api";
 import { requestCbm } from "../../lib/cbm-request";
 import { JumpClient } from "../../lib/jump/client";
-import {
-  CSS_CONFIG_FILE,
-  TEAM_CONFIG_FILE,
-  configPaths,
-  loadProjectConfig,
-  resolveNodeRendererPath,
-} from "../../lib/config";
+import { configPaths, resolveNodeRendererPath } from "../../lib/config";
 
 /**
  * Standalone `vite dev` host. It keeps the previous behaviour: jump through
  * the local JSON-RPC bridge instead of a real editor API.
  */
+const STORAGE_PREFIX = "code-graph.";
+
+function localStore(): Storage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function createExtensionApi(): ExtensionApi {
   const jump = new JumpClient();
+  const memory = new Map<string, unknown>();
   return {
     runtime: "browser",
     async getConfig(requestedBackend?: ExtensionConfig["backend"]) {
@@ -34,34 +39,30 @@ export function createExtensionApi(): ExtensionApi {
           ? env.VITE_SCIP_PROJECT ??
             (baseProject.endsWith("-scip") ? baseProject : `${baseProject}-scip`)
           : baseProject;
+      const workspaceRoot =
+        env.VITE_WORKSPACE_ROOT ??
+        (typeof __CODE_GRAPH_WORKSPACE_ROOT__ === "string"
+          ? __CODE_GRAPH_WORKSPACE_ROOT__
+          : "");
       const globalRoot =
         typeof __CODE_GRAPH_GLOBAL_CONFIG__ === "string"
           ? __CODE_GRAPH_GLOBAL_CONFIG__
           : "__global";
       const readConfigFile = async (path: string): Promise<string | null> => {
-        const globalFile = path.startsWith(`${globalRoot}/`);
-        const relative = globalFile
-          ? path.slice(globalRoot.length + 1)
-          : path.replace(/^\/+/, "");
-        const query = new URLSearchParams({ path: relative, optional: "1" });
-        if (globalFile) query.set("global", "1");
-        const response = await fetch(`/api/config-file?${query}`, {
-          cache: "no-store",
-        });
+        const query = new URLSearchParams({ path, optional: "1" });
+        const response = await fetch(`/api/file?${query}`, { cache: "no-store" });
         return response.ok ? response.text() : null;
       };
-      const loaded = await loadProjectConfig("/", readConfigFile, globalRoot).catch(
-        () => ({ config: {}, sources: [], layers: [] }),
+      const nodeRendererPath = await resolveNodeRendererPath(
+        workspaceRoot,
+        readConfigFile,
+        globalRoot,
       );
-      const nodeRendererPath = env.VITE_NODE_RENDERER || (await resolveNodeRendererPath("/", loaded, readConfigFile, globalRoot));
-      const paths = configPaths("/", globalRoot);
+      const paths = configPaths(workspaceRoot, globalRoot);
       const fileUrl = (path: string, optional = false) => {
-        const globalFile = path.startsWith(`${globalRoot}/`);
-        const relative = globalFile ? path.slice(globalRoot.length + 1) : path.replace(/^\/+/, "");
-        const query = new URLSearchParams({ path: relative });
-        if (globalFile) query.set("global", "1");
+        const query = new URLSearchParams({ path });
         if (optional) query.set("optional", "1");
-        return `/api/config-file?${query}`;
+        return `/api/file?${query}`;
       };
       const nodeRendererUrl = fileUrl(nodeRendererPath);
       const styleUrls = [
@@ -79,13 +80,9 @@ export function createExtensionApi(): ExtensionApi {
           (typeof location === "undefined" ? DEFAULT_CONFIG.cbmBaseUrl : location.origin),
         project,
         symbolEntry: env.VITE_SYMBOL_ENTRY ?? DEFAULT_CONFIG.symbolEntry,
-        workspaceRoot:
-          env.VITE_WORKSPACE_ROOT ??
-          (typeof __CODE_GRAPH_WORKSPACE_ROOT__ === "string"
-            ? __CODE_GRAPH_WORKSPACE_ROOT__
-            : ""),
-        configPath: env.VITE_CONFIG_PATH ?? TEAM_CONFIG_FILE,
-        cssPath: env.VITE_CSS_PATH ?? CSS_CONFIG_FILE,
+        workspaceRoot,
+        configPath: env.VITE_CONFIG_PATH ?? paths.project.jsonc,
+        cssPath: env.VITE_CSS_PATH ?? paths.project.css,
         nodeRendererPath,
         globalConfigPath: paths.global?.jsonc ?? "",
         globalCssPath: paths.global?.css ?? "",
@@ -104,7 +101,7 @@ export function createExtensionApi(): ExtensionApi {
       console.info(`[code-graph] open settings: ${query}`);
     },
     async restartCbm() {
-      const response = await fetch("/__code-graph/restart-cbm", {
+      const response = await fetch("/api/restart-cbm", {
         method: "POST",
         headers: { accept: "application/json" },
       });
@@ -124,6 +121,29 @@ export function createExtensionApi(): ExtensionApi {
     },
     setStatus(message) {
       console.info(`[code-graph] ${message}`);
+    },
+    async readStorage(key) {
+      const store = localStore();
+      if (!store) return memory.get(key);
+      try {
+        const raw = store.getItem(`${STORAGE_PREFIX}${key}`);
+        return raw ? (JSON.parse(raw) as unknown) : undefined;
+      } catch (cause) {
+        console.warn(`[code-graph] storage read failed: ${key}`, cause);
+        return undefined;
+      }
+    },
+    async writeStorage(key, value) {
+      const store = localStore();
+      if (!store) {
+        memory.set(key, value);
+        return;
+      }
+      try {
+        store.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(value));
+      } catch (cause) {
+        console.warn(`[code-graph] storage write failed: ${key}`, cause);
+      }
     },
   };
 }

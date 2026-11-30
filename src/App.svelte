@@ -54,7 +54,7 @@
   import { fetchRootsFor, loadProjectNames } from "./lib/graph/loaders";
   import { progressLabel } from "./lib/graph/loading";
   import { rootsOverview } from "./lib/graph/overview";
-  import { matchLocation, navigationTarget } from "./lib/graph/navigation";
+  import { navigationTarget } from "./lib/graph/navigation";
   import { ProgressController } from "./lib/state/progress";
   import {
     loadNodeHtmlRenderer,
@@ -72,12 +72,20 @@
   } from "./lib/actions/setup";
   import {
     applyEntryPath,
+    applyGlobalPathToState,
     pathForCandidate,
     resolveEntryPath,
     setPathToWorkspaceRoot,
   } from "./lib/state/symbol-path-entry";
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
+  import { parseGraphPath } from "./lib/graph/url-state";
+  import {
+    createUiStatePersistence,
+    loadPersistedUiState,
+    restoreUiState,
+    snapshotUiState,
+  } from "./lib/state/persisted";
   const computedSource = new ComputedSource();
 
   // All low-frequency UI state is one JSON-safe object. Zoom/pan gesture state
@@ -102,9 +110,16 @@
   let graphView = $state<GraphViewHandle>();
   let nodeRender = $state<NodeHtmlRenderer | null>(null);
   let searchCursor = $state(-1);
-  let copyFlash = $state(false);
-  const copyFlashController = createCopyFlash((active) => (copyFlash = active));
+  let copyFlash = $state(0);
+  const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
+  const persistence = createUiStatePersistence(extensionApi);
+  let persistenceReady = $state(false);
+  $effect(() => {
+    if (!persistenceReady) return;
+    snapshotUiState(codeGraph);
+    persistence.save(codeGraph);
+  });
 
   const selectedNode = $derived(
     codeGraph.current.graph?.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? codeGraph.current.selection.node,
@@ -181,7 +196,7 @@
       codeGraph.current.load.graph = false;
       codeGraph.current.status.graphError = "";
       codeGraph.setup.roots = [];
-      syncUrl();
+      syncGraphUrl(codeGraph);
       return;
     }
     void loadProjects();
@@ -194,7 +209,7 @@
       codeGraph.current.status.error = "";
       codeGraph.current.status.errorFix = null;
       await loadOverview(id);
-      syncUrl();
+      syncGraphUrl(codeGraph);
       return;
     }
 
@@ -234,7 +249,7 @@
       codeGraph.current.graph = null;
       codeGraph.current.status.graphError = "";
     }
-    syncUrl();
+    syncGraphUrl(codeGraph);
   }
 
   async function loadOverview(request: number): Promise<void> {
@@ -248,8 +263,22 @@
     codeGraph.current.graph = null;
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
-    progress.begin("Loading entries", null);
+    progress.begin("Loading repository", null);
     try {
+      const source = currentSource();
+      let repository: GraphViewData | null = null;
+      if (source.repository) {
+        try {
+          repository = await source.repository(codeGraph.setup.project);
+        } catch (cause) {
+          console.warn("[code-graph] repository map unavailable", cause);
+        }
+      }
+      if (id !== graphRequestId || request !== requestId) return;
+      if (repository && repository.nodes.length > 0) {
+        codeGraph.current.graph = repository;
+        return;
+      }
       await loadRoots();
       if (id !== graphRequestId || request !== requestId) return;
       const roots = codeGraph.setup.roots;
@@ -341,7 +370,6 @@
       }
       const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-      applyPendingLocation(next);
     } catch (cause) {
       if (id !== graphRequestId || request !== requestId) return;
       codeGraph.current.status.graphError = errorMessage(cause);
@@ -411,16 +439,18 @@
     let disposed = false;
 
     void (async () => {
+      const stored = await loadPersistedUiState(extensionApi);
       try {
-        const config = await extensionApi.getConfig();
+        const config = await extensionApi.getConfig(stored?.backend);
         if (disposed) return;
         codeGraph.setup.runtime = extensionApi.runtime;
         applyExtensionConfig(codeGraph, config);
+        if (stored) restoreUiState(codeGraph, stored);
         applyConfigStyles(config.styleUrls);
         nodeRender = await loadNodeHtmlRenderer(config.nodeRendererUrl);
         if (disposed) return;
-        if (config.project) codeGraph.setup.project = config.project;
-        if (config.symbolEntry) codeGraph.setup.entry = config.symbolEntry;
+        if (!stored?.project && config.project) codeGraph.setup.project = config.project;
+        if (!stored?.path && config.symbolEntry) codeGraph.setup.entry = config.symbolEntry;
       } catch (cause) {
         console.error("[code-graph] config load failed", cause);
         codeGraph.current.status.error = formatCbmEndpointError(cause);
@@ -429,9 +459,14 @@
       }
 
       if (disposed) return;
-      if (codeGraph.setup.source === "cbm") await loadProjects(true);
+      const urlPath = typeof window === "undefined" ? null : parseGraphPath(window.location.search);
+      if (codeGraph.setup.source === "cbm") {
+        await loadProjects(!urlPath && !stored?.path && !stored?.project);
+      }
       if (disposed) return;
-      applyUrl();
+      if (stored?.path) applyGlobalPathToState(codeGraph, stored.path);
+      applyGraphUrlToState(codeGraph, window.location.search);
+      persistenceReady = true;
       void load();
     })();
 
@@ -445,29 +480,9 @@
     };
   });
 
-  function applyUrl(): void {
-    if (typeof window === "undefined") return;
-    applyGraphUrlToState(codeGraph, window.location.search);
-  }
-
   function onPopState(): void {
-    applyUrl();
+    applyGraphUrlToState(codeGraph, window.location.search);
     void load();
-  }
-
-  function syncUrl(): void {
-    syncGraphUrl(codeGraph);
-  }
-
-  function applyPendingLocation(next: GraphViewData): void {
-    const match = matchLocation(next.nodes, codeGraph.current.navigation.pendingLocation);
-    if (!match) return;
-    codeGraph.current.navigation.pendingLocation = null;
-    codeGraph.current.selection.id = match.id;
-    codeGraph.current.selection.node = match;
-    codeGraph.setup.entry = match.qualifiedName || match.id;
-    codeGraph.setup.path = pathForCandidate(match, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    void selectGraphNode(match);
   }
 
   async function setKind(next: SourceKind): Promise<void> {
@@ -528,14 +543,14 @@
     codeGraph.setup.entry = resolved.qualifiedName;
     codeGraph.setup.path = pathForCandidate(resolved, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     codeGraph.current.ui.inspectorOpen = true;
-    syncUrl();
+    syncGraphUrl(codeGraph);
     void load();
   }
 
   function changeRenderer(value: string): void {
     if (value !== "d3" && value !== "orchgraph") return;
     codeGraph.current.view.renderer = value;
-    syncUrl();
+    syncGraphUrl(codeGraph);
   }
 
   function onDepthChange(event: Event): void {
@@ -547,7 +562,7 @@
     const text = input.value.trim();
     if (!text) {
       codeGraph.current.view.depth = null;
-      syncUrl();
+      syncGraphUrl(codeGraph);
       void reloadGraph();
       return;
     }
@@ -558,31 +573,31 @@
     }
     const reuseRootBundle = codeGraph.current.view.depth === null;
     codeGraph.current.view.depth = next;
-    syncUrl();
+    syncGraphUrl(codeGraph);
     void reloadGraph(reuseRootBundle);
   }
 
   function changeLayout(value: string): void {
     if (!(LAYOUT_ALGORITHMS as readonly string[]).includes(value)) return;
     codeGraph.current.view.layout = value as LayoutAlgorithm;
-    syncUrl();
+    syncGraphUrl(codeGraph);
   }
 
   function changeDirection(value: string): void {
     if (value !== "both" && value !== "callers" && value !== "callees") return;
     const reuseRootBundle = codeGraph.current.view.depth === null;
     codeGraph.current.view.direction = value;
-    syncUrl();
+    syncGraphUrl(codeGraph);
     void reloadGraph(reuseRootBundle);
   }
 
-  function openConfigFile(path: string, global = false): void {
+  function openConfigFile(path: string): void {
     openConfigPath(
       path,
       codeGraph.setup.runtime,
       extensionApi,
       codeGraph.current.status,
-      global,
+      codeGraph.setup.workspaceRoot,
     );
   }
 
@@ -593,15 +608,20 @@
     codeGraph.current.detail.symbol = null;
     codeGraph.current.detail.error = "";
     codeGraph.current.ui.inspectorOpen = false;
-    syncUrl();
+    syncGraphUrl(codeGraph);
   }
 
   async function selectGraphNode(node: GraphViewNode): Promise<void> {
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
-    codeGraph.setup.entry = node.qualifiedName || node.id;
+    // A node selected in the full repository view is a focus target, not a
+    // new BFS root; keep reload on the whole repository until the path bar
+    // explicitly enters a symbol.
+    if (!codeGraph.current.graph?.repository) {
+      codeGraph.setup.entry = node.qualifiedName || node.id;
+    }
     codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    syncUrl();
+    syncGraphUrl(codeGraph);
     if (codeGraph.current.ui.inspectorOpen) {
       await loadDetail(node);
     } else {
@@ -805,9 +825,11 @@
   function jumpFromNode(node: GraphViewNode): void {
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
-    codeGraph.setup.entry = node.qualifiedName || node.id;
+    if (!codeGraph.current.graph?.repository) {
+      codeGraph.setup.entry = node.qualifiedName || node.id;
+    }
     codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    syncUrl();
+    syncGraphUrl(codeGraph);
     void jumpToLocation(node, codeGraph.setup.project, extensionApi, codeGraph.current.status);
   }
 
@@ -968,13 +990,21 @@
         graphLoaded={Boolean(codeGraph.current.graph)}
         projects={codeGraph.setup.projectRows}
         fetchCbm={(request) => extensionApi.fetchCbm(request)}
+        indexing={codeGraph.current.status.action.startsWith("Indexing ")}
         ontogglesearch={toggleSearch}
         ontogglesetup={toggleSetup}
         ontoggledetails={toggleInspector}
         onfit={() => graphView?.fit()}
         copyFlash={copyFlash}
         oncopy={() => void copyWithMode(codeGraph.current.ui.copyMode)}
-        onsave={() => saveToolbar({ mode: codeGraph.current.ui.saveMode, view: graphView, entry: codeGraph.setup.entry, status: codeGraph.current.status })}
+        onsave={() => {
+          void saveToolbar({
+            mode: codeGraph.current.ui.saveMode,
+            view: graphView,
+            entry: codeGraph.setup.entry,
+            status: codeGraph.current.status,
+          });
+        }}
         onentrycommit={onEntryCommit}
         onindex={(folder) => commitSetupPath(codeGraph, `${folder}//`, (request) => extensionApi.fetchCbm(request), async () => { await loadProjects(); await load(); })}
       />

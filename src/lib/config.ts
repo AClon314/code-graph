@@ -24,17 +24,9 @@ export interface BackendConfig {
   symbolEntry?: string;
 }
 
-export interface NodeConfig {
-  /** Workspace-relative renderer; default `code-graph.config.mjs`. */
-  renderer?: string;
-}
-
 export interface ProjectConfig {
-  /** Optional node renderer module. */
-  node?: NodeConfig;
   /** Fallback project for both backends. */
   project?: string;
-  /** Fallback graph root for both backends. */
   symbolEntry?: string;
   backends?: Partial<Record<ConfigBackend, BackendConfig>>;
 }
@@ -48,8 +40,6 @@ export interface ConfigSource {
 export interface LoadedProjectConfig {
   config: ProjectConfig;
   sources: ConfigSource[];
-  /** Per-layer configs, including empty missing layers (for renderer lookup). */
-  layers: Array<{ layer: ConfigLayer; config: ProjectConfig }>;
 }
 
 export interface ConfigPathSet {
@@ -73,8 +63,6 @@ export const PERSONAL_RENDERER_FILE = `.${CONFIG_BASENAME}.mjs`;
 export const GLOBAL_CONFIG_DIR_NAME = "code-graph";
 
 export const TEAM_CONFIG_TEMPLATE = `{
-  // Optional: customize node rendering with a shared renderer module.
-  "node": { "renderer": "code-graph.config.mjs" },
   "backends": {
     // "cbm": { "project": "my-cbm-project" },
     // "scip": { "project": "my-scip-project" }
@@ -83,10 +71,11 @@ export const TEAM_CONFIG_TEMPLATE = `{
 `;
 
 export const CSS_CONFIG_TEMPLATE = `/*
- * Code Graph style overrides. Set one scale for the whole shell:
+ * Code Graph style overrides. Spacing and typography have separate knobs:
  *
  * :root {
- *   --code-graph-ui-scale: 0.95;
+ *   --code-graph-ui-scale: 1;       // spacing / chrome (normalized default)
+ *   --code-graph-font-size: 17px;   // text only
  * }
  */
 `;
@@ -154,47 +143,25 @@ export function projectConfigPaths(root: string): { team: string; personal: stri
   return { team: paths.project.jsonc, personal: paths.personal.jsonc };
 }
 
-/** Absolute path of the configured node renderer (default project file). */
-export function nodeRendererPath(root: string, config: ProjectConfig): string {
-  const relative = config.node?.renderer?.trim() || NODE_RENDERER_FILE;
-  return relative.startsWith("/") ? relative : joinPath(root, relative);
+/** Absolute path of the canonical renderer for a workspace. */
+export function nodeRendererPath(root: string): string {
+  return joinPath(root, NODE_RENDERER_FILE);
 }
 
-/** Pick the highest layer that supplies an existing renderer module. */
+/** Pick the highest existing layer that supplies `code-graph.config.mjs`. */
 export async function resolveNodeRendererPath(
   root: string,
-  loaded: LoadedProjectConfig,
   readFile: (path: string) => string | null | Promise<string | null>,
   globalRoot?: string,
 ): Promise<string> {
   const paths = configPaths(root, globalRoot);
-  const byLayer = new Map(loaded.layers.map((entry) => [entry.layer, entry.config]));
   const candidates = [
-    {
-      base: root,
-      config: byLayer.get("personal") ?? {},
-      fallback: paths.personal.renderer,
-    },
-    {
-      base: root,
-      config: byLayer.get("project") ?? {},
-      fallback: paths.project.renderer,
-    },
-    {
-      base: globalRoot ?? root,
-      config: byLayer.get("global") ?? {},
-      fallback: paths.global?.renderer,
-    },
-  ];
+    paths.personal.renderer,
+    paths.project.renderer,
+    paths.global?.renderer,
+  ].filter((path): path is string => Boolean(path));
 
-  for (const entry of candidates) {
-    const explicit = entry.config.node?.renderer?.trim();
-    const path = explicit
-      ? explicit.startsWith("/")
-        ? explicit
-        : joinPath(entry.base, explicit)
-      : entry.fallback;
-    if (!path) continue;
+  for (const path of candidates) {
     try {
       const text = await readFile(path);
       if (text !== null && text.trim() !== "") return path;
@@ -218,7 +185,6 @@ export async function loadProjectConfig(
     { path: paths.personal.jsonc, layer: "personal" },
   ];
   const sources: ConfigSource[] = [];
-  const perLayer: Array<{ layer: ConfigLayer; config: ProjectConfig }> = [];
   let merged: ProjectConfig = {};
 
   for (const entry of layers) {
@@ -230,7 +196,6 @@ export async function loadProjectConfig(
     }
     if (text === null || text.trim() === "") {
       sources.push({ path: entry.path, layer: entry.layer, found: false });
-      perLayer.push({ layer: entry.layer, config: {} });
       continue;
     }
     let parsed: unknown;
@@ -243,10 +208,9 @@ export async function loadProjectConfig(
       throw new ProjectConfigError(entry.path, "top-level value must be an object");
     }
     sources.push({ path: entry.path, layer: entry.layer, found: true });
-    perLayer.push({ layer: entry.layer, config: parsed as ProjectConfig });
     merged = mergeValue(merged, parsed) as ProjectConfig;
   }
-  return { config: merged, sources, layers: perLayer };
+  return { config: merged, sources };
 }
 
 /** Read/merge all layers, creating project defaults only when no JSONC exists. */
@@ -290,7 +254,7 @@ async function ensureNodeRenderer(
   globalRoot?: string,
 ): Promise<void> {
   try {
-    const path = await resolveNodeRendererPath(root, loaded, io.readFile, globalRoot);
+    const path = await resolveNodeRendererPath(root, io.readFile, globalRoot);
     const existing = await io.readFile(path);
     if (!existing || !existing.trim()) await io.writeFile(path, DEFAULT_NODE_RENDERER);
   } catch {

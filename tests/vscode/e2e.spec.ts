@@ -35,11 +35,11 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
 
   // The app runs in a nested vscode-webview iframe whose URL is the Svelte app.
   await expect
-    .poll(() => page.frames().some((frame) => frame.url().includes("source=computed")), {
+    .poll(() => page.frames().some((frame) => frame.url().includes("path=")), {
       timeout: 30_000,
     })
     .toBe(true);
-  const app = page.frames().find((frame) => frame.url().includes("source=computed"));
+  const app = page.frames().find((frame) => frame.url().includes("path="));
   if (!app) throw new Error("Code Graph webview frame not found");
 
   await expect(app.getByRole("button", { name: "Code Graph setup" })).toBeVisible();

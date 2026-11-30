@@ -1,5 +1,5 @@
 import type { CbmHttpRequest, CbmHttpResponse } from "./cbm-request";
-import { toUnixPath } from "./symbol-path";
+import { sameRootPath, toUnixPath } from "./symbol-path";
 
 export type CbmFetch = (
   request: CbmHttpRequest,
@@ -169,16 +169,10 @@ export async function staleCbmProjects(
   return stale;
 }
 
-/**
- * Port of cbm's `cbm_project_name_from_path` for the UI's folder-index path.
- * Keeps safe ASCII, maps other ASCII to '-', non-ASCII UTF-8 bytes to hex,
- * collapses repeated '-'/'.', trims leading separators and trailing '-'.
- */
-export function cbmProjectNameFromPath(path: string): string {
-  const normalized = toUnixPath(path).replace(/\/+$/, "");
-  if (!normalized || /^[/\\:]+$/.test(path)) return "root";
+/** Sanitize one folder segment; "--" is reserved for joining candidates. */
+function cbmProjectNameSegment(segment: string): string {
   let mapped = "";
-  for (const character of normalized) {
+  for (const character of segment) {
     const code = character.codePointAt(0) ?? 0;
     if (code < 0x80) {
       mapped += /[A-Za-z0-9._-]/.test(character) ? character : "-";
@@ -188,7 +182,59 @@ export function cbmProjectNameFromPath(path: string): string {
       }
     }
   }
-  mapped = mapped.replace(/-{2,}/g, "-").replace(/\.{2,}/g, ".");
+  mapped = mapped.replace(/\.{2,}/g, ".");
   mapped = mapped.replace(/^[-.]+/, "").replace(/-+$/, "");
   return mapped || "root";
+}
+
+/** Mirror cbm's 200-byte filename cap; longer names get an FNV-1a suffix. */
+function boundProjectName(name: string): string {
+  if (name.length <= 200) return name;
+  let hash = 2166136261;
+  for (const byte of new TextEncoder().encode(name)) {
+    hash ^= byte;
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return `${name.slice(0, 191)}-${hash.toString(16).padStart(8, "0")}`;
+}
+
+/**
+ * Privacy-preserving project-name candidates, shortest first:
+ * gpen-js, me--gpen-js, home--me--gpen-js, ...
+ * `--` is the folder boundary. A folder name containing `--` is accepted as
+ * an intentional readability tradeoff; this identity is not a lossless path.
+ */
+export function cbmProjectNameCandidates(path: string): string[] {
+  const normalized = toUnixPath(path).replace(/\/+$/, "");
+  if (!normalized || /^[/\\:]+$/.test(path)) return ["root"];
+  const segments = normalized.split("/").filter(Boolean);
+  if (segments.length === 0) return ["root"];
+  const candidates: string[] = [];
+  for (let suffix = 1; suffix <= segments.length; suffix++) {
+    const parts = segments.slice(segments.length - suffix).map(cbmProjectNameSegment);
+    candidates.push(boundProjectName(parts.join("--")));
+  }
+  return candidates;
+}
+
+/**
+ * Default project name for a new folder index: the last folder segment, with
+ * parent segments prepended only when an existing project already owns it.
+ * Returns an existing name first when the root is already indexed, preserving
+ * old full-path indexes.
+ */
+export function cbmProjectNameForIndex(
+  path: string,
+  rows: readonly CbmProject[] = [],
+): string {
+  const existing = rows.find((row) => sameRootPath(row.rootPath, path));
+  if (existing) return existing.name;
+  const used = new Set(rows.map((row) => row.name));
+  const candidates = cbmProjectNameCandidates(path);
+  return candidates.find((name) => !used.has(name)) ?? candidates.at(-1) ?? "root";
+}
+
+/** Default project name for a new folder index (shortest candidate). */
+export function cbmProjectNameFromPath(path: string): string {
+  return cbmProjectNameCandidates(path)[0] ?? "root";
 }

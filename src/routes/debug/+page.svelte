@@ -153,8 +153,7 @@
   .debug-page {
     height: 100%;
     overflow: auto;
-    padding: 4lh clamp(1rem, 5vw, 4rem);
-    background:
+    padding: 3lh clamp(1rem, 5vw, 4rem);    background:
       linear-gradient(180deg, var(--cg-bg), var(--cg-panel) 140%);
     color: var(--cg-text);
   }
@@ -162,16 +161,13 @@
   .debug-head,
   .demo {
     max-width: 760px;
-    margin: 0 auto;
-  }
+    margin: 0 auto;  }
 
   .debug-head {
-    padding-bottom: 2lh;
-  }
+    padding-bottom: 1.5lh;  }
 
   .eyebrow {
-    margin: 0 0 0.5lh;
-    color: var(--cg-muted);
+    margin: 0 0 0.375lh;    color: var(--cg-muted);
     font-family: var(--cg-font-mono);
     font-size: 0.72rem;
     letter-spacing: 0.08em;
@@ -185,15 +181,13 @@
 
   .lede {
     max-width: 62ch;
-    margin: 0.75lh 0 0;
-    color: var(--cg-muted);
+    margin: 0.5625lh 0 0;    color: var(--cg-muted);
     line-height: 1.5;
   }
 
   kbd,
   code {
-    padding: 0.05lh 0.45ch;
-    border: 1px solid var(--cg-line);
+    padding: 0.0375lh 0.3375ch;    border: 1px solid var(--cg-line);
     border-radius: 0.2rem;
     background: var(--cg-panel);
     font-family: var(--cg-font-mono);
@@ -202,31 +196,26 @@
 
   .demo {
     display: grid;
-    gap: 2lh;
-    padding: 2lh;
-    border: 1px solid var(--cg-line);
+    gap: 1.5lh;    padding: 1.5lh;    border: 1px solid var(--cg-line);
     background: color-mix(in srgb, var(--cg-panel) 70%, transparent);
   }
 
   .demo-row {
     display: grid;
-    gap: 0.6lh;
-  }
+    gap: 0.45lh;  }
 
   .demo-label {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 2ch;
-  }
+    gap: 1.5ch;  }
 
   label {
     font-weight: 600;
   }
 
   .hint {
-    margin: 0;
-    color: var(--cg-muted);
+    margin: 0;    color: var(--cg-muted);
     font-size: 0.8rem;
   }
 
@@ -234,19 +223,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.5ch;
-  }
+    gap: 1.125ch;  }
 
   .controls label {
     display: inline-flex;
     align-items: center;
-    gap: 0.5ch;
-    font-weight: 400;
+    gap: 0.375ch;    font-weight: 400;
   }
 
   button {
-    padding: 0.3lh 1ch;
-    border: 1px solid var(--cg-line);
+    padding: 0.225lh 0.75ch;    border: 1px solid var(--cg-line);
     border-radius: 0.25rem;
     background: var(--cg-panel);
     color: var(--cg-text);
@@ -266,16 +252,13 @@
 
   @media (max-width: 600px) {
     .debug-page {
-      padding: 2lh 1rem;
-    }
+      padding: 1.5lh 1rem;    }
 
     .demo {
-      padding: 1.5lh 1rem;
-    }
+      padding: 1.125lh 1rem;    }
 
     .demo-label {
       display: grid;
-      gap: 0.2lh;
-    }
+      gap: 0.15lh;    }
   }
 </style>

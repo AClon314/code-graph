@@ -3,9 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { createGraphUiState } from "../src/lib/state/code-graph";
 import {
   applyEntryPath,
+  applyGlobalPathToState,
   folderEntryPath,
+  qualifiedNameForPath,
   resolveEntryPath,
 } from "../src/lib/state/symbol-path-entry";
+import { GlobalSymbolPath } from "../src/lib/symbol-path";
 import { projectForRoot } from "../src/lib/graph/loaders";
 
 function state() {
@@ -37,6 +40,20 @@ describe("symbol path entry", () => {
     expect(applyEntryPath(value, "/C:/repo//")).toBeNull();
     expect(value.setup.project).toBe("repo");
     expect(value.setup.path).toBe("repo//");
+  });
+
+  test("turns a shareable path into a backend QN before roots load", () => {
+    const value = state();
+    applyGlobalPathToState(value, "repo//src/lib/user-repo.ts#UserRepo");
+    expect(value.setup.project).toBe("repo");
+    expect(value.setup.entry).toBe("repo.src.lib.user-repo.UserRepo");
+    expect(value.setup.path).toBe("repo//src/lib/user-repo.ts#UserRepo");
+    expect(
+      qualifiedNameForPath(
+        new GlobalSymbolPath("/C:/repo//src/lib/user-repo.ts#UserRepo", "/C:/repo"),
+        "repo",
+      ),
+    ).toBe("repo.src.lib.user-repo.UserRepo");
   });
 
   test("selects a unique project by root and rejects ambiguous roots", () => {

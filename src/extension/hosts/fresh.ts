@@ -11,6 +11,7 @@ import { CSS_CONFIG_FILE, TEAM_CONFIG_FILE } from "../../lib/config";
 interface FreshEditor {
   openFile(path: string, line: number, column: number): void;
   readFile?(path: string): string | null;
+  writeFile?(path: string, content: string): void;
   setStatus(message: string): void;
 }
 
@@ -23,11 +24,11 @@ type FreshGlobals = {
   CODE_NAV_SYMBOL_ENTRY?: string;
   CODE_NAV_SOURCE?: ExtensionConfig["source"];
   CODE_NAV_CONFIG?: string;
-  CODE_NAV_NODE_RENDERER?: string;
   CODE_NAV_GLOBAL_CONFIG?: string;
   CODE_NAV_GLOBAL_CSS?: string;
   CODE_NAV_GLOBAL_RENDERER?: string;
   CODE_NAV_CBM_BASE?: string;
+  CODE_NAV_UI_STATE?: string;
 };
 
 /**
@@ -35,12 +36,13 @@ type FreshGlobals = {
  * module is the only host included in that bundle.
  */
 export function createExtensionApi(): ExtensionApi {
+  let cache: Record<string, unknown> | null = null;
+  const memory = new Map<string, unknown>();
   return {
     runtime: "fresh",
     async getConfig(requestedBackend?: ExtensionConfig["backend"]) {
       const globals = globalThis as unknown as FreshGlobals;
-      const nodeRendererPath =
-        globals.CODE_NAV_NODE_RENDERER ?? NODE_RENDERER_FILE;
+      const nodeRendererPath = NODE_RENDERER_FILE;
       return {
         backend: requestedBackend ?? globals.CODE_NAV_BACKEND ?? DEFAULT_CONFIG.backend,
         source: globals.CODE_NAV_SOURCE ?? DEFAULT_CONFIG.source,
@@ -78,7 +80,53 @@ export function createExtensionApi(): ExtensionApi {
     setStatus(message) {
       getEditor().setStatus(message);
     },
+    async readStorage(key) {
+      const values = await readStateFile();
+      return values ? values[key] : memory.get(key);
+    },
+    async writeStorage(key, value) {
+      const values = (await readStateFile()) ?? {};
+      values[key] = value;
+      cache = values;
+      memory.set(key, value);
+      writeStateFile(values);
+    },
   };
+
+  function statePath(): string {
+    const globals = globalThis as unknown as FreshGlobals;
+    if (globals.CODE_NAV_UI_STATE) return globals.CODE_NAV_UI_STATE;
+    if (globals.CODE_NAV_GLOBAL_CONFIG) {
+      return globals.CODE_NAV_GLOBAL_CONFIG.replace(/[^/\\]+$/, "ui-state.json");
+    }
+    const root = globals.CODE_NAV_ROOT;
+    return root ? `${root.replace(/\/+$/, "")}/.code-graph-ui.json` : ".code-graph-ui.json";
+  }
+
+  async function readStateFile(): Promise<Record<string, unknown> | null> {
+    if (cache) return cache;
+    try {
+      const text = getEditor().readFile?.(statePath());
+      if (!text) return null;
+      const parsed: unknown = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+      cache = parsed as Record<string, unknown>;
+      return cache;
+    } catch (cause) {
+      console.debug("[code-graph] storage read failed", cause);
+      return null;
+    }
+  }
+
+  function writeStateFile(values: Record<string, unknown>): void {
+    const editor = getEditor();
+    if (!editor.writeFile) return;
+    try {
+      editor.writeFile(statePath(), JSON.stringify(values, null, 2) + "\n");
+    } catch (cause) {
+      console.debug("[code-graph] storage write failed", cause);
+    }
+  }
 }
 
 function cbmBase(): string {

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  cbmProjectNameCandidates,
+  cbmProjectNameForIndex,
   cbmProjectNameFromPath,
   deleteCbmProjectViaApi,
   fetchCbmProjects,
@@ -50,11 +52,44 @@ describe("cbm project discovery", () => {
     expect(calls[0]).toMatchObject({ path: "/rpc", method: "POST" });
   });
 
-  test("derives the same default project name as cbm", () => {
+  test("uses the last folder segment by default", () => {
     expect(
       cbmProjectNameFromPath("/home/n/document/code/gpen/gpen-js/rules/cbm/graph-ui-svelte"),
+    ).toBe("graph-ui-svelte");
+    expect(cbmProjectNameFromPath("/tmp/我的 project")).toBe("e68891e79a84-project");
+  });
+
+  test("prepends parent folders only when the short name collides", () => {
+    const path = "/home/n/document/code/gpen/gpen-js/rules/cbm/graph-ui-svelte";
+    expect(cbmProjectNameCandidates(path).slice(0, 3)).toEqual([
+      "graph-ui-svelte",
+      "cbm--graph-ui-svelte",
+      "rules--cbm--graph-ui-svelte",
+    ]);
+    expect(
+      cbmProjectNameForIndex(path, [
+        { name: "graph-ui-svelte", rootPath: "/other/graph-ui-svelte", branch: "main" },
+      ]),
+    ).toBe("cbm--graph-ui-svelte");
+    expect(
+      cbmProjectNameForIndex(path, [
+        { name: "graph-ui-svelte", rootPath: "/other/graph-ui-svelte", branch: "main" },
+        { name: "cbm--graph-ui-svelte", rootPath: "/other/cbm", branch: "main" },
+      ]),
+    ).toBe("rules--cbm--graph-ui-svelte");
+  });
+
+  test("reuses an existing index for the same root, including old names", () => {
+    const path = "/home/n/document/code/gpen/gpen-js/rules/cbm/graph-ui-svelte";
+    expect(
+      cbmProjectNameForIndex(path, [
+        {
+          name: "home-n-document-code-gpen-gpen-js-rules-cbm-graph-ui-svelte",
+          rootPath: path,
+          branch: "main",
+        },
+      ]),
     ).toBe("home-n-document-code-gpen-gpen-js-rules-cbm-graph-ui-svelte");
-    expect(cbmProjectNameFromPath("/tmp/我的 project")).toBe("tmp-e68891e79a84-project");
   });
 
   test("selects projects whose last index is older than the cutoff", async () => {

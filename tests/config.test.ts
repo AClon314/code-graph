@@ -75,11 +75,8 @@ describe("config JSONC", () => {
     ).toBe("C:/Users/me/AppData/Roaming/code-graph");
   });
 
-  test("resolves the configured node renderer and falls back to the default", () => {
-    expect(nodeRendererPath(root, { node: { renderer: "ui/render.mjs" } })).toBe(
-      `${root}/ui/render.mjs`,
-    );
-    expect(nodeRendererPath(root, {})).toBe(`${root}/code-graph.config.mjs`);
+  test("uses the canonical code-graph.config.mjs renderer path", () => {
+    expect(nodeRendererPath(root)).toBe(`${root}/code-graph.config.mjs`);
   });
 });
 
@@ -154,20 +151,10 @@ describe("config layering", () => {
     ]);
   });
 
-  test("uses the nearest existing renderer by layer", async () => {
-    const layers = (personal = {}, project = {}, global = {}): any => ({
-      config: {},
-      sources: [],
-      layers: [
-        { layer: "global", config: global },
-        { layer: "project", config: project },
-        { layer: "personal", config: personal },
-      ],
-    });
+  test("uses the nearest existing canonical renderer by layer", async () => {
     await expect(
       resolveNodeRendererPath(
         root,
-        layers(),
         files({
           [`${globalRoot}/code-graph.config.mjs`]: "global",
           [`${root}/code-graph.config.mjs`]: "project",
@@ -179,29 +166,18 @@ describe("config layering", () => {
     await expect(
       resolveNodeRendererPath(
         root,
-        layers(),
         files({ [`${globalRoot}/code-graph.config.mjs`]: "global" }),
         globalRoot,
       ),
     ).resolves.toBe(`${globalRoot}/code-graph.config.mjs`);
   });
 
-  test("a project default renderer beats a global explicit renderer", async () => {
-    const loaded = {
-      config: {},
-      sources: [],
-      layers: [
-        { layer: "global" as const, config: { node: { renderer: "custom.mjs" } } },
-        { layer: "project" as const, config: {} },
-        { layer: "personal" as const, config: {} },
-      ],
-    };
+  test("a project renderer beats a global renderer", async () => {
     await expect(
       resolveNodeRendererPath(
         root,
-        loaded,
         files({
-          [`${globalRoot}/custom.mjs`]: "global",
+          [`${globalRoot}/code-graph.config.mjs`]: "global",
           [`${root}/code-graph.config.mjs`]: "project",
         }),
         globalRoot,

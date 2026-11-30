@@ -1,4 +1,4 @@
-# Theme and DPI scale
+# Theme, UI scale and typography
 
 The web/code shell uses one palette in `src/theme.css`. It follows the same
 three-state model as the parent `gpen-js` project:
@@ -17,44 +17,52 @@ or `vite dev`) sets `data-code-graph-standalone` and also supplies a small set
 of `--vscode-*` fallbacks so native controls render in the same light/dark
 palette.
 
-## DPI scale
+## UI scale and typography
 
-Third-party hosts control the entire shell with one CSS variable:
+Spacing and font size are separate knobs:
 
 ```css
 :root {
-  --code-graph-ui-scale: 1.2;
+  --code-graph-ui-scale: 1;     /* 1 = normalized default */
+  --code-graph-font-size: 18px; /* text only; default token is 17px */
 }
 ```
 
-Set this in `code-graph.config.css` (global or project) to keep the preference
-with the rest of the layered config. `--code-graph-scale` remains an alias for
-older embeds. `--code-graph-zoom` clamps the value to `0.25..4` and applies it
-as CSS `zoom` on the
-app shell. Percentage sizes resolve in local pixels, so the app still fills the
-visual viewport. The graph fit logic deliberately uses `clientWidth` /
-`clientHeight` (local px), not `getBoundingClientRect()` (visual px), so DPI
-scaling does not make the graph shrink twice.
+`1` is now the normalized UI-scale default. Internally the shell keeps a
+`0.95` zoom baseline, so the current default text size is unchanged, while
+default spacing (padding, gaps, margins, touch target) is written 25% smaller
+than the previous layout. Raising the scale still scales the whole chrome from
+that compact baseline.
 
-If the app is loaded in an iframe and the outer page cannot write the inner
-document's CSS variables, use the query aliases:
+Set these in `code-graph.config.css` (global or project) to keep the preference
+with the rest of the layered config. The shell derives CSS `zoom` directly from
+`--code-graph-ui-scale` (clamped to `0.25..4`). Percentage sizes resolve in
+local pixels, so the app still fills the visual viewport. The graph fit logic
+deliberately uses `clientWidth` / `clientHeight` (local px), not
+`getBoundingClientRect()` (visual px), so UI scaling does not make the graph
+shrink twice.
 
-```text
-https://code-graph.example/?scale=1.5&theme=dark
-```
+The default font size is intentionally larger than the spacing-only baseline:
+the standalone shell declares `17px`, and VS Code derives
+`calc(var(--vscode-font-size) + 4px)`; the `0.95` shell zoom baseline keeps the
+rendered default at the previous size. Use `--code-graph-font-size` when the
+spacing is comfortable but the text is too small.
 
-`scale` sets `--code-graph-scale`; `theme` sets `data-code-graph-theme`. The
-embed params are preserved when the graph updates its own URL state.
+Size and spacing are controlled only through `code-graph.config.css`; there
+are no `?scale` or `?font` aliases anymore. The remaining embed query alias is
+`?theme=light|dark`, which sets `data-code-graph-theme` and is preserved when
+the graph updates its own URL state.
 
 ## Token groups
 
 | Group | Examples |
 |---|---|
-| Typography | `--cg-font-sans`, `--cg-font-mono`, `--cg-font-size` |
+| Typography | `--cg-font-sans`, `--cg-font-mono`, `--code-graph-font-size`, `--cg-font-size` |
 | Shell | `--cg-bg`, `--cg-panel`, `--cg-line` |
 | Content | `--cg-text`, `--cg-muted`, `--cg-accent` |
 | Graph | `--cg-graph-bg`, `--cg-node-bg`, `--cg-node-line`, `--cg-edge`, `--cg-hit` |
 | Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-unrelated-opacity` |
+| Feedback | `--cg-flash-ok-bg`, `--cg-flash-ok-border`, `--cg-flash-ok-glow`, `--cg-flash-error-bg`, `--cg-flash-error-border`, `--cg-flash-error-glow` |
 | Graph geometry | `--cg-node-radius`, `--cg-node-label-size`, `--cg-node-detail-size`, `--cg-edge-width`, `--cg-edge-strong-width` |
 
 Dark fallbacks are OLED-first: the page/graph canvas is `#000000`, panels and

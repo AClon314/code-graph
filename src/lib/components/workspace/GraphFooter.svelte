@@ -138,7 +138,14 @@
     {/if}
     {#if graph}
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-      {#if graph.truncated}<span class="badge">truncated</span>{/if}
+      {#if graph.repository}
+        <span class="badge">repository</span>
+        <span class="badge">{graph.truncated ? "truncated" : "full"}</span>
+        {#if graph.nodesTruncated}<span class="badge">nodes truncated</span>{/if}
+        {#if graph.edgesTruncated}<span class="badge">edges truncated</span>{/if}
+      {:else if graph.truncated}
+        <span class="badge">truncated</span>
+      {/if}
       {#if selectedNode}
         <span class="status-selection" title={selectedNode.qualifiedName}>{selectedNode.name}</span>
       {/if}

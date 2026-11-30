@@ -1,7 +1,10 @@
 # Node renderer
 
-`code-graph.config.mjs` is a workspace module shared by the web, VS Code and
-Fresh shells. It exports two named functions; there is no default export:
+`code-graph.config.mjs` is the single workspace module shared by the web, VS
+Code and Fresh shells. Its filename is fixed; there is no `node.renderer`
+field. Put other dynamic config helpers in the same module under a named
+namespace/export so hosts can add functions without inventing new filenames.
+It exports two named functions; there is no default export:
 
 ```js
 // @ts-check
@@ -66,7 +69,8 @@ VS Code; the shared runtime format is `.mjs`.
 ## Host loading
 
 - **Web**: the browser host exposes the file through
-  `/api/config-file?path=code-graph.config.mjs` with a JavaScript MIME type.
+  `/api/file?path=code-graph.config.mjs` with a JavaScript MIME type. The
+  endpoint only permits `code-graph.config.*` files.
   `App.svelte` dynamically imports that URL and calls `renderNodeHtml`.
 - **VS Code**: the extension host turns the workspace file into a
   `vscode-webview-resource:` URI with
@@ -89,8 +93,8 @@ result in `<template>`: template content is inert and will not be painted.
 ## Type hints
 
 The renderer file contains its own JSDoc typedefs, so it does not depend on the
-package being installed. The standalone `/input?path=code-graph.config.mjs`
-route provides JavaScript highlighting, **Save** to the machine running the
+package being installed. The standalone `/input?path=<absolute_path>` route
+provides JavaScript highlighting, **Save** to the machine running the
 code-graph HTTP server, copy and download. VSCode and Fresh open it with their
 native editor.
 
@@ -114,5 +118,6 @@ Setup contains separate **Project Config** and **Global Config** links for
 - VSCode: opens the file in the active workspace editor.
 - Fresh: `Config` opens JSONC; `Render` opens the renderer and creates it from
   the built-in default if missing.
-- Web: opens `/input?path=<relative_path>` in a new tab.
+- Web: opens `/input?path=<absolute_path>` in a new tab. Missing files show a
+  large `+` creation button; the immediate parent directory must exist.
 - Webview: goes through `ExtensionApi.openLocation`.

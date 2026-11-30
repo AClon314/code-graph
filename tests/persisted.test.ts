@@ -1,0 +1,102 @@
+import { describe, expect, test } from "bun:test";
+
+import { createGraphUiState } from "../src/lib/state/code-graph";
+import {
+  UI_STATE_STORAGE_KEY,
+  loadPersistedUiState,
+  parseUiState,
+  restoreUiState,
+  savePersistedUiState,
+  snapshotUiState,
+} from "../src/lib/state/persisted";
+
+describe("persisted UI state", () => {
+  test("snapshots panel/view preferences and keeps the path", () => {
+    const state = createGraphUiState();
+    state.setup.source = "cbm";
+    state.setup.backend = "scip";
+    state.setup.project = "p";
+    state.setup.path = "p//src/a.ts#Fn";
+    state.current.view.depth = 3;
+    state.current.view.layout = "force";
+    state.current.ui.setupOpen = true;
+    state.current.ui.copyMode = "markdown";
+
+    const snapshot = snapshotUiState(state);
+    expect(snapshot.path).toBe("p//src/a.ts#Fn");
+    expect(snapshot.view.depth).toBe(3);
+    expect(snapshot.ui.setupOpen).toBe(true);
+    expect(snapshot.ui.copyMode).toBe("markdown");
+  });
+
+  test("invalid fields fall back instead of breaking startup", () => {
+    const parsed = parseUiState({
+      version: 1,
+      setup: { source: "wat", backend: "nope", project: 7, path: null },
+      view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
+      ui: { setupOpen: "yes", copyMode: "pdf" },
+    });
+    expect(parsed?.source).toBe("computed");
+    expect(parsed?.backend).toBe("cbm");
+    expect(parsed?.view.depth).toBeNull();
+    expect(parsed?.view.layout).toBe("layered");
+    expect(parsed?.ui.setupOpen).toBe(false);
+    expect(parsed?.ui.copyMode).toBe("svg");
+    expect(parseUiState({ version: 0 })).toBeNull();
+  });
+
+  test("restores view/ui but leaves path resolution to the state bridge", () => {
+    const state = createGraphUiState();
+    state.setup.path = "demo//old.ts#Old";
+    restoreUiState(state, {
+      version: 1,
+      source: "cbm",
+      backend: "scip",
+      project: "p",
+      path: "p//src/a.ts#Fn",
+      view: {
+        depth: 2,
+        direction: "callers",
+        layout: "force",
+        renderer: "orchgraph",
+        focusOnly: true,
+      },
+      ui: {
+        setupOpen: true,
+        inspectorOpen: true,
+        searchOpen: true,
+        copyMode: "json",
+        saveMode: "svg",
+        detailMode: "preview",
+      },
+    });
+    expect(state.setup.source).toBe("cbm");
+    expect(state.setup.backend).toBe("scip");
+    expect(state.setup.project).toBe("p");
+    expect(state.setup.path).toBe("demo//old.ts#Old");
+    expect(state.current.view.direction).toBe("callers");
+    expect(state.current.ui.detailMode).toBe("preview");
+  });
+
+  test("uses the host storage adapter for load/save", async () => {
+    let written: unknown;
+    const state = createGraphUiState();
+    state.setup.path = "demo//src/features.ts#useAlias";
+    await savePersistedUiState(
+      {
+        async writeStorage(key, value) {
+          expect(key).toBe(UI_STATE_STORAGE_KEY);
+          written = value;
+        },
+      },
+      state,
+    );
+    const loaded = await loadPersistedUiState({
+      async readStorage(key) {
+        expect(key).toBe(UI_STATE_STORAGE_KEY);
+        return written;
+      },
+    });
+    expect(loaded?.path).toBe("demo//src/features.ts#useAlias");
+  });
+});

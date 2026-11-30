@@ -1,5 +1,6 @@
 <script lang="ts">
   import SymbolPathField from "./SymbolPathField.svelte";
+  import { playFlash } from "../../actions/flash";
   import type { CopyMode, SaveMode } from "../../ai-context";
   import type { CbmFetch, CbmProject } from "../../cbm-projects";
 
@@ -15,7 +16,8 @@
     projects: readonly CbmProject[];
     fetchCbm?: CbmFetch;
     copyMode?: CopyMode;
-    copyFlash?: boolean;
+    copyFlash?: number;
+    indexing?: boolean;
     saveMode?: SaveMode;
     ontogglesearch: () => void;
     ontogglesetup: () => void;
@@ -38,7 +40,8 @@
     projects,
     fetchCbm,
     copyMode = $bindable("svg"),
-    copyFlash = false,
+    copyFlash = 0,
+    indexing = false,
     saveMode = $bindable("svg"),
     ontogglesearch,
     ontogglesetup,
@@ -49,6 +52,13 @@
     onentrycommit,
     onindex,
   }: Props = $props();
+
+  let copyCapsule = $state<HTMLElement>();
+  $effect(() => {
+    const token = copyFlash;
+    if (!token || !copyCapsule) return;
+    playFlash(copyCapsule, "ok");
+  });
 </script>
 
 <div class="operationbar" aria-label="Graph toolbar">
@@ -71,6 +81,7 @@
       {cwd}
       {projects}
       {fetchCbm}
+      {indexing}
       {onindex}
       label="Path bar"
       placeholder="cwd//path/to/file#symbol"
@@ -102,7 +113,7 @@
       >⛶</button>
     {/if}
 
-    <div class="split-action" class:copy-flash={copyFlash}>
+    <div class="split-action" bind:this={copyCapsule}>
       <button
         class="vscode-button secondary tool-button icon-tool"
         type="button"

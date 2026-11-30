@@ -92,8 +92,7 @@
 
 <style>
   .ai-body {
-    gap: 0.6lh;
-  }
+    gap: 0.45lh;  }
 
   .ai-modes {
     display: inline-flex;
@@ -105,8 +104,7 @@
 
   .ai-tab {
     min-width: 7ch;
-    padding: 0.22lh 0.65ch;
-    border: 0;
+    padding: 0.165lh 0.4875ch;    border: 0;
     border-right: 1px solid var(--vscode-input-border, var(--line));
     background: transparent;
     color: var(--text);
@@ -132,9 +130,7 @@
   .ai-raw {
     flex: 1;
     min-height: 12lh;
-    margin: 0;
-    padding: 0.6lh 0.8ch;
-    overflow: auto;
+    margin: 0;    padding: 0.45lh 0.6ch;    overflow: auto;
     border: 1px solid var(--line);
     border-radius: 0.35rem;
     background: var(--bg);
@@ -150,8 +146,7 @@
   .ai-preview {
     flex: 1;
     min-height: 12lh;
-    padding: 0.2lh 0.2ch 1lh;
-    overflow: auto;
+    padding: 0.15lh 0.15ch 0.75lh;    overflow: auto;
     color: var(--text);
     font-size: 0.8rem;
     line-height: 1.55;
@@ -163,8 +158,7 @@
   .ai-preview :global(h2),
   .ai-preview :global(h3),
   .ai-preview :global(h4) {
-    margin: 0.7lh 0 0.25lh;
-    font-family: var(--font-code);
+    margin: 0.525lh 0 0.1875lh;    font-family: var(--font-code);
     line-height: 1.3;
   }
 
@@ -181,25 +175,20 @@
   }
 
   .ai-preview :global(h4) {
-    margin-top: 1lh;
-    color: var(--muted);
+    margin-top: 0.75lh;    color: var(--muted);
     font-size: 0.72rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
 
   .ai-preview :global(p) {
-    margin: 0.3lh 0;
-  }
+    margin: 0.225lh 0;  }
 
   .ai-preview :global(ul) {
-    margin: 0.3lh 0;
-    padding-left: 2ch;
-  }
+    margin: 0.225lh 0;    padding-left: 1.5ch;  }
 
   .ai-preview :global(li) {
-    margin: 0.12lh 0;
-  }
+    margin: 0.09lh 0;  }
 
   .ai-preview :global(a) {
     color: var(--vscode-textLink-foreground, var(--accent));
@@ -211,8 +200,7 @@
   }
 
   .ai-preview :global(code) {
-    padding: 0.05lh 0.35ch;
-    border-radius: 0.2rem;
+    padding: 0.0375lh 0.2625ch;    border-radius: 0.2rem;
     background: color-mix(in srgb, var(--text) 8%, transparent);
     font-family: var(--font-code);
     font-size: 0.92em;
@@ -220,8 +208,7 @@
 
   .ai-preview :global(pre) {
     overflow: auto;
-    padding: 0.5lh 0.7ch;
-    border: 1px solid var(--line);
+    padding: 0.375lh 0.525ch;    border: 1px solid var(--line);
     border-radius: 0.3rem;
     background: var(--bg);
     font-family: var(--font-code);
@@ -229,14 +216,11 @@
   }
 
   .ai-preview :global(pre code) {
-    padding: 0;
-    background: transparent;
+    padding: 0;    background: transparent;
   }
 
   .ai-preview :global(blockquote) {
-    margin: 0.4lh 0;
-    padding-left: 1ch;
-    border-left: 2px solid var(--line);
+    margin: 0.3lh 0;    padding-left: 0.75ch;    border-left: 2px solid var(--line);
     color: var(--muted);
   }
 </style>

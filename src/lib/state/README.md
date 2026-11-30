@@ -33,8 +33,12 @@ codeGraph.current.ui;         // setupOpen, inspectorOpen, searchOpen, search,
   renderer.
 - `src/lib/state/progress.ts` owns the 250 ms ETA timer and writes only
   `current.load.progress`; the state object itself has no timers.
-- `src/lib/state/url-sync.ts` translates between query params and the state
-  object. URL state remains the shareable subset; `focusOnly` is local UI state.
+- `src/lib/state/url-sync.ts` translates the single `?path=` parameter into the
+  state object. View options, panel visibility and copy modes are not URL
+  state; `src/lib/state/persisted.ts` remembers them via the host storage API.
+- `readStorage` / `writeStorage` are the runtime seam: the browser uses
+  `localStorage`, the VS Code webview uses `getState`/`setState`, and Fresh
+  writes a JSON file. No UI component talks to a host storage API directly.
 - `src/lib/node-renderer.ts` defines the JSON-safe node context; the renderer
   path lives in `setup` so it can be snapshotted.
 
@@ -48,5 +52,5 @@ copy(JSON.stringify(codeGraph, null, 2));
 ```
 
 Components read state through the object rather than through a parallel set of
-local variables, so a future save/restore feature can reuse the same JSON
-shape.
+local variables. `snapshotUiState()` is the persistence subset; it deliberately
+excludes graph data, selection details and transient loading/status values.

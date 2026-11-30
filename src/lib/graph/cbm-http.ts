@@ -1,4 +1,10 @@
-import type { GraphSource, SymbolBundle, SymbolConnection, SymbolNode } from "./types";
+import type {
+  GraphSource,
+  GraphViewData,
+  SymbolBundle,
+  SymbolConnection,
+  SymbolNode,
+} from "./types";
 import type { FetchLike } from "../cbm-endpoint";
 
 export interface CbmHttpOptions {
@@ -34,6 +40,20 @@ interface CbmSymbol {
   callees?: { items?: CbmConnection[] };
 }
 
+interface CbmRepositoryEdge {
+  id?: number;
+  source?: number;
+  target?: number;
+  type?: string;
+}
+
+interface CbmRepository {
+  nodes?: CbmNode[];
+  edges?: CbmRepositoryEdge[];
+  nodes_truncated?: boolean;
+  edges_truncated?: boolean;
+}
+
 /**
  * cbm's HTTP API is intentionally thin; the neighborhood loader only needs
  * `/api/symbol`, so this adapter exposes exactly that endpoint.
@@ -59,6 +79,39 @@ export class CbmHttpSource implements GraphSource {
       node: mapNode(json.node),
       callers: (json.callers?.items ?? []).map(mapConnection),
       callees: (json.callees?.items ?? []).map(mapConnection),
+    };
+  }
+
+  async repository(project: string): Promise<GraphViewData> {
+    const json = await this.get<CbmRepository>("/api/repository-map", { project });
+    const nodes = (json.nodes ?? []).flatMap((node) => {
+      if (node.id === undefined) return [];
+      return [{
+        ...mapNode(node),
+        id: String(node.id),
+      }];
+    });
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    const edges = (json.edges ?? []).flatMap((edge, index) => {
+      if (edge.source === undefined || edge.target === undefined) return [];
+      const source = String(edge.source);
+      const target = String(edge.target);
+      if (!nodeIds.has(source) || !nodeIds.has(target)) return [];
+      return [{
+        id: String(edge.id ?? `${edge.type ?? "EDGE"}:${source}->${target}:${index}`),
+        source,
+        target,
+        type: edge.type ?? "CALLS",
+      }];
+    });
+    return {
+      root: "",
+      nodes,
+      edges,
+      truncated: Boolean(json.nodes_truncated || json.edges_truncated),
+      repository: true,
+      nodesTruncated: Boolean(json.nodes_truncated),
+      edgesTruncated: Boolean(json.edges_truncated),
     };
   }
 

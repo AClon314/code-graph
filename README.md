@@ -39,6 +39,8 @@ The old standalone Svelte shell (with its own file tree) is preserved on the
 getConfig(): Promise<ExtensionConfig>
 openLocation(location: SourceLocation): Promise<void>
 setStatus(message, kind?): void
+readStorage(key: string): Promise<unknown>
+writeStorage(key: string, value: unknown): Promise<void>
 ```
 
 Implementations:
@@ -97,6 +99,14 @@ directly. Build output contains only the selected runtime:
   500-node safety budget, which shows the `truncated` badge). Use a finite
   depth to keep large entries responsive; an unbounded `#main` can still reach
   the safety ceiling.
+- Full repository: when cbm is available and the path bar is at the workspace
+  folder, the graph loads `/api/repository-map` instead of only the root-entry
+  overview. Every returned semantic node and edge is rendered in a compact grid.
+  The footer distinguishes `repository` from `full` and reports cbm's separate
+  `nodes truncated` / `edges truncated` caps; cbm currently caps at 20,000 nodes
+  and 100,000 edges. Graphs above 600 nodes use viewport culling while the
+  camera is zoomed in. SVG copy/export temporarily expands the whole graph, so
+  the output is not limited to the visible viewport.
 - Selection: selecting a node gives it a soft spotlight glow, keeps connected
   nodes and edges at full opacity, and fades unrelated items to 33%. A
   background click (or tap) clears the selection, while a drag beyond 4 px is
@@ -136,8 +146,10 @@ directly. Build output contains only the selected runtime:
   project), with an explicit confirm. VS Code also exposes “Open extension
   settings…”. The indexing
   dialogs are removed; a folder path in the path bar starts `POST /api/index`,
-  polls `/api/index-status`, and switches to the derived project. TUI keeps its
-  `i` / `[I] Index` prompt.
+  polls `/api/index-status`, and switches to the derived project. The path bar
+  shows an indeterminate progress bar while the job runs; `/api/index-status`
+  only exposes `indexing|done|error`, so no fake percentage is shown. TUI keeps
+  its `i` / `[I] Index` prompt.
   Keyboard shortcuts: `/` search, `f` or `.` fit, `r` reload, `←/↑/→/↓` pan,
   `+`/`-` zoom, and `Ctrl+C` copies the current copy mode when nothing is
   selected (or the relative path when a node is active); `Ctrl+Shift+C` copies
@@ -152,19 +164,26 @@ directly. Build output contains only the selected runtime:
   tokens; dark fallbacks use an OLED black canvas with high-contrast text and
   bright selection accents. Graph nodes/edges expose stable `code-graph-*`
   classes and opacity/geometry variables; see [`docs/theme.md`](docs/theme.md).
-  Default type is 15px and primary controls use a ~48dp touch target
-  (`--cg-touch-target: 2.8lh`) with the default 0.95 shell scale; both are
-  theme tokens, not hard-coded in components. Controls are native
+  Default type is a `17px` token with a `0.95` internal shell zoom baseline;
+  primary controls use a compact `2.1lh` touch target. `--code-graph-ui-scale`
+  is normalized to `1`, while the default spacing values are written 25%
+  smaller than the previous layout. Both are theme tokens, not hard-coded in
+  components. Controls are native
   `<button>`, `<input>`, and `<select>` elements using the same
   `--vscode-*` tokens. Node renderer HTML can use the same `--cg-*` variables
   and the built-in `.node-card-*` classes. `@vscode-elements/elements` is no longer a dependency;
   the archived `@vscode/webview-ui-toolkit` is not used.
-- DPI: `--code-graph-ui-scale` in `code-graph.config.css` (or `?scale=`)
-  scales the whole shell for third-party embeds. `--code-graph-scale` remains
-  an alias. `?theme=light|dark` sets the manual theme without touching the page
-  CSS.
+- DPI and type: `--code-graph-ui-scale` and `--code-graph-font-size` in
+  `code-graph.config.css` control spacing/chrome and text independently.
+  `?theme=light|dark` sets the manual theme without touching the page CSS.
+- URL: shareable graph state is one portable path:
+  `?path=demo//src/lib/user-repo.ts%23UserRepo`. `/` stays readable; `#` is
+  escaped because it would start the fragment. Layout, depth, direction,
+  renderer and panel state are remembered by host storage instead of the URL.
 - State: low-frequency UI state lives in one JSON-safe object
-  (`codeGraph.setup.*`, `codeGraph.current.*`). In the web/dev shell,
+  (`codeGraph.setup.*`, `codeGraph.current.*`). Preferences are autosaved
+  through the host storage API (`localStorage` in the browser, webview state
+  in VS Code, a JSON file in Fresh). In the web/dev shell,
   `copy(JSON.stringify(codeGraph))` from DevTools snapshots it; zoom/pan gesture
   state deliberately stays in `GraphView`. See
   [`src/lib/state/README.md`](src/lib/state/README.md).
@@ -248,15 +267,20 @@ ln -sf ~/.config/code-graph/code-graph.config.css  .code-graph.config.css
 ln -sf ~/.config/code-graph/code-graph.config.mjs  .code-graph.config.mjs
 ```
 
-The files are never written back. When no JSONC exists, the project config,
-`code-graph.config.css` and `code-graph.config.mjs` are created. A missing
-renderer is created on the next load. Setup shows separate **Project Config**
-and **Global Config** links.
+The loader only reads these files; `/input` Save is the explicit write path.
+When no JSONC exists, the project config, `code-graph.config.css` and
+`code-graph.config.mjs` are created. A missing renderer is created on the next
+load. Setup shows separate **Project Config** and **Global Config** links.
+
+In the standalone browser shell, `/api/file` is restricted to
+`.?code-graph.config.{jsonc,css,mjs,js,json}` under the workspace or global
+config root; other paths are rejected with 403. The absolute `path` decides
+which root applies (workspace or global config). `?optional=1` makes a missing
+GET return an empty 200 (used for optional stylesheet links).
 
 ```jsonc
 // code-graph.config.jsonc
 {
-  "node": { "renderer": "code-graph.config.mjs" },
   "backends": {
     "cbm": { "project": "gpen-js" },
     "scip": { "project": "gpen-js-scip" }
@@ -271,21 +295,22 @@ and **Global Config** links.
 }
 ```
 
-Style preferences live in `code-graph.config.css`; the whole shell is scaled
-with one variable:
+Style preferences live in `code-graph.config.css`; spacing and text have
+separate variables:
 
 ```css
 /* ~/.config/code-graph/code-graph.config.css */
 :root {
-  --code-graph-ui-scale: 0.9;
+  --code-graph-ui-scale: 1;      /* 1 = normalized default */
+  --code-graph-font-size: 17px;
 }
 ```
 
 `symbolEntry` is the backend-qualified name of the graph root. Leave it empty
 (the default) to open the all-root-entry overview. The GUI path bar accepts the
-new global symbol path and legacy QNs; the URL/config still store the backend
-QN for compatibility. GUI, CLI and TUI also expose a finite project-root
-picker; free-form QNs remain valid.
+new global symbol path and legacy QNs; the URL stores the global path while
+`setup.entry` keeps the backend QN internally. GUI, CLI and TUI also expose a
+finite project-root picker; free-form QNs remain valid.
 
 The shared module exports two named functions, one for each output model:
 
@@ -301,9 +326,11 @@ node/graph context, and the file carries its own JSDoc typedefs. See
 
 ### Node renderer
 
-The D3 renderer imports `code-graph.config.mjs` (or `node.renderer` from JSONC)
-and calls `renderNodeHtml` for each card. The returned HTML is placed inside an
-SVG `foreignObject`; the card border, selection glow and pointer handling stay
+The D3 renderer imports the canonical `code-graph.config.mjs` and calls
+`renderNodeHtml` for each card. Keep other dynamic helpers in named
+exports/namespaces in that same module; the filename is not configurable. The
+returned HTML is placed inside an SVG `foreignObject`; the card border,
+selection glow and pointer handling stay
 in the graph shell.
 
 `node.shortName` strips the repeated project prefix; long QNs keep their
@@ -313,9 +340,16 @@ compiler in the browser or VS Code webview.
 
 Config and renderer links live under **Setup**. In VSCode/Fresh they open the
 file in the editor. In the standalone web shell they open
-`/input?path=<relative_path>` in a new tab: a full-screen CodeMirror 6 editor
+`/input?path=<absolute_path>` in a new tab: a full-screen CodeMirror 6 editor
 with JavaScript/JSON highlighting, **Save** (writes on the machine running the
-code-graph HTTP server), copy and download.
+code-graph HTTP server), copy, download, delete and close. The path is the real
+filesystem path (`/api/file` accepts the workspace or global config root
+directly). A missing file replaces the editor with a large
+`+` button. Creating a file never creates missing parent folders: the immediate
+parent must already exist, matching non-recursive `mkdir`. New files start from
+a filename-derived template (`jsonc`/`json`, `css`, `mjs`/`js`), and remote
+writes (save/create/delete) show a spinner while in flight. Action buttons use
+the shared green `flash-ok` / red `flash-error` pulse.
 
 ### Root symbols and roots.json
 

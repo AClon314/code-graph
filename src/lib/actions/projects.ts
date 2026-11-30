@@ -1,9 +1,10 @@
 /** Destructive project actions shared by the Setup panel and CLI-adjacent UI. */
 import type { CbmFetch } from "../cbm-projects";
 import {
-  cbmProjectNameFromPath,
+  cbmProjectNameForIndex,
   deleteCbmProjectViaApi,
   staleCbmProjects,
+  type CbmProject,
 } from "../cbm-projects";
 import { fetchCbmIndexJobs, startCbmIndex } from "../cbm-index";
 
@@ -27,7 +28,8 @@ const pendingIndexes = new Map<string, Promise<string>>();
 export function indexCbmFolder(
   fetchCbm: CbmFetch,
   folder: string,
-  project = cbmProjectNameFromPath(folder),
+  rows: readonly CbmProject[] = [],
+  project = cbmProjectNameForIndex(folder, rows),
 ): Promise<string> {
   const existing = pendingIndexes.get(folder);
   if (existing) return existing;

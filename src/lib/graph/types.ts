@@ -43,6 +43,8 @@ export interface SymbolBundle {
 
 export interface GraphSource {
   symbol(project: string, ref: string): Promise<SymbolBundle>;
+  /** Whole-project semantic map; used by the full repository view. */
+  repository?(project: string): Promise<GraphViewData>;
 }
 
 export interface GraphViewNode extends Omit<SymbolNode, "id"> {
@@ -67,4 +69,9 @@ export interface GraphViewData {
   edges: GraphViewEdge[];
   /** True when a depth/node budget stopped BFS early. */
   truncated: boolean;
+  /** Whole-project map, rendered as a compact grid instead of a rooted BFS. */
+  repository?: boolean;
+  /** cbm repository-map caps, kept separate from the BFS `truncated` flag. */
+  nodesTruncated?: boolean;
+  edgesTruncated?: boolean;
 }

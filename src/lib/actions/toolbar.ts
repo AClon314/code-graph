@@ -44,6 +44,11 @@ interface SaveOptions {
   status: StatusState;
 }
 
-export function saveToolbar({ mode, view, entry, status }: SaveOptions): void {
-  if (mode === "svg") exportGraphSvg(view, entry, status);
+export async function saveToolbar({
+  mode,
+  view,
+  entry,
+  status,
+}: SaveOptions): Promise<void> {
+  if (mode === "svg") await exportGraphSvg(view, entry, status);
 }

@@ -19,6 +19,8 @@
     oncommit?: (value: string) => void | Promise<string | null>;
     /** Start indexing the existing absolute folder before `//`. */
     onindex?: (folder: string) => void | Promise<string | null>;
+    /** An index started by a normal commit rather than the path action. */
+    indexing?: boolean;
   }
 
   let {
@@ -30,6 +32,7 @@
     placeholder = "project//path/to/file#symbol",
     oncommit,
     onindex,
+    indexing = false,
   }: Props = $props();
 
   let editing = $state(false);
@@ -40,7 +43,7 @@
   let history = $state<string[]>([]);
   let historyIndex = $state(-1);
   let actionsOpen = $state(false);
-  let indexing = $state(false);
+  let indexingNow = $state(false);
   let indexPath = $state("");
   let commitSequence = 0;
 
@@ -62,13 +65,14 @@
 
   const display = $derived(editing ? draft : invalid || new GlobalSymbolPath(value, cwd).toDisplay());
   const completionSource = $derived(symbolPathCompletionSource({ cwd, projects, fetchCbm }));
+  const working = $derived(indexing || indexingNow);
   const expanded = $derived(
-    Boolean(invalid) || actionsOpen || indexing || (editing && Boolean(indexPath)),
+    Boolean(invalid) || actionsOpen || working || (editing && Boolean(indexPath)),
   );
   const showActions = $derived(Boolean(onindex) || history.length > 0);
   const canUndo = $derived(history.length > 0 && (Boolean(invalid) || historyIndex > 0));
   const canRedo = $derived(historyIndex >= 0 && historyIndex < history.length - 1);
-  const indexReady = $derived(Boolean(indexPath) && !indexing);
+  const indexReady = $derived(Boolean(indexPath) && !working);
   const previousPath = () => new GlobalSymbolPath(value, cwd).toDisplay();
 
   $effect(() => {
@@ -149,7 +153,7 @@
   }
 
   function undo(): void {
-    if (indexing) return;
+    if (working) return;
     const nextIndex = invalid ? historyIndex : historyIndex - 1;
     if (nextIndex < 0 || nextIndex >= history.length) return;
     historyIndex = nextIndex;
@@ -157,17 +161,17 @@
   }
 
   function redo(): void {
-    if (indexing || historyIndex + 1 >= history.length) return;
+    if (working || historyIndex + 1 >= history.length) return;
     historyIndex += 1;
     applyHistory(history[historyIndex] ?? "");
   }
 
   async function indexNow(): Promise<void> {
-    if (!indexPath || indexing) return;
+    if (!indexPath || working) return;
     const folder = indexPath;
     const text = `${folder}//`;
     const previous = previousPath();
-    indexing = true;
+    indexingNow = true;
     actionsOpen = false;
     invalid = "";
     draft = text;
@@ -184,7 +188,7 @@
       invalid = text;
       console.warn(`[code-graph] index ${folder} failed`, cause);
     } finally {
-      indexing = false;
+      indexingNow = false;
     }
   }
 
@@ -220,21 +224,22 @@
                 class="path-action"
                 type="button"
                 aria-label="New index"
-                title={indexing ? `Indexing ${indexPath}…` : `Index ${indexPath || "folder"}`}
+                aria-busy={working}
+                title={working ? `Indexing ${indexPath}…` : `Index ${indexPath || "folder"}`}
                 disabled={!indexReady}
                 onpointerdown={preventBlur}
                 onclick={(event) => {
                   event.stopPropagation();
                   void indexNow();
                 }}
-              >{indexing ? "…" : "+"}</button>
+              >{working ? "…" : "+"}</button>
             {/if}
             <button
               class="path-action"
               type="button"
               aria-label="Undo path"
               title="Undo to the previous path"
-              disabled={!canUndo || indexing}
+              disabled={!canUndo || working}
               onpointerdown={preventBlur}
               onclick={(event) => {
                 event.stopPropagation();
@@ -246,7 +251,7 @@
               type="button"
               aria-label="Redo path"
               title="Redo the next path"
-              disabled={!canRedo || indexing}
+              disabled={!canRedo || working}
               onpointerdown={preventBlur}
               onclick={(event) => {
                 event.stopPropagation();
@@ -271,12 +276,52 @@
       {/if}
     {/snippet}
   </CodeInput>
+  {#if working}
+    <div
+      class="path-progress"
+      role="progressbar"
+      aria-busy="true"
+      aria-label={`Indexing ${indexPath || "folder"}`}
+    ><span></span></div>
+  {/if}
 </div>
 
 <style>
   .root-field {
+    position: relative;
     display: grid;
     min-width: 0;
+  }
+
+  .path-progress {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 0 0 0.25rem 0.25rem;
+    background: color-mix(in srgb, var(--cg-accent) 18%, transparent);
+    pointer-events: none;
+  }
+
+  .path-progress span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 38%;
+    border-radius: inherit;
+    background: var(--cg-accent);
+    animation: path-progress 1.15s ease-in-out infinite;
+  }
+
+  @keyframes path-progress {
+    from {
+      transform: translateX(-110%);
+    }
+    to {
+      transform: translateX(300%);
+    }
   }
 
   :global(.path-actions) {
@@ -289,8 +334,7 @@
   :global(.path-action) {
     min-width: var(--cg-touch-target, 3lh);
     min-height: var(--cg-touch-target, 3lh);
-    padding: 0 0.35ch;
-    border: 0;
+    padding: 0 0.2625ch;    border: 0;
     border-left: 1px solid var(--vscode-input-border, var(--cg-line));
     background: transparent;
     color: var(--vscode-textLink-foreground, var(--cg-accent));

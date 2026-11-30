@@ -39,15 +39,11 @@ export interface CopyFlash {
   success(): void;
 }
 
-/** Toggle a one-shot class; callers bind the boolean to the copy capsule. */
-export function createCopyFlash(onChange: (active: boolean) => void): CopyFlash {
-  let timer = 0;
+/** Increment a token; the capsule restarts its CSS animation per token. */
+export function createCopyFlash(onFlash: () => void): CopyFlash {
   return {
     success() {
-      onChange(false);
-      window.clearTimeout(timer);
-      window.setTimeout(() => (onChange(true)), 0);
-      timer = window.setTimeout(() => onChange(false), 1500);
+      onFlash();
     },
   };
 }

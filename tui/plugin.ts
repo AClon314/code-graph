@@ -207,7 +207,6 @@ async function loadPanelConfig(panel: PanelState): Promise<boolean> {
     panel.config = loaded.config;
     panel.rendererPath = await resolveNodeRendererPath(
       panel.root,
-      loaded,
       (path) => {
         try {
           return editor.readFile(path);
@@ -349,7 +348,7 @@ function openConfigFile(panel: PanelState, kind: "config" | "renderer"): void {
   const path =
     kind === "config"
       ? projectConfigPaths(panel.root).team
-      : panel.rendererPath || nodeRendererPath(panel.root, panel.config);
+      : panel.rendererPath || nodeRendererPath(panel.root);
   if (kind === "renderer") {
     try {
       if (editor.readFile(path) === null) {
@@ -766,7 +765,7 @@ async function reloadFrame(panel: PanelState): Promise<void> {
     "--out",
     panel.framePath,
     "--node-renderer",
-    panel.rendererPath || nodeRendererPath(panel.root, panel.config),
+    panel.rendererPath || nodeRendererPath(panel.root),
   ];
 
   let result: { exit_code?: number; stderr?: string } | null = null;

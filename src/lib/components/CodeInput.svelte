@@ -854,8 +854,7 @@
     width: 100%;
     min-width: 0;
     min-height: var(--cg-touch-target, 3lh);
-    padding: 0.45lh 0.75ch;
-    overflow-x: auto;
+    padding: 0.3375lh 0.5625ch;    overflow-x: auto;
     white-space: nowrap;
     border: 0;
     outline: none;
@@ -875,8 +874,7 @@
   }
 
   .editor :global(.cm-scroller) {
-    padding: 0.45lh 0.75ch;
-    overflow-x: auto;
+    padding: 0.3375lh 0.5625ch;    overflow-x: auto;
     overflow-y: hidden;
     touch-action: pan-x;
   }
@@ -896,8 +894,7 @@
     display: grid;
     place-items: center;
     width: var(--cg-touch-target, 3lh);
-    padding: 0;
-    border: 0;
+    padding: 0;    border: 0;
     border-left: 1px solid var(--vscode-input-border, var(--cg-line));
     background: transparent;
     color: var(--vscode-input-foreground, var(--cg-text));
@@ -933,8 +930,7 @@
   :global(.cm-tooltip.code-input-completions) {
     z-index: 50;
     overflow: hidden;
-    padding: 0;
-    border: 1px solid var(--vscode-dropdown-border, var(--cg-line));
+    padding: 0;    border: 1px solid var(--vscode-dropdown-border, var(--cg-line));
     border-radius: 0.25rem;
     background: var(--vscode-dropdown-background, var(--cg-panel));
     color: var(--vscode-dropdown-foreground, var(--cg-text));
@@ -947,14 +943,11 @@
     /* Let CodeMirror clamp the tooltip to the available visual viewport.
        Avoid a fixed 12-line cap that made short lists scroll unnecessarily. */
     max-height: none !important;
-    margin: 0;
-    padding: 0;
-  }
+    margin: 0;    padding: 0;  }
 
   :global(.code-input-completions.cm-tooltip-autocomplete > ul > li) {
     min-height: 1.8lh;
-    padding: 0.2lh 0.75ch;
-    font-family: var(--cg-font-mono);
+    padding: 0.15lh 0.5625ch;    font-family: var(--cg-font-mono);
     font-size: 0.9rem;
     line-height: 1.35;
   }
@@ -970,8 +963,7 @@
   }
 
   :global(.code-input-completions .cm-completionDetail) {
-    margin-left: 1ch;
-    color: var(--vscode-descriptionForeground, var(--cg-muted));
+    margin-left: 0.75ch;    color: var(--vscode-descriptionForeground, var(--cg-muted));
     font-style: normal;
     font-size: 0.82em;
   }

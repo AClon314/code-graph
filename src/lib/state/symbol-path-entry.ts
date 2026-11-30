@@ -22,6 +22,55 @@ export function pathForCandidate(
   return globalSymbolPathFor(candidate, cwd, project).toString();
 }
 
+/** Backend QN guessed from a portable path before roots have loaded. */
+export function qualifiedNameForPath(path: GlobalSymbolPath, project: string): string {
+  if (!path.file || !path.symbol) return "";
+  if (/^L\d+C\d+$/.test(path.symbol)) return "";
+  const prefix = path.project || project;
+  const file = path.file
+    .split("/")
+    .filter(Boolean)
+    .map((part, index, all) =>
+      index === all.length - 1 ? part.replace(/\.[^.]+$/, "") : part,
+    );
+  const anchor = path.symbol.split(".").filter(Boolean);
+  return [prefix, ...file, ...anchor].filter(Boolean).join(".");
+}
+
+/**
+ * Apply a shareable `?path=` value. Candidate lookup handles loaded graphs;
+ * otherwise the project/file/anchor heuristic produces the backend QN.
+ */
+export function applyGlobalPathToState(state: GraphUiState, value: string): void {
+  const path = new GlobalSymbolPath(value, state.setup.workspaceRoot);
+  const indexed =
+    !path.project && path.folder
+      ? state.setup.projectRows.find((row) => sameRootPath(row.rootPath, path.folder))
+      : undefined;
+  if (path.project || indexed) {
+    state.setup.project = path.project || indexed!.name;
+    state.setup.refProject = state.setup.project;
+  }
+  state.setup.path = indexed && !path.project
+    ? `${indexed.name}${path.file ? `//${path.file}` : ""}${path.symbol ? `#${path.symbol}` : ""}`
+    : path.toString();
+  if (!path.hasFile) {
+    state.setup.entry = "";
+    return;
+  }
+  const resolved = resolveGlobalSymbolPath(path, pathCandidates(state));
+  if (resolved?.qualifiedName) {
+    state.setup.entry = resolved.qualifiedName;
+    state.setup.path = pathForCandidate(
+      resolved,
+      state.setup.workspaceRoot,
+      state.setup.project,
+    );
+    return;
+  }
+  state.setup.entry = qualifiedNameForPath(path, state.setup.project);
+}
+
 export function setPathToWorkspaceRoot(state: GraphUiState): void {
   // Keep an explicit `project//` selection; otherwise fall back to the cwd.
   if (state.setup.path.endsWith("//") && !state.setup.path.startsWith("/")) return;

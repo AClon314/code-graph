@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 
 import { finishPageIssues, timed, watchPage } from "../e2e/support";
 
-const startUrl =
-  "/?source=computed&project=demo&symbol=demo.src.features.useAlias&depth=2&direction=both&layout=layered";
+const startUrl = "/?path=demo//src/features.ts%23useAlias";
 
 test("project → path bar → search → jump", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
@@ -12,6 +12,8 @@ test("project → path bar → search → jump", async ({ page }, testInfo) => {
     await page.goto(startUrl);
     await expect(page.getByRole("button", { name: "Code Graph setup" })).toBeVisible();
     await expect(page.getByRole("group", { name: /Call graph for demo\.src\.features\.useAlias/ })).toBeVisible();
+    await expect(page).toHaveURL(/\?path=demo\/\/src\/features\.ts%23useAlias$/);
+    await expect(page).not.toHaveURL(/source=|project=|symbol=|depth=|layout=/);
   });
 
   await timed(testInfo, "open project setup", 1_500, async () => {
@@ -69,11 +71,11 @@ test("empty path bar shows the root-entry overview", async ({ page }, testInfo) 
   finishPageIssues(issues, testInfo);
 });
 
-test("view options round-trip through the URL", async ({ page }, testInfo) => {
+test("view options persist in host storage, not the URL", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load graph", 4_000, async () => {
-    await page.goto("/?source=computed&project=demo&symbol=demo.src.features.useAlias");
+    await page.goto(startUrl);
     await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
   });
 
@@ -81,25 +83,35 @@ test("view options round-trip through the URL", async ({ page }, testInfo) => {
     const depth = page.getByLabel("Neighborhood depth");
     await depth.fill("3");
     await depth.press("Enter");
-    await expect(page).toHaveURL(/depth=3/);
+    await expect(page).not.toHaveURL(/depth=/);
   });
 
   await timed(testInfo, "switch layout", 2_000, async () => {
     await page.getByLabel("Layout algorithm").selectOption("force");
-    await expect(page).toHaveURL(/layout=force/);
+    await expect(page).not.toHaveURL(/layout=/);
+  });
+
+  await timed(testInfo, "remember panels and copy mode", 2_000, async () => {
+    await page.locator(".brand-pill").click();
+    await page.getByRole("button", { name: "forAI panel", exact: true }).click();
+    await page.getByLabel("Copy mode").selectOption("markdown");
   });
 
   await timed(testInfo, "reload and restore view", 3_000, async () => {
     await page.reload();
     await expect(page.getByLabel("Neighborhood depth")).toHaveValue("3");
     await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
+    await expect(page.getByRole("complementary", { name: "Setup" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "forAI" })).toBeVisible();
+    await expect(page.getByLabel("Copy mode")).toHaveValue("markdown");
   });
 
   await timed(testInfo, "empty depth = full graph", 4_000, async () => {
     await page.getByLabel("Neighborhood depth").fill("");
     await page.getByLabel("Neighborhood depth").press("Enter");
-    await expect(page).toHaveURL(/[?&]depth=(?:&|$)/);
     await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
   });
 
   finishPageIssues(issues, testInfo);
@@ -109,9 +121,11 @@ test("input route opens the node renderer editor", async ({ page }, testInfo) =>
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load input route", 4_000, async () => {
-    await page.goto("/input?path=code-graph.config.mjs&theme=dark");
+    const file = fileURLToPath(new URL("../../code-graph.config.mjs", import.meta.url));
+    await page.goto(`/input?path=${file}&theme=dark`);
     await expect(page.getByRole("heading", { name: "code-graph.config.mjs" })).toBeVisible();
     await expect(page.locator(".cm-content")).toContainText("renderNodeHtml");
+    await expect(page.locator("link[data-code-graph-config]")).toHaveCount(3);
   });
 
   finishPageIssues(issues, testInfo);

@@ -17,7 +17,7 @@
     globalRendererPath: string;
     onsource: (kind: SourceKind) => void;
     onbackend: (backend: GraphBackend) => void;
-    onopenconfig: (path: string, global?: boolean) => void;
+    onopenconfig: (path: string) => void;
     onopensettings: () => void;
     ondeleteolder: (days: number) => Promise<void>;
     onclose: () => void;
@@ -164,7 +164,7 @@
                 class="link"
                 type="button"
                 title={globalConfigPath}
-                onclick={() => onopenconfig(globalConfigPath, true)}
+                onclick={() => onopenconfig(globalConfigPath)}
               >{basename(globalConfigPath)}</button>
             {/if}
             {#if globalCssPath}
@@ -172,7 +172,7 @@
                 class="link"
                 type="button"
                 title={globalCssPath}
-                onclick={() => onopenconfig(globalCssPath, true)}
+                onclick={() => onopenconfig(globalCssPath)}
               >{basename(globalCssPath)}</button>
             {/if}
             {#if globalRendererPath}
@@ -180,7 +180,7 @@
                 class="link"
                 type="button"
                 title={globalRendererPath}
-                onclick={() => onopenconfig(globalRendererPath, true)}
+                onclick={() => onopenconfig(globalRendererPath)}
               >{basename(globalRendererPath)}</button>
             {/if}
           </div>
@@ -195,6 +195,10 @@
           Open extension settings…
         </button>
       {/if}
+      <span class="hint">
+        Spacing: <code>--code-graph-ui-scale</code> · text:
+        <code>--code-graph-font-size</code>.
+      </span>
       <span class="hint">
         Web opens these in a new tab; VS Code and Fresh open the file.
       </span>

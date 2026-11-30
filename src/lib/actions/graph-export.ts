@@ -9,7 +9,7 @@ export async function copyGraphSvg(
   view: GraphViewHandle | undefined,
   status: StatusState,
 ): Promise<boolean> {
-  const svg = view?.snapshotSvg?.() ?? null;
+  const svg = (await view?.snapshotSvg?.()) ?? null;
   if (!svg) {
     status.export = "Nothing to copy as SVG";
     return false;
@@ -24,12 +24,12 @@ export async function copyGraphSvg(
   }
 }
 
-export function exportGraphSvg(
+export async function exportGraphSvg(
   view: GraphViewHandle | undefined,
   entry: string,
   status: StatusState,
-): void {
-  const svg = view?.snapshotSvg?.() ?? null;
+): Promise<void> {
+  const svg = (await view?.snapshotSvg?.()) ?? null;
   if (!svg) {
     status.export = "Nothing to export as SVG";
     return;

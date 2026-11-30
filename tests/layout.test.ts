@@ -113,3 +113,20 @@ test("root overview uses a compact deterministic grid", async () => {
   expect(new Set(layout.nodes.map((node) => node.y)).size).toBe(3);
   expect(layout.edges).toEqual([]);
 });
+
+test("repository map uses the grid layout with edges", async () => {
+  const layout = await layoutGraphView({
+    root: "",
+    repository: true,
+    truncated: false,
+    nodes: [
+      { id: "10", label: "Function", name: "a", qualifiedName: "p.a" },
+      { id: "11", label: "Class", name: "B", qualifiedName: "p.B" },
+    ],
+    edges: [{ id: "20", source: "10", target: "11", type: "USAGE" }],
+  });
+  expect(layout.nodes).toHaveLength(2);
+  expect(layout.edges).toHaveLength(1);
+  expect(layout.edges[0]?.points).toHaveLength(2);
+  expect(layout.edges[0]?.points[0]?.x).toBeLessThan(layout.edges[0]!.points[1]!.x);
+});

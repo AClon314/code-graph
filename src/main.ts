@@ -23,10 +23,6 @@ if (import.meta.env.MODE === "development" || import.meta.env.MODE === "web") {
 }
 
 const params = new URLSearchParams(window.location.search);
-const requestedScale = params.get("scale");
-if (requestedScale && Number.isFinite(Number(requestedScale)) && Number(requestedScale) > 0) {
-  document.documentElement.style.setProperty("--code-graph-scale", requestedScale);
-}
 const requestedTheme = params.get("theme");
 if (requestedTheme === "light" || requestedTheme === "dark") {
   document.documentElement.dataset.codeGraphTheme = requestedTheme;

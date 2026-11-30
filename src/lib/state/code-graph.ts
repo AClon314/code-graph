@@ -100,10 +100,6 @@ export interface StatusState {
   action: string;
 }
 
-export interface NavigationState {
-  pendingLocation: { file: string; line: number } | null;
-}
-
 export interface CurrentState {
   graph: GraphViewData | null;
   selection: SelectionState;
@@ -112,7 +108,6 @@ export interface CurrentState {
   load: LoadState;
   ui: UiState;
   status: StatusState;
-  navigation: NavigationState;
 }
 
 export interface GraphUiState {
@@ -198,7 +193,6 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         export: "",
         action: "",
       },
-      navigation: { pendingLocation: null },
     },
   };
 }

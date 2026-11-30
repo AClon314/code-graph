@@ -56,6 +56,9 @@ export interface ExtensionApi {
   /** Restart a local cbm HTTP listener after a 5xx/transport failure. */
   restartCbm(): Promise<void>;
   setStatus(message: string, kind?: "info" | "error"): void;
+  /** Runtime-scoped JSON storage; browser/vscode/fresh each use their own API. */
+  readStorage(key: string): Promise<unknown>;
+  writeStorage(key: string, value: unknown): Promise<void>;
 }
 
 export const DEFAULT_CONFIG: ExtensionConfig = {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { pointer, select } from "d3-selection";
   import {
     zoom,
@@ -76,6 +76,9 @@
   let pointerStart: { x: number; y: number } | null = null;
   let dragged = false;
   let fitCycle = $state<{ id: string; stage: 1 | 2 }>({ id: "", stage: 1 });
+  let viewportSize = $state({ width: 800, height: 500 });
+  /** Export must include the whole graph, never only the culled viewport. */
+  let exportAll = $state(false);
 
   const markerId = "orchgraph-arrow";
   // Focus mode re-layouts only the selected connected component. Keeping this
@@ -92,7 +95,20 @@
     Boolean(selectedId && displayData.nodes.some((node) => node.id === selectedId)),
   );
   const projectName = $derived(project || displayData.root.split(".")[0] || "");
-  const graphTitle = $derived(displayData.root || "all entries");
+  const graphTitle = $derived(
+    displayData.repository ? "repository" : displayData.root || "all entries",
+  );
+  const culled = $derived(Boolean(layout && displayData.nodes.length > 600 && !exportAll));
+  const visibleNodes = $derived.by(() => {
+    if (!layout) return [];
+    if (!culled) return layout.nodes;
+    return layout.nodes.filter((node) => nodeIntersectsViewport(node));
+  });
+  const visibleEdges = $derived.by(() => {
+    if (!layout) return [];
+    if (!culled) return layout.edges;
+    return layout.edges.filter((edge) => edgeIntersectsViewport(edge));
+  });
 
   $effect(() => {
     // A new selection starts the fit cycle over; changing the graph does not
@@ -132,8 +148,53 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  function nodeIntersectsViewport(node: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }): boolean {
+    const [x0, y0] = transform.invert([0, 0]);
+    const [x1, y1] = transform.invert([viewportSize.width, viewportSize.height]);
+    const margin = 160;
+    return (
+      node.x + node.width >= x0 - margin &&
+      node.x <= x1 + margin &&
+      node.y + node.height >= y0 - margin &&
+      node.y <= y1 + margin
+    );
+  }
+
+  function edgeIntersectsViewport(edge: {
+    points: Array<{ x: number; y: number }>;
+  }): boolean {
+    const [x0, y0] = transform.invert([0, 0]);
+    const [x1, y1] = transform.invert([viewportSize.width, viewportSize.height]);
+    const margin = 160;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const point of edge.points) {
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x);
+      maxY = Math.max(maxY, point.y);
+    }
+    return maxX >= x0 - margin && minX <= x1 + margin && maxY >= y0 - margin && minY <= y1 + margin;
+  }
+
+  function updateViewport(): void {
+    if (!svgEl) return;
+    viewportSize = {
+      width: svgEl.clientWidth || 800,
+      height: svgEl.clientHeight || 500,
+    };
+  }
+
   onMount(() => {
     if (!svgEl) return;
+    updateViewport();
     const behavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.08, 4])
       .extent(() => {
@@ -180,6 +241,7 @@
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
     const resizeObserver = new ResizeObserver(() => {
+      updateViewport();
       if (!layout || !zoomBehavior || userAdjusted) return;
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => fitWhole());
@@ -322,8 +384,12 @@
   }
 
   /** Return a full-graph, unzoomed SVG clone for copy or download. */
-  export function snapshotSvg(): SVGSVGElement | null {
+  export async function snapshotSvg(): Promise<SVGSVGElement | null> {
     if (!svgEl) return null;
+    if (culled) {
+      exportAll = true;
+      await tick();
+    }
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
@@ -338,6 +404,7 @@
       clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
     }
 
+    exportAll = false;
     return clone;
   }
 
@@ -403,7 +470,7 @@
         <path class="orchgraph-arrow" d="M0,0 L11,5.5 L0,11 z" />
       </marker>
       {#if layout}
-        {#each layout.nodes as positioned, index (positioned.id)}
+        {#each visibleNodes as positioned, index (positioned.id)}
           <clipPath id={`orchgraph-clip-${index}`}>
             <rect
               x={positioned.x + 9}
@@ -419,7 +486,7 @@
     {#if layout}
       <g class="graph-viewport" transform={transform.toString()}>
         <g class="orchgraph-edges code-graph-edges">
-          {#each layout.edges as edge (edge.id)}
+          {#each visibleEdges as edge (edge.id)}
             {@const edgeData = edgeById.get(edge.id)}
             <polyline
               class={`orchgraph-edge code-graph-edge${edgeData && related ? ` ${edgeRelationshipClass(edgeData, related)}` : ""}`}
@@ -441,7 +508,7 @@
         </g>
 
         <g class="orchgraph-nodes code-graph-nodes">
-          {#each layout.nodes as positioned, index (positioned.id)}
+          {#each visibleNodes as positioned, index (positioned.id)}
             {@const node = nodeById.get(positioned.id)}
             {#if node}
               {@const selected = selectedId === node.id}

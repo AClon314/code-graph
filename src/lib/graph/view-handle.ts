@@ -4,6 +4,6 @@ export interface GraphViewHandle {
   panScreen?(dx: number, dy: number): void;
   zoomBy?(factor: number): void;
   focusNode?(id: string): void;
-  snapshotSvg?(): SVGSVGElement | null;
+  snapshotSvg?(): SVGSVGElement | null | Promise<SVGSVGElement | null>;
   copy?(): Promise<void>;
 }

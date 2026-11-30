@@ -56,6 +56,7 @@ function forgetEndpoint(configured: string): void {
 }
 
 export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi {
+  const storage = new Map<string, unknown>();
   return {
     runtime: "vscode",
     async getConfig(requestedBackend?: GraphBackend) {
@@ -145,6 +146,12 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
     setStatus(message) {
       vscode.window.setStatusBarMessage(message, 4000);
     },
+    async readStorage(key) {
+      return storage.get(key);
+    },
+    async writeStorage(key, value) {
+      storage.set(key, value);
+    },
   };
 }
 
@@ -210,7 +217,7 @@ async function readProjectConfig(): Promise<HostProjectConfig> {
     globalRoot,
   );
   const paths = configPaths(root, globalRoot);
-  const renderer = await resolveNodeRendererPath(root, loaded, readFile, globalRoot);
+  const renderer = await resolveNodeRendererPath(root, readFile, globalRoot);
   const webview = activeWebview?.webview;
   const rendererUri = webview
     ? webview.asWebviewUri(vscode.Uri.file(renderer)).toString()

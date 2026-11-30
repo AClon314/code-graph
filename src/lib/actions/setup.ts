@@ -56,7 +56,7 @@ export async function commitSetupPath(
     }
     state.current.status.action = `Indexing ${folder}…`;
     try {
-      const project = await indexCbmFolder(fetchCbm, folder);
+      const project = await indexCbmFolder(fetchCbm, folder, state.setup.projectRows);
       state.setup.project = project;
       state.setup.refProject = project;
       state.setup.entry = "";

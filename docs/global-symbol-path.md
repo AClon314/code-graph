@@ -70,8 +70,27 @@ headings for folder/file/anchor and links callers/callees with
 }
 ```
 
+## URL
+
+The shareable address is just the path:
+
+```text
+?path=demo//src/lib/user-repo.ts%23UserRepo
+?path=/home/me/gpen-js//src/lib/Button.svelte%23Button.toggle
+```
+
+`/` stays unescaped because it is valid in a query value. `#` is escaped as
+`%23` because it would otherwise start the fragment; spaces, `&`, `=` and `+`
+are escaped too. The parser also accepts a raw `#` when it receives a search
+string directly (for example from tests), but browsers split it into the
+fragment before the app sees it.
+
+Depth, direction, layout, renderer, panel visibility and copy modes are not in
+the URL. They are remembered per runtime through the host storage API, so a
+browser viewing `computed` and Fresh viewing `cbm` keep independent preferences.
+
 Legacy backend QNs and `#id` entries remain accepted in the path bar for
-compatibility. The URL/config continue to store the backend QN; only the
-display/copy layer is project/filesystem-based. Project rows are auto-selected
-from the current workspace root by the Setup layer (layer A), but remain an
-internal index handle.
+compatibility. `setup.entry` still holds the backend QN internally; the URL and
+display/copy layers use the global path. Project rows are auto-selected from
+the current workspace root by the Setup layer (layer A), but remain an internal
+index handle.

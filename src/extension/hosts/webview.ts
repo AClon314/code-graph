@@ -9,6 +9,8 @@ import type { HostRequest, HostResponse } from "../protocol";
 
 interface VsCodeApi {
   postMessage(message: HostRequest): void;
+  getState?(): unknown;
+  setState?(state: unknown): void;
 }
 
 declare function acquireVsCodeApi(): VsCodeApi;
@@ -84,6 +86,7 @@ window.addEventListener("message", (event: MessageEvent<HostResponse>) => {
 
 /** Webview-side proxy: the extension host owns the real editor and cbm API. */
 export function createExtensionApi(): ExtensionApi {
+  const memory = new Map<string, unknown>();
   return {
     runtime: "webview",
     async getConfig(backend) {
@@ -104,7 +107,29 @@ export function createExtensionApi(): ExtensionApi {
     setStatus(message, kind) {
       vscode.postMessage({ type: "status", message, kind });
     },
+    async readStorage(key) {
+      if (!vscode.getState) return memory.get(key);
+      try {
+        const state = vscode.getState();
+        return isRecord(state) ? state[key] : undefined;
+      } catch (cause) {
+        console.warn(`[code-graph] storage read failed: ${key}`, cause);
+        return undefined;
+      }
+    },
+    async writeStorage(key, value) {
+      if (!vscode.setState) {
+        memory.set(key, value);
+        return;
+      }
+      const current = vscode.getState?.();
+      vscode.setState({ ...(isRecord(current) ? current : {}), [key]: value });
+    },
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function request<T>(

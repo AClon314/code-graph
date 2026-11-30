@@ -1,28 +1,36 @@
 import { describe, expect, test } from "bun:test";
 
 import { createGraphUiState } from "../src/lib/state/code-graph";
-import { applyGraphUrlToState, graphUrlParams } from "../src/lib/state/url-sync";
+import { applyGraphUrlToState } from "../src/lib/state/url-sync";
 
 describe("state URL bridge", () => {
-  test("applies query params into the central state", () => {
+  test("applies the portable path into project and entry", () => {
     const state = createGraphUiState();
     applyGraphUrlToState(
       state,
-      "?source=cbm&project=p&symbol=p.main&renderer=orchgraph&depth=&direction=callers&layout=force",
+      "?path=demo//src/lib/user-repo.ts%23UserRepo",
     );
-    expect(state.setup.source).toBe("cbm");
-    expect(state.setup.project).toBe("p");
-    expect(state.setup.entry).toBe("p.main");
-    expect(state.current.view.renderer).toBe("orchgraph");
-    expect(state.current.view.depth).toBeNull();
-    expect(state.current.view.direction).toBe("callers");
+    expect(state.setup.project).toBe("demo");
+    expect(state.setup.entry).toBe("demo.src.lib.user-repo.UserRepo");
+    expect(state.setup.path).toBe("demo//src/lib/user-repo.ts#UserRepo");
+  });
+
+  test("keeps view preferences out of the URL", () => {
+    const state = createGraphUiState();
+    state.current.view.depth = 4;
+    state.current.view.layout = "force";
+    applyGraphUrlToState(state, "?path=demo//src/main.ts%23main");
+    expect(state.current.view.depth).toBe(4);
     expect(state.current.view.layout).toBe("force");
   });
 
-  test("keeps the canonical depth slot for an empty depth", () => {
+  test("ignores the old verbose query", () => {
     const state = createGraphUiState();
-    const params = graphUrlParams(state, null);
-    expect(params.get("depth")).toBe("");
-    expect(params.get("source")).toBe("computed");
+    applyGraphUrlToState(
+      state,
+      "?source=cbm&project=p&symbol=p.main&depth=3",
+    );
+    expect(state.setup.project).toBe("demo");
+    expect(state.setup.entry).toBe("");
   });
 });
