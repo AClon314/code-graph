@@ -78,7 +78,7 @@
   let fitCycle = $state<{ id: string; stage: 1 | 2 }>({ id: "", stage: 1 });
   let viewportSize = $state({ width: 800, height: 500 });
   /** Export must include the whole graph, never only the culled viewport. */
-  let exportAll = $state(false);
+  let exportDepth = $state(0);
 
   const markerId = "orchgraph-arrow";
   // Focus mode re-layouts only the selected connected component. Keeping this
@@ -98,7 +98,7 @@
   const graphTitle = $derived(
     displayData.repository ? "repository" : displayData.root || "all entries",
   );
-  const culled = $derived(Boolean(layout && displayData.nodes.length > 600 && !exportAll));
+  const culled = $derived(Boolean(layout && displayData.nodes.length > 600 && exportDepth === 0));
   const visibleNodes = $derived.by(() => {
     if (!layout) return [];
     if (!culled) return layout.nodes;
@@ -386,10 +386,20 @@
   /** Return a full-graph, unzoomed SVG clone for copy or download. */
   export async function snapshotSvg(): Promise<SVGSVGElement | null> {
     if (!svgEl) return null;
-    if (culled) {
-      exportAll = true;
+    const expanded = culled;
+    if (expanded) {
+      exportDepth += 1;
       await tick();
     }
+    try {
+      return cloneSnapshot();
+    } finally {
+      if (expanded) exportDepth = Math.max(0, exportDepth - 1);
+    }
+  }
+
+  function cloneSnapshot(): SVGSVGElement | null {
+    if (!svgEl) return null;
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
@@ -404,7 +414,6 @@
       clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
     }
 
-    exportAll = false;
     return clone;
   }
 

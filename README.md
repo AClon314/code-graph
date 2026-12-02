@@ -138,7 +138,11 @@ directly. Build output contains only the selected runtime:
 - Progressive disclosure: source and backend live under **Setup**. There is
   no editable Project field: the only indexed project whose `root_path`
   matches the workspace is auto-selected, and other projects are selected by
-  typing `project//` in the path bar. **Setup → Config** splits into
+  typing `project//` in the path bar. New folder indexes use the last folder
+  segment as the project name (for example `gpen-js`); if that name is taken,
+  the parent folder is prepended with `--` (`code--gpen-js`), and so on. The
+  original folder remains stored as cbm's `root_path`, and an existing index
+  for the same root is always reused rather than duplicated. **Setup → Config** splits into
   **Project Config** and **Global Config** links for
   `code-graph.config.jsonc`, `.css` and `.mjs` (new tab on web, existing
   editor tab in VS Code/Fresh). **Actions** holds cbm maintenance: delete
