@@ -18,11 +18,22 @@ export interface LaidOutEdge {
   points: Array<{ x: number; y: number }>;
 }
 
+export interface LaidOutFolder {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  depth: number;
+}
+
 export interface GraphLayout {
   width: number;
   height: number;
   nodes: LaidOutNode[];
   edges: LaidOutEdge[];
+  /** Compound containers; only file-level graphs populate this. */
+  folders?: LaidOutFolder[];
 }
 
 export type LayoutDirection = "DOWN" | "UP" | "LEFT" | "RIGHT";
@@ -94,6 +105,9 @@ export async function layoutGraphView(
   direction: LayoutDirection = "DOWN",
   algorithm: LayoutAlgorithm = "layered",
 ): Promise<GraphLayout> {
+  if (data.fileLevel) {
+    return layoutCompoundGraph(data, direction === "DOWN" ? "RIGHT" : direction, algorithm);
+  }
   // The empty path bar renders a root-entry overview. ELK treats every
   // disconnected node as its own component and packs them into a very tall
   // column, so use a compact grid that stays legible when fitted.
@@ -409,4 +423,149 @@ function fallbackPoints(
 function round(value: number): number {
   const finite = Number.isFinite(value) ? value : 0;
   return Math.round(finite * 100) / 100;
+}
+
+
+/**
+ * File/folder graphs use ELK's compound mode: folders are real containers and
+ * files are their children. Edges stay at the root so ELK can route between
+ * containers. The returned folder rectangles are absolute canvas coordinates.
+ */
+async function layoutCompoundGraph(
+  data: GraphViewData,
+  direction: LayoutDirection,
+  algorithm: LayoutAlgorithm,
+): Promise<GraphLayout> {
+  const folderIds = new Set(
+    data.nodes.filter((node) => node.kind === "folder").map((node) => node.id),
+  );
+  const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
+  const childrenOf = new Map<string, GraphViewData["nodes"]>();
+  for (const node of data.nodes) {
+    const rawParent = node.parentFolder;
+    const parent =
+      rawParent && rawParent !== node.id && folderIds.has(rawParent) ? rawParent : "";
+    const siblings = childrenOf.get(parent) ?? [];
+    siblings.push(node);
+    childrenOf.set(parent, siblings);
+  }
+
+  const visiting = new Set<string>();
+  const toElk = (node: GraphViewData["nodes"][number]): ElkNode => {
+    if (node.kind !== "folder") {
+      return { id: node.id, width: NODE_WIDTH, height: NODE_HEIGHT };
+    }
+    visiting.add(node.id);
+    const children = (childrenOf.get(node.id) ?? [])
+      .filter((child) => !visiting.has(child.id))
+      .map(toElk);
+    visiting.delete(node.id);
+    return {
+      id: node.id,
+      layoutOptions: {
+        // Reserve the top strip for the folder label and collapse button.
+        "elk.padding": "[top=38,left=18,bottom=18,right=18]",
+        "elk.spacing.nodeNode": "32",
+      },
+      children,
+    };
+  };
+
+  const roots = (childrenOf.get("") ?? []).map(toElk);
+  const edges: ElkExtendedEdge[] = [];
+  data.edges.forEach((edge, index) => {
+    if (!nodeById.has(edge.source) || !nodeById.has(edge.target)) return;
+    if (edge.source === edge.target) return;
+    edges.push({
+      id: `compound-edge:${index}`,
+      sources: [edge.source],
+      targets: [edge.target],
+    });
+  });
+
+  const graph: ElkNode = {
+    id: "code-graph",
+    layoutOptions: {
+      ...layoutOptions(algorithm, direction),
+      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+      "elk.padding": "[top=24,left=24,bottom=24,right=48]",
+      "elk.spacing.nodeNode": "32",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "72",
+    },
+    children: roots,
+    edges,
+  };
+
+  let result: ElkNode;
+  try {
+    const elk = createElk();
+    result = await elk.layout(graph);
+  } catch {
+    // Keep the canvas usable when a host cannot start ELK's worker; the flat
+    // grid is less pretty but still preserves every file card.
+    return gridLayout(data.nodes, data.edges);
+  }
+
+  const nodes: LaidOutNode[] = [];
+  const folders: LaidOutFolder[] = [];
+  const seen = new Set<string>();
+  const visit = (child: ElkNode, offsetX: number, offsetY: number, depth: number): void => {
+    if (seen.has(child.id)) return;
+    seen.add(child.id);
+    const x = offsetX + (child.x ?? 0);
+    const y = offsetY + (child.y ?? 0);
+    const width = child.width ?? NODE_WIDTH;
+    const height = child.height ?? NODE_HEIGHT;
+    if (folderIds.has(child.id)) {
+      folders.push({
+        id: child.id,
+        x: round(x),
+        y: round(y),
+        width: round(Math.max(width, 140)),
+        height: round(Math.max(height, 64)),
+        depth,
+      });
+    } else {
+      nodes.push({ id: child.id, x: round(x), y: round(y), width: round(width), height: round(height) });
+    }
+    for (const nested of child.children ?? []) visit(nested, x, y, depth + 1);
+  };
+  for (const child of result.children ?? []) visit(child, 0, 0, 1);
+
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const laidOutEdges: LaidOutEdge[] = [];
+  data.edges.forEach((edge, index) => {
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    if (!source || !target) return;
+    laidOutEdges.push({
+      id: edge.id || `edge:${index}`,
+      source: edge.source,
+      target: edge.target,
+      points:
+        edge.source === edge.target
+          ? selfLoopPoints(source)
+          : fallbackPoints(source, target, direction),
+    });
+  });
+
+  let maxX = result.width ?? 0;
+  let maxY = result.height ?? 0;
+  for (const item of [...nodes, ...folders]) {
+    maxX = Math.max(maxX, item.x + item.width);
+    maxY = Math.max(maxY, item.y + item.height);
+  }
+  for (const edge of laidOutEdges) {
+    for (const point of edge.points) {
+      maxX = Math.max(maxX, point.x);
+      maxY = Math.max(maxY, point.y);
+    }
+  }
+  return {
+    width: round(maxX + PADDING_RIGHT),
+    height: round(maxY + PADDING_BOTTOM),
+    nodes,
+    edges: laidOutEdges,
+    folders,
+  };
 }

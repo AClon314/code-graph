@@ -28,6 +28,7 @@
     panBy,
     zoomAt,
   } from "../graph/camera";
+  import { collapseFileGraph } from "../graph/collapse";
   import { shortQualifiedName } from "../graph/node-label";
   import { kindClass, pointList } from "../graph/markup";
   import {
@@ -47,6 +48,8 @@
     lockAnchorId?: string;
     /** Increments only when a pending focus is activated, forcing one re-layout. */
     focusEpoch?: number;
+    collapsedFolders?: string[];
+    oncollapse?: (folderId: string) => void;
     project?: string;
     nodeRender?: NodeHtmlRenderer;
     onselect: (node: GraphViewNode) => void;
@@ -65,12 +68,14 @@
     focusArmed = false,
     lockAnchorId = "",
     focusEpoch = 0,
+    collapsedFolders = [],
     project = "",
     nodeRender,
     onselect,
     onjump,
     onlayoutstatus,
     onclear,
+    oncollapse,
   }: Props = $props();
 
   let svgEl = $state<SVGSVGElement | null>(null);
@@ -114,10 +119,15 @@
     cachedFocusData = focusSubgraph(source, focusId);
     return cachedFocusData;
   }
+  const baseData = $derived.by(() =>
+    collapsedFolders.length > 0
+      ? collapseFileGraph(data, new Set(collapsedFolders))
+      : data,
+  );
   const displayData = $derived.by(() =>
     focusId && (viewMode === "focus" || viewMode === "lock")
-      ? focusedData(data)
-      : data,
+      ? focusedData(baseData)
+      : baseData,
   );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const edgeById = $derived(new Map(displayData.edges.map((edge) => [edge.id, edge])));
@@ -141,6 +151,11 @@
     if (!layout) return [];
     if (!culled) return layout.edges;
     return layout.edges.filter((edge) => edgeIntersectsViewport(edge));
+  });
+  const visibleFolders = $derived.by(() => {
+    const folders = layout?.folders ?? [];
+    if (!culled) return folders;
+    return folders.filter((folder) => nodeIntersectsViewport(folder));
   });
 
   $effect(() => {
@@ -490,6 +505,7 @@
     class="graph-svg code-graph-view"
     class:is-focus-only={viewMode === "focus"}
     class:is-locked={viewMode === "lock"}
+    class:is-file-level={displayData.fileLevel}
     role="group"
     aria-label={`Call graph for ${graphTitle}: ${displayData.nodes.length} nodes, ${displayData.edges.length} edges`}
     preserveAspectRatio="xMidYMid meet"
@@ -528,6 +544,75 @@
 
     {#if layout}
       <g class="graph-viewport" transform={transform.toString()}>
+        {#if visibleFolders.length > 0}
+          <g class="orchgraph-folders code-graph-folders">
+            {#each visibleFolders as folder (folder.id)}
+              {@const folderNode = nodeById.get(folder.id)}
+              <g class="code-graph-folder" data-folder-id={folder.id} data-depth={folder.depth}>
+                <rect
+                  class="code-graph-folder-box"
+                  x={folder.x}
+                  y={folder.y}
+                  width={folder.width}
+                  height={folder.height}
+                  rx="14"
+                  aria-hidden="true"
+                />
+                <text
+                  class="code-graph-folder-label"
+                  x={folder.x + 14}
+                  y={folder.y + 23}
+                  aria-hidden="true"
+                >{folderNode?.name ?? folder.id}</text>
+                {#if folderNode?.symbolCount}
+                  <text
+                    class="code-graph-folder-count"
+                    x={folder.x + folder.width - 34}
+                    y={folder.y + 23}
+                    text-anchor="end"
+                    aria-hidden="true"
+                  >{folderNode.symbolCount}</text>
+                {/if}
+                {#if oncollapse}
+                  {@const expanded = !collapsedFolders.includes(folder.id)}
+                  <g
+                    class="code-graph-folder-toggle"
+                    role="button"
+                    tabindex="0"
+                    aria-label={`${expanded ? "Collapse" : "Expand"} ${folderNode?.name ?? folder.id}`}
+                    onclick={(event) => {
+                      event.stopPropagation();
+                      oncollapse(folder.id);
+                    }}
+                    onkeydown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        oncollapse(folder.id);
+                      }
+                    }}
+                  >
+                    <rect
+                      class="code-graph-folder-toggle-box"
+                      x={folder.x + folder.width - 27}
+                      y={folder.y + 8}
+                      width="18"
+                      height="18"
+                      rx="5"
+                    />
+                    <text
+                      class="code-graph-folder-toggle-text"
+                      x={folder.x + folder.width - 18}
+                      y={folder.y + 21}
+                      text-anchor="middle"
+                    >{expanded ? "−" : "+"}</text>
+                  </g>
+                {/if}
+              </g>
+            {/each}
+          </g>
+        {/if}
+
         <g class="orchgraph-edges code-graph-edges">
           {#each visibleEdges as edge (edge.id)}
             {@const edgeData = edgeById.get(edge.id)}
@@ -553,7 +638,7 @@
         <g class="orchgraph-nodes code-graph-nodes">
           {#each visibleNodes as positioned, index (positioned.id)}
             {@const node = nodeById.get(positioned.id)}
-            {#if node}
+            {#if node && node.kind !== "folder"}
               {@const selected = selectedId === node.id}
               {@const hit = searchHits.has(node.id)}
               {@const subtitle = shortQualifiedName(node.qualifiedName, projectName)}

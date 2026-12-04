@@ -25,6 +25,8 @@ describe("persisted UI state", () => {
     const snapshot = snapshotUiState(state);
     expect(snapshot.path).toBe("p//src/a.ts#Fn");
     expect(snapshot.view.depth).toBe(3);
+    expect(snapshot.view.projection).toBe("symbol");
+    expect(snapshot.view.collapsedFolders).toEqual([]);
     expect(snapshot.ui.setupOpen).toBe(true);
     expect(snapshot.ui.copyMode).toBe("markdown");
   });
@@ -60,6 +62,8 @@ describe("persisted UI state", () => {
         direction: "callers",
         layout: "force",
         renderer: "orchgraph",
+        projection: "file",
+        collapsedFolders: ["folder:src"],
         mode: "focus",
       },
       ui: {
@@ -76,6 +80,8 @@ describe("persisted UI state", () => {
     expect(state.setup.project).toBe("p");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");
+    expect(state.current.view.projection).toBe("file");
+    expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);
     expect(state.current.view.mode).toBe("focus");
     expect(state.current.view.focusArmed).toBe(true);
     expect(state.current.ui.detailMode).toBe("preview");

@@ -96,7 +96,7 @@ tree-sitter 逐文件语法扫描
   - Go/Rust/C/C++/Java 的文件级边（已有部分，需验证）
 - [x] `aggregateRepositoryByFile` 改为按 `(source, target, type)` 聚合，保留 kind 和 weight。
 - [x] 新增 `lib/graph/file-graph.ts`：组合 folder nodes + file nodes + file edges，供 M1 画布直接消费。
-- [ ] cbm repository 概览文件级投影默认开启（暂缓：先保持 symbol 视图；`file-deps` / `file-graph` 纯模块已就绪）。
+- [x] cbm repository 支持可选的 files 投影（`view` select）；默认仍是 symbol。
 - [ ] 保持符号图按需展开，不在 full repository 视图预渲染 1,442 个符号卡片。
 
 验收：
@@ -115,11 +115,11 @@ tree-sitter 逐文件语法扫描
 目标：把当前 1,442 节点糊图换成 216 文件级 + 可折叠文件夹。
 
 - [ ] `CanvasShell`：顶栏 + 左 rail + 左面板 + 画布 + 右面板 + 右 rail。
-- [ ] `canvas-stage`：唯一 SVG/Canvas 舞台，d3-zoom，ResizeObserver。
-- [ ] `FolderLayer`：文件夹容器 + 标签 + `–/+` 折叠。
+- [x] `canvas-stage`：唯一 SVG/Canvas 舞台，d3-zoom，ResizeObserver。
+- [x] `FolderLayer`：文件夹容器 + 标签 + `–/+` 折叠（当前用 SVG 容器）。
 - [ ] `CardLayer`：HTML 文件卡片池，`content-visibility`，只保留可见 + 预取。
 - [ ] `EdgeLayer`：按 kind 分组；≤2,000 条用 SVG 每 kind 一条 path，超出切 Canvas2D。
-- [ ] `tree.ts` 文件夹分组，`layout.ts` 改 compound：
+- [x] `tree.ts` 文件夹分组，`layout.ts` 改 compound：
   - `elk.direction: RIGHT`
   - `elk.hierarchyHandling: INCLUDE_CHILDREN`
   - 按文件夹递归，入口在左、依赖在右

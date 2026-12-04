@@ -4,6 +4,7 @@
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { Depth, GraphRenderer, LayoutAlgorithm } from "../../graph/url-state";
   import type { SettingsFix } from "../../settings-fix";
+  import type { GraphProjection } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
   import GraphViewControls from "./GraphViewControls.svelte";
 
@@ -29,11 +30,14 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    projection: GraphProjection;
+    projectionAvailable: boolean;
     lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
+    onprojection: (value: string) => void;
     onviewmode: (value: string) => void;
     onopenfix: (fix: SettingsFix | null) => void;
     ondismisserror: () => void;
@@ -62,11 +66,14 @@
     layout,
     renderer,
     viewMode,
+    projection,
+    projectionAvailable,
     lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
+    onprojection,
     onviewmode,
     onopenfix,
     ondismisserror,
@@ -164,11 +171,14 @@
     {layout}
     {renderer}
     {viewMode}
+    {projection}
+    {projectionAvailable}
     {lockAvailable}
     {ondepth}
     {ondirection}
     {onlayout}
     {onrenderer}
+    {onprojection}
     {onviewmode}
   />
 

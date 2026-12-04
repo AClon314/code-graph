@@ -13,7 +13,8 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 ## 代码地图
 
 - `src/lib/graph/`：纯数据/布局/选择/相机逻辑。新增纯逻辑优先放这里，
-  用 `tests/*.test.ts` 覆盖。
+  用 `tests/*.test.ts` 覆盖。文件投影看 `file-deps.ts` / `file-graph.ts` /
+  `projection.ts`，折叠看 `collapse.ts`，复合布局看 `layout.ts`。
 - `src/lib/components/`：Svelte 视图。`GraphView.svelte` 是 SVG 画布，
   `workspace/` 是底部 dock、Setup、forAI、路径栏。
 - `src/lib/state/`：JSON-safe UI 状态、URL 同步、持久化。
@@ -43,8 +44,8 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 - 复制逻辑：用户有文本选区时 **不要拦截 Ctrl/Cmd+C**，交给浏览器原生复制。
 - `focus` 三态：`full | focus | lock`（见 `src/lib/graph/view-mode.ts`）。
   `lock` 记录 anchor，不是冻结 layout；换选中节点只更新详情/高亮。
-- repository 视图当前保持 symbol 级别；文件级投影纯模块已存在
-  (`file-deps.ts` / `file-graph.ts`)，但不要默认切换 UI，除非明确要求。
+- repository 默认仍是 **symbol** 视图；`view: files` 是可选投影，不要改默认。
+  文件投影的文件夹折叠只隐藏后代并 rollup 边，不改变原始图。
 
 ## 常用命令
 

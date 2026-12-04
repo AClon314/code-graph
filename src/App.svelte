@@ -17,6 +17,7 @@
     formatCbmEndpointError,
   } from "./lib/cbm-endpoint";
   import { ComputedSource } from "./lib/graph/computed";
+  import { projectGraph, type GraphProjection } from "./lib/graph/projection";
   import { createHostFetch } from "./lib/cbm-host-fetch";
   import {
     graphSearchHits,
@@ -75,6 +76,7 @@
     applyEntryPath,
     applyGlobalPathToState,
     pathForCandidate,
+    pathForGraphNode,
     resolveEntryPath,
     setPathToWorkspaceRoot,
   } from "./lib/state/symbol-path-entry";
@@ -119,6 +121,8 @@
   let detailRequestId = 0;
   let graphView = $state<GraphViewHandle>();
   let nodeRender = $state<NodeHtmlRenderer | null>(null);
+  /** Unprojected graph used when switching symbol/file projections. */
+  let symbolGraphSource = $state.raw<GraphViewData | null>(null);
   let searchCursor = $state(-1);
   let focusEpoch = $state(0);
   let copyFlash = $state(0);
@@ -171,6 +175,23 @@
     codeGraph.current.load.layout ? "Laying out graph…" : "",
   );
   const hostFetch = createHostFetch(extensionApi.fetchCbm);
+  const projectionAvailable = $derived(Boolean(symbolGraphSource));
+
+  function setLoadedGraph(raw: GraphViewData): void {
+    symbolGraphSource = raw;
+    const projected = projectGraph(
+      raw,
+      codeGraph.current.view.projection,
+      codeGraph.setup.project,
+    );
+    if (projected.fileLevel) codeGraph.current.view.renderer = "d3";
+    codeGraph.current.graph = projected;
+  }
+
+  function clearLoadedGraph(): void {
+    symbolGraphSource = null;
+    codeGraph.current.graph = null;
+  }
 
   function currentSource(): GraphSource {
     return codeGraph.setup.source === "computed"
@@ -207,7 +228,7 @@
     if (codeGraph.setup.source === "cbm" && !(await ensureCbmEndpoint())) {
       codeGraph.current.load.symbol = false;
       codeGraph.current.detail.symbol = null;
-      codeGraph.current.graph = null;
+      clearLoadedGraph();
       codeGraph.current.load.graph = false;
       codeGraph.current.status.graphError = "";
       codeGraph.setup.roots = [];
@@ -261,7 +282,7 @@
       progress.stop();
       graphRequestId += 1;
       codeGraph.current.load.graph = false;
-      codeGraph.current.graph = null;
+      clearLoadedGraph();
       codeGraph.current.status.graphError = "";
     }
     syncGraphUrl(codeGraph);
@@ -269,13 +290,13 @@
 
   async function loadOverview(request: number): Promise<void> {
     const id = ++graphRequestId;
-    setPathToWorkspaceRoot(codeGraph);
+    if (codeGraph.current.view.projection !== "file") setPathToWorkspaceRoot(codeGraph);
     codeGraph.current.load.graph = true;
     codeGraph.current.status.graphError = "";
     codeGraph.current.status.graphFix = null;
     codeGraph.current.status.error = "";
     codeGraph.current.status.errorFix = null;
-    codeGraph.current.graph = null;
+    clearLoadedGraph();
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
     progress.begin("Loading repository", null);
@@ -291,7 +312,7 @@
       }
       if (id !== graphRequestId || request !== requestId) return;
       if (repository && repository.nodes.length > 0) {
-        codeGraph.current.graph = repository;
+        setLoadedGraph(repository);
         return;
       }
       await loadRoots();
@@ -302,10 +323,10 @@
           codeGraph.setup.source === "cbm"
             ? "No entry roots found for this project."
             : "No entry roots configured for this source.";
-        codeGraph.current.graph = null;
+        clearLoadedGraph();
         return;
       }
-      codeGraph.current.graph = rootsOverview(roots);
+      setLoadedGraph(rootsOverview(roots));
     } finally {
       if (id === graphRequestId) {
         codeGraph.current.load.graph = false;
@@ -363,7 +384,7 @@
     codeGraph.current.load.graph = true;
     codeGraph.current.status.graphError = "";
     codeGraph.current.status.graphFix = null;
-    codeGraph.current.graph = null;
+    clearLoadedGraph();
     progress.begin("Loading graph", null);
 
     try {
@@ -377,7 +398,7 @@
         onProgress: (update) => progress.update(update, key),
       });
       if (id !== graphRequestId || request !== requestId) return;
-      codeGraph.current.graph = next;
+      setLoadedGraph(next);
       if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
         const rootNode = next.nodes[0];
         codeGraph.current.selection.id = rootNode?.id ?? next.root;
@@ -425,7 +446,7 @@
 
     try {
       const source = currentSource();
-      const currentGraph = codeGraph.current.graph;
+      const currentGraph = symbolGraphSource ?? codeGraph.current.graph;
       const rootBundle =
         bundleForRef(codeGraph.current.detail.symbol, root) ??
         (currentGraph ? bundleFromGraph(currentGraph, root) : undefined) ??
@@ -442,7 +463,7 @@
         onProgress: (update) => progress.update(update, key),
       });
       if (id !== graphRequestId) return;
-      codeGraph.current.graph = next;
+      setLoadedGraph(next);
       if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
         const rootNode = next.nodes[0];
         codeGraph.current.selection.id = rootNode?.id ?? next.root;
@@ -452,7 +473,7 @@
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     } catch (cause) {
       if (id !== graphRequestId) return;
-      codeGraph.current.graph = null;
+      clearLoadedGraph();
       codeGraph.current.status.graphError = errorMessage(cause);
       codeGraph.current.status.graphFix = fixFor(cause, codeGraph.setup.backend);
       console.error("[code-graph] graph load failed", cause);
@@ -617,6 +638,44 @@
     syncGraphUrl(codeGraph);
   }
 
+  function changeProjection(value: string): void {
+    if (value !== "symbol" && value !== "file") return;
+    if (codeGraph.current.view.projection === value) return;
+    codeGraph.current.view.projection = value as GraphProjection;
+    codeGraph.current.selection.id = "";
+    codeGraph.current.selection.node = null;
+    codeGraph.current.detail.symbol = null;
+    codeGraph.current.detail.error = "";
+    codeGraph.current.view.mode = "full";
+    codeGraph.current.view.focusArmed = false;
+    codeGraph.current.view.lockAnchorId = undefined;
+    focusEpoch += 1;
+    if (symbolGraphSource) {
+      codeGraph.current.graph = projectGraph(
+        symbolGraphSource,
+        codeGraph.current.view.projection,
+        codeGraph.setup.project,
+      );
+    }
+    if (value === "file") {
+      codeGraph.current.view.renderer = "d3";
+      if (symbolGraphSource?.repository) {
+        codeGraph.setup.entry = "";
+        codeGraph.setup.path = codeGraph.setup.project
+          ? `${codeGraph.setup.project}//`
+          : codeGraph.setup.workspaceRoot;
+      }
+    }
+    syncGraphUrl(codeGraph);
+  }
+
+  function toggleFolder(folderId: string): void {
+    const current = codeGraph.current.view.collapsedFolders;
+    codeGraph.current.view.collapsedFolders = current.includes(folderId)
+      ? current.filter((id) => id !== folderId)
+      : [...current, folderId];
+  }
+
   function changeRenderer(value: string): void {
     if (value !== "d3" && value !== "orchgraph") return;
     codeGraph.current.view.renderer = value;
@@ -692,7 +751,7 @@
       codeGraph.setup.entry = node.qualifiedName || node.id;
     }
     if (!locked) {
-      codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
+      codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     }
     if (isFocusPending(codeGraph.current.view)) {
       codeGraph.current.view.focusArmed = activateViewNode(codeGraph.current.view, node.id).focusArmed;
@@ -930,7 +989,7 @@
     if (!codeGraph.current.graph?.repository) {
       codeGraph.setup.entry = node.qualifiedName || node.id;
     }
-    codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
+    codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     syncGraphUrl(codeGraph);
     void jumpToLocation(node, codeGraph.setup.project, extensionApi, codeGraph.current.status);
   }
@@ -1019,6 +1078,8 @@
               focusArmed={codeGraph.current.view.focusArmed}
               lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
+              collapsedFolders={codeGraph.current.view.collapsedFolders}
+              oncollapse={toggleFolder}
               project={codeGraph.setup.project}
               nodeRender={nodeRender ?? undefined}
               onselect={(node) => void selectGraphNode(node)}
@@ -1071,11 +1132,14 @@
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
+        projection={codeGraph.current.view.projection}
+        {projectionAvailable}
         {lockAvailable}
         ondepth={onDepthChange}
         ondirection={changeDirection}
         onlayout={changeLayout}
         onrenderer={changeRenderer}
+        onprojection={changeProjection}
         onviewmode={changeViewMode}
         onopenfix={(fix) => void openFix(fix)}
         ondismisserror={() => {

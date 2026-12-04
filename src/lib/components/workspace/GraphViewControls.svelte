@@ -1,6 +1,7 @@
 <script lang="ts">
   import { LAYOUT_ALGORITHMS, type Depth, type GraphRenderer, type LayoutAlgorithm } from "../../graph/url-state";
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
+  import type { GraphProjection } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
 
   interface Props {
@@ -9,11 +10,14 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    projection: GraphProjection;
+    projectionAvailable: boolean;
     lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
+    onprojection: (value: string) => void;
     onviewmode: (value: string) => void;
   }
 
@@ -23,11 +27,14 @@
     layout,
     renderer,
     viewMode,
+    projection,
+    projectionAvailable,
     lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
+    onprojection,
     onviewmode,
   }: Props = $props();
 </script>
@@ -65,6 +72,21 @@
       <option value="callees">callees</option>
     </select>
   </label>
+  {#if projectionAvailable}
+    <!-- svelte-ignore a11y_label_has_associated_control -->
+    <label class="view-control" title="Symbol detail view or file/folder projection">
+      <span>view</span>
+      <select
+        class="projection-select"
+        value={projection}
+        aria-label="Graph projection"
+        onchange={(event: Event) => onprojection((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="symbol">symbol</option>
+        <option value="file">files</option>
+      </select>
+    </label>
+  {/if}
   {#if renderer === "d3"}
     <!-- svelte-ignore a11y_label_has_associated_control -->
     <label class="view-control" title="ELK layout algorithm">

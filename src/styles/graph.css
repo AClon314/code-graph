@@ -272,3 +272,52 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- file-level folders ------------------------------------------------ */
+
+.code-graph-folder-box {
+  fill: var(--cg-folder-bg, color-mix(in srgb, var(--panel) 55%, transparent));
+  stroke: var(--cg-folder-line, var(--border));
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.code-graph-folder[data-depth="1"] .code-graph-folder-box {
+  fill: color-mix(in srgb, var(--panel) 35%, transparent);
+}
+
+.code-graph-folder-label {
+  fill: var(--muted);
+  font: 600 var(--cg-folder-label-size, 12px) var(--font-code);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.code-graph-folder-count {
+  fill: var(--muted);
+  font: var(--cg-folder-count-size, 10px) var(--font-code);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.code-graph-folder-toggle {
+  cursor: pointer;
+  outline: none;
+}
+
+.code-graph-folder-toggle-box {
+  fill: var(--panel);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.code-graph-folder-toggle:hover .code-graph-folder-toggle-box,
+.code-graph-folder-toggle:focus-visible .code-graph-folder-toggle-box {
+  stroke: var(--cg-selection, var(--accent));
+}
+
+.code-graph-folder-toggle-text {
+  fill: var(--muted);
+  font: 600 13px var(--font-code);
+  pointer-events: none;
+}

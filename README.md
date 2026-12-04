@@ -67,6 +67,21 @@ lock   anchor the current focus region; selection changes do not re-root it
 activation, so a stray click cannot rebuild the graph. `full/focus` persist;
 `lock` is runtime-only.
 
+### Projection
+
+The same footer has a `view` select when a graph is loaded:
+
+```text
+symbol  semantic nodes (default; kept across reloads)
+files   one card per file inside collapsible folder containers
+```
+
+`files` is an optional Code Canvas-style projection, not the default. It
+derives file nodes/edges from the current semantic graph and groups them with
+ELK compound layout. Folder `−/+` collapses or expands its subtree; folded
+edges roll up into the folder and are hidden when both ends are internal.
+The projection and collapsed folders are remembered per host.
+
 ### Path bar
 
 The path bar uses a global symbol path:
@@ -101,7 +116,8 @@ qualified names and `#id` remain accepted. See
 - D3 supports ELK **layered** and **force**; depth is any positive integer, or
   empty for the full reachable graph (bounded by the 500-node safety budget).
 - Full repository uses cbm `/api/repository-map`. Every returned semantic node
-  and edge is rendered; cbm caps at 20,000 nodes / 100,000 edges and reports
+  and edge is rendered in `symbol`; `files` replaces them with file cards and
+  folder containers. cbm caps at 20,000 nodes / 100,000 edges and reports
   `nodes truncated` / `edges truncated`. Graphs above 600 nodes use viewport
   culling. Copy/export SVG temporarily expands the full graph.
 - `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,

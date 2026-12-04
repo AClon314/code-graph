@@ -4,6 +4,7 @@
  * conversion into App.svelte.
  */
 import type { GraphUiState } from "./code-graph";
+import type { GraphViewNode } from "../graph/types";
 import { normalizeEntry } from "../graph/entry";
 import {
   GlobalSymbolPath,
@@ -20,6 +21,22 @@ export function pathForCandidate(
   project = candidate.project ?? "",
 ): string {
   return globalSymbolPathFor(candidate, cwd, project).toString();
+}
+
+/** File cards have no symbol anchor; omit it instead of using the basename. */
+export function pathForGraphNode(
+  node: GraphViewNode,
+  cwd: string,
+  project = "",
+): string {
+  if (node.kind === "file" && node.filePath) {
+    return globalSymbolPathFor(
+      { filePath: node.filePath, name: "", qualifiedName: "" },
+      cwd,
+      project,
+    ).toString();
+  }
+  return pathForCandidate(node, cwd, project);
 }
 
 /** Backend QN guessed from a portable path before roots have loaded. */
@@ -56,6 +73,13 @@ export function applyGlobalPathToState(state: GraphUiState, value: string): void
     : path.toString();
   if (!path.hasFile) {
     state.setup.entry = "";
+    return;
+  }
+  // A file path in file projection addresses a card, not a BFS root; keep the
+  // repository view and let the projection rebuild it.
+  if (state.current.view.projection === "file" && !path.symbol) {
+    state.setup.entry = "";
+    state.setup.path = path.toString();
     return;
   }
   const resolved = resolveGlobalSymbolPath(path, pathCandidates(state));

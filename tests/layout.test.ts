@@ -130,3 +130,37 @@ test("repository map uses the grid layout with edges", async () => {
   expect(layout.edges[0]?.points).toHaveLength(2);
   expect(layout.edges[0]?.points[0]?.x).toBeLessThan(layout.edges[0]!.points[1]!.x);
 });
+
+test("file-level graphs use compound folder containers", async () => {
+  const fileData: GraphViewData = {
+    root: "",
+    repository: true,
+    fileLevel: true,
+    truncated: false,
+    nodes: [
+      { id: "folder:", kind: "folder", label: "Folder", name: "repo", qualifiedName: "" },
+      { id: "folder:src", kind: "folder", label: "Folder", name: "src", qualifiedName: "src", parentFolder: "folder:" },
+      { id: "file:src/a.ts", kind: "file", label: "File", name: "a.ts", qualifiedName: "src/a.ts", parentFolder: "folder:src" },
+      { id: "file:src/b.ts", kind: "file", label: "File", name: "b.ts", qualifiedName: "src/b.ts", parentFolder: "folder:src" },
+      { id: "file:root.ts", kind: "file", label: "File", name: "root.ts", qualifiedName: "root.ts", parentFolder: "folder:" },
+    ],
+    edges: [{ id: "dep", source: "file:src/a.ts", target: "file:src/b.ts", type: "IMPORTS" }],
+  };
+
+  const layout = await layoutGraphView(fileData, "RIGHT", "layered");
+  expect(layout.nodes).toHaveLength(3);
+  expect(layout.folders).toHaveLength(2);
+  expect(layout.edges).toHaveLength(1);
+
+  const root = layout.folders!.find((folder) => folder.id === "folder:")!;
+  const src = layout.folders!.find((folder) => folder.id === "folder:src")!;
+  const a = layout.nodes.find((node) => node.id === "file:src/a.ts")!;
+  const b = layout.nodes.find((node) => node.id === "file:src/b.ts")!;
+  expect(src.x).toBeGreaterThanOrEqual(root.x);
+  expect(src.y).toBeGreaterThanOrEqual(root.y);
+  expect(a.x).toBeGreaterThanOrEqual(src.x);
+  expect(b.y).toBeGreaterThanOrEqual(src.y);
+  expect(src.x + src.width).toBeLessThanOrEqual(root.x + root.width + 1);
+  expect(a.x + a.width).toBeLessThanOrEqual(src.x + src.width + 1);
+  expect(layout.edges[0]!.points.length).toBeGreaterThanOrEqual(2);
+});
