@@ -96,6 +96,7 @@ tree-sitter 逐文件语法扫描
   - Go/Rust/C/C++/Java 的文件级边（已有部分，需验证）
 - [x] `aggregateRepositoryByFile` 改为按 `(source, target, type)` 聚合，保留 kind 和 weight。
 - [x] 新增 `lib/graph/file-graph.ts`：组合 folder nodes + file nodes + file edges，供 M1 画布直接消费。
+- [x] cbm repository 概览默认投影为文件依赖；文件/文件夹卡片暂不请求 symbol detail。
 - [ ] 保持符号图按需展开，不在 full repository 视图预渲染 1,442 个符号卡片。
 
 验收：

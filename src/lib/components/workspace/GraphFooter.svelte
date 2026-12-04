@@ -140,6 +140,7 @@
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
       {#if graph.repository}
         <span class="badge">repository</span>
+        {#if graph.fileLevel}<span class="badge">files</span>{/if}
         <span class="badge">{graph.truncated ? "truncated" : "full"}</span>
         {#if graph.nodesTruncated}<span class="badge">nodes truncated</span>{/if}
         {#if graph.edgesTruncated}<span class="badge">edges truncated</span>{/if}

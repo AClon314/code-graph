@@ -10,6 +10,7 @@
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
   import SetupPanel from "./lib/components/workspace/SetupPanel.svelte";
   import { CbmHttpSource } from "./lib/graph/cbm-http";
+  import { projectFileDependencies } from "./lib/graph/file-deps";
   import {
     DEFAULT_CBM_BASE_URL,
     discoverCbmEndpoint,
@@ -276,7 +277,8 @@
       }
       if (id !== graphRequestId || request !== requestId) return;
       if (repository && repository.nodes.length > 0) {
-        codeGraph.current.graph = repository;
+        const files = projectFileDependencies(repository);
+        codeGraph.current.graph = files.nodes.length > 0 ? files : repository;
         return;
       }
       await loadRoots();
@@ -632,8 +634,15 @@
   }
 
   async function loadDetail(node: GraphViewNode): Promise<void> {
+    // File/folder cards are aggregates, not cbm symbols. The graph snapshot
+    // already supplies their caller/callee bundle to the forAI panel.
     codeGraph.current.detail.symbol = null;
     codeGraph.current.detail.error = "";
+    codeGraph.current.detail.loading = false;
+    if (node.kind === "file" || node.kind === "folder") {
+      detailRequestId += 1;
+      return;
+    }
     codeGraph.current.detail.loading = true;
     codeGraph.current.status.jump = "";
     codeGraph.current.status.jumpError = "";
