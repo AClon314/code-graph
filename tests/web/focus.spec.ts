@@ -44,6 +44,34 @@ test("view mode supports full, focus and lock", async ({ page }, testInfo) => {
   finishPageIssues(issues, testInfo);
 });
 
+
+test("a path commit leaves lock by target scope", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+  await page.getByLabel("View mode").selectOption("focus");
+  await page.getByRole("button", { name: /UserRepo/ }).first().click();
+  await page.getByLabel("View mode").selectOption("lock");
+  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
+
+  await page.getByLabel("Path bar").click();
+  const entry = page.getByRole("combobox", { name: "Path bar" });
+  await entry.press("Control+A");
+  await entry.pressSequentially("demo//src/nope.ts#Nope");
+  await entry.press("Enter");
+  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+
+  await entry.press("Control+A");
+  await entry.pressSequentially("demo//");
+  await entry.press("Enter");
+  await expect(page.getByLabel("View mode")).toHaveValue("full");
+  await expect(page.locator(".statusbar")).not.toContainText("locked");
+
+  finishPageIssues(issues, testInfo);
+});
+
 test("Ctrl+C leaves selected text to the browser", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 

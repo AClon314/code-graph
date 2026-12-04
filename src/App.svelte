@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { createGraphUiState } from "./lib/state/code-graph";
+  import type { GraphUiState } from "./lib/state/code-graph";
 
   import GraphView from "./lib/components/GraphView.svelte";
   import OrchgraphView from "./lib/components/OrchgraphView.svelte";
@@ -84,6 +85,7 @@
     activateViewNode,
     canLock,
     isFocusPending,
+    modeForPath,
     setViewMode,
     type ViewMode,
   } from "./lib/graph/view-mode";
@@ -93,6 +95,7 @@
     restoreUiState,
     snapshotUiState,
   } from "./lib/state/persisted";
+  type GraphUiStateDirection = GraphUiState["current"]["view"]["direction"];
   const computedSource = new ComputedSource();
 
   // All low-frequency UI state is one JSON-safe object. Zoom/pan gesture state
@@ -395,11 +398,24 @@
     }
   }
 
-  async function reloadGraph(reuseRootBundle = false): Promise<void> {
-    if (!codeGraph.setup.entry.trim()) {
+  interface ReloadGraphOptions {
+    /** Lock enters with the anchor's complete calls graph. */
+    unbounded?: boolean;
+    root?: string;
+    direction?: GraphUiStateDirection;
+  }
+
+  async function reloadGraph(
+    reuseRootBundle = false,
+    options: ReloadGraphOptions = {},
+  ): Promise<void> {
+    const root = options.root ?? codeGraph.setup.entry;
+    if (!root.trim()) {
       await loadOverview(requestId);
       return;
     }
+    const depth = options.unbounded ? null : codeGraph.current.view.depth;
+    const direction = options.direction ?? codeGraph.current.view.direction;
     const id = ++graphRequestId;
     codeGraph.current.load.graph = true;
     codeGraph.current.status.graphError = "";
@@ -411,15 +427,16 @@
       const source = currentSource();
       const currentGraph = codeGraph.current.graph;
       const rootBundle =
-        bundleForRef(codeGraph.current.detail.symbol, codeGraph.setup.entry) ??
+        bundleForRef(codeGraph.current.detail.symbol, root) ??
+        (currentGraph ? bundleFromGraph(currentGraph, root) : undefined) ??
         (reuseRootBundle && currentGraph?.root
           ? bundleFromGraph(currentGraph, codeGraph.current.selection.id)
           : undefined);
-      const key = progress.key(codeGraph.setup.project, codeGraph.setup.entry, codeGraph.current.view.depth, codeGraph.current.view.direction);
-      const next = await loadNeighborhood(source, codeGraph.setup.project, codeGraph.setup.entry, {
-        depth: codeGraph.current.view.depth,
-        direction: codeGraph.current.view.direction,
-        maxNodes: codeGraph.current.view.depth === null ? MAX_UNBOUNDED_NODES : undefined,
+      const key = progress.key(codeGraph.setup.project, root, depth, direction);
+      const next = await loadNeighborhood(source, codeGraph.setup.project, root, {
+        depth,
+        direction,
+        maxNodes: depth === null ? MAX_UNBOUNDED_NODES : undefined,
         rootBundle,
         knownTotal: progress.knownTotal(key),
         onProgress: (update) => progress.update(update, key),
@@ -554,6 +571,7 @@
     }
     codeGraph.setup.entry = resolved.qualifiedName;
     codeGraph.setup.path = pathForCandidate(resolved, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
+    leaveLockForPath();
     codeGraph.current.ui.inspectorOpen = true;
     syncGraphUrl(codeGraph);
     void load();
@@ -567,9 +585,35 @@
       codeGraph.current.selection.id,
     );
     if (next === codeGraph.current.view) return;
+    const enteringLock = next.mode === "lock" && codeGraph.current.view.mode !== "lock";
     codeGraph.current.view.mode = next.mode;
     codeGraph.current.view.focusArmed = next.focusArmed;
     codeGraph.current.view.lockAnchorId = next.lockAnchorId;
+    if (enteringLock && next.lockAnchorId && !codeGraph.current.graph?.repository) {
+      // A neighborhood may be depth-limited; lock promises the anchor's whole
+      // calls graph. Reflect that promise in the controls as well.
+      codeGraph.current.view.depth = null;
+      codeGraph.current.view.direction = "both";
+      void reloadGraph(false, {
+        root: next.lockAnchorId,
+        unbounded: true,
+        direction: "both",
+      });
+    }
+    syncGraphUrl(codeGraph);
+  }
+
+  /** Path commits leave lock the same way URL navigation does. */
+  function leaveLockForPath(): void {
+    if (codeGraph.current.view.mode !== "lock") return;
+    const mode = modeForPath({
+      nodeExists: Boolean(codeGraph.setup.entry.trim()),
+      projectExists: true,
+    });
+    if (!mode) return;
+    codeGraph.current.view.mode = mode;
+    codeGraph.current.view.focusArmed = mode === "focus";
+    codeGraph.current.view.lockAnchorId = undefined;
     syncGraphUrl(codeGraph);
   }
 
@@ -697,6 +741,8 @@
   }
 
   async function onEntryCommit(value: string): Promise<string | null> {
+    const wasLocked = codeGraph.current.view.mode === "lock";
+    const before = `${codeGraph.setup.project}\u0000${codeGraph.setup.entry}\u0000${codeGraph.setup.path}`;
     const error = await commitSetupPath(
       codeGraph,
       value,
@@ -706,8 +752,14 @@
         await load();
       },
     );
-    if (error) codeGraph.current.status.error = error;
-    return error;
+    if (error) {
+      // Rejected paths keep lock and its graph; do not fall back to full.
+      codeGraph.current.status.error = error;
+      return error;
+    }
+    const after = `${codeGraph.setup.project}\u0000${codeGraph.setup.entry}\u0000${codeGraph.setup.path}`;
+    if (wasLocked && before !== after) leaveLockForPath();
+    return null;
   }
 
   function toggleSetup(): void {

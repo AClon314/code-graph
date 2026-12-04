@@ -248,10 +248,10 @@ view.focusOnly // 旧字段，读取时 true -> focus，false -> full
 - [x] `src/lib/graph/view-mode.ts` 纯函数：`canLock`、`nextViewMode`、`anchorForLock`、`graphRootForMode`、`modeForPath(path)`。
 - [x] `App.svelte`：`mode === "lock"` 时图根固定为 `lockAnchorId`；换选中节点跳过 `reloadGraph` / `setup.entry` 改写，只更新 selection/detail。
 - [x] `mode === "focus" && !focusArmed` 时保持 locked data/layout；`selectGraphNode` 即使点的是同一个 node 也要触发 `focusArmed = true` + 重算（`focusEpoch` 失效一次缓存）。
-- [ ] 进入 lock 时以 anchor 加载完整 calls 图（depth `null` / ∞）；当前只复用已加载图，深度 ∞ 重载待补。
+- [x] 进入 lock 时以 anchor 加载完整 calls 图（depth `null` / ∞）；repository 已全量时直接复用。
 - [x] `GraphView`：`focus && focusArmed` 用 `focusSubgraph(data, selectedId)`；`focus pending` / `lock` 用 `lockAnchorId` 锚点，不因 `selectedId` 改变 region。
 - [x] `App.svelte` / `GraphViewControls` 用三态 `<select>` 替代 `focus` checkbox；lock 在无 focus anchor 时 disabled。
-- [ ] path 解析统一走 `modeForPath`；找不到 node 但 project 存在 -> full；project 不存在 -> 保持 lock + error。
+- [x] path 解析统一走 `modeForPath`；找不到 node 但 project 存在 -> full；project 不存在/无效 path -> 保持 lock + error；值未变化不退出 lock。
 - [x] 旧 `focusOnly` 持久化字段迁移为 `mode`；`lock` 不持久化。
 - [x] footer badge：`focus` / `locked`。
 
