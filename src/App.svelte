@@ -87,6 +87,7 @@
     activateViewNode,
     canLock,
     isFocusPending,
+    isLockPending,
     modeForPath,
     setViewMode,
     type ViewMode,
@@ -610,18 +611,16 @@
     codeGraph.current.view.mode = next.mode;
     codeGraph.current.view.focusArmed = next.focusArmed;
     codeGraph.current.view.lockAnchorId = next.lockAnchorId;
-    if (enteringLock && next.lockAnchorId && !codeGraph.current.graph?.repository) {
-      // A neighborhood may be depth-limited; lock promises the anchor's whole
-      // calls graph. Reflect that promise in the controls as well.
-      codeGraph.current.view.depth = null;
-      codeGraph.current.view.direction = "both";
-      void reloadGraph(false, {
-        root: next.lockAnchorId,
-        unbounded: true,
-        direction: "both",
-      });
-    }
+    if (enteringLock && next.lockAnchorId) lockGraphAt(next.lockAnchorId);
     syncGraphUrl(codeGraph);
+  }
+
+  /** Lock promises the anchor's complete calls graph, not a depth slice. */
+  function lockGraphAt(anchor: string): void {
+    codeGraph.current.view.depth = null;
+    codeGraph.current.view.direction = "both";
+    if (codeGraph.current.graph?.repository) return;
+    void reloadGraph(false, { root: anchor, unbounded: true, direction: "both" });
   }
 
   /** Path commits leave lock the same way URL navigation does. */
@@ -741,19 +740,23 @@
   }
 
   async function selectGraphNode(node: GraphViewNode): Promise<void> {
+    const pendingLock = isLockPending(codeGraph.current.view);
     const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
     // A node selected in the full repository view is a focus target, not a
     // new BFS root; keep reload on the whole repository until the path bar
     // explicitly enters a symbol.
-    if (!locked && !codeGraph.current.graph?.repository) {
+    if ((!locked || pendingLock) && !codeGraph.current.graph?.repository) {
       codeGraph.setup.entry = node.qualifiedName || node.id;
     }
-    if (!locked) {
+    if (!locked || pendingLock) {
       codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     }
-    if (isFocusPending(codeGraph.current.view)) {
+    if (pendingLock) {
+      codeGraph.current.view.lockAnchorId = activateViewNode(codeGraph.current.view, node.id).lockAnchorId;
+      lockGraphAt(node.id);
+    } else if (isFocusPending(codeGraph.current.view)) {
       codeGraph.current.view.focusArmed = activateViewNode(codeGraph.current.view, node.id).focusArmed;
       focusEpoch += 1;
     }
@@ -1125,13 +1128,12 @@
         actionStatus={codeGraph.current.status.action}
         jumpStatus={codeGraph.current.status.jump}
         jumpError={codeGraph.current.status.jumpError}
-        runtime={codeGraph.setup.runtime}
-        sourceLabel={codeGraph.setup.source === "computed" ? "computed" : codeGraph.setup.backend}
         depth={codeGraph.current.view.depth}
         direction={codeGraph.current.view.direction}
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
+        lockPending={isLockPending(codeGraph.current.view)}
         projection={codeGraph.current.view.projection}
         {projectionAvailable}
         {lockAvailable}

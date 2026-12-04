@@ -23,13 +23,12 @@
     actionStatus: string;
     jumpStatus: string;
     jumpError: string;
-    runtime: string;
-    sourceLabel: string;
     depth: Depth;
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    lockPending: boolean;
     projection: GraphProjection;
     projectionAvailable: boolean;
     lockAvailable: boolean;
@@ -59,13 +58,12 @@
     actionStatus,
     jumpStatus,
     jumpError,
-    runtime,
-    sourceLabel,
     depth,
     direction,
     layout,
     renderer,
     viewMode,
+    lockPending,
     projection,
     projectionAvailable,
     lockAvailable,
@@ -148,20 +146,18 @@
     {/if}
     {#if graph}
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-      {#if graph.repository}
-        <span class="badge">repository</span>
-        {#if graph.fileLevel}<span class="badge">files</span>{/if}
-        <span class="badge">{graph.truncated ? "truncated" : "full"}</span>
-        {#if graph.nodesTruncated}<span class="badge">nodes truncated</span>{/if}
-        {#if graph.edgesTruncated}<span class="badge">edges truncated</span>{/if}
-      {:else if graph.truncated}
-        <span class="badge">truncated</span>
-      {/if}
-      {#if viewMode !== "full"}
+      {#if lockPending}
+        <span class="badge">lock pending</span>
+      {:else if viewMode !== "full"}
         <span class="badge">{viewMode === "lock" ? "locked" : "focus"}</span>
       {/if}
     {:else}
       <span>No graph</span>
+    {/if}
+    {#if noticeError}
+      <span class="status-message status-error" title={noticeError}>{noticeError}</span>
+    {:else if notice}
+      <span class="status-message" title={notice}>{notice}</span>
     {/if}
   </div>
 
@@ -181,13 +177,4 @@
     {onprojection}
     {onviewmode}
   />
-
-  <div class="status-right">
-    {#if noticeError}
-      <span class="status-message status-error" title={noticeError}>{noticeError}</span>
-    {:else if notice}
-      <span class="status-message" title={notice}>{notice}</span>
-    {/if}
-    <span class="runtime" title={`${runtime} · ${sourceLabel}`}>{sourceLabel}</span>
-  </div>
 </footer>

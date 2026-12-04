@@ -72,6 +72,25 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   finishPageIssues(issues, testInfo);
 });
 
+test("full can arm lock and waits for the next node", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+  await expect(page.getByLabel("View mode")).toHaveValue("full");
+
+  await page.getByLabel("View mode").selectOption("lock");
+  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.locator(".statusbar")).toContainText("lock pending");
+
+  await page.getByRole("button", { name: /UserRepo/ }).first().click();
+  await expect(page.locator(".statusbar")).toContainText("locked");
+  await expect(page.locator(".statusbar")).not.toContainText("lock pending");
+  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
+
+  finishPageIssues(issues, testInfo);
+});
+
 test("Ctrl+C leaves selected text to the browser", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
@@ -98,7 +117,6 @@ test("file projection swaps folder containers for symbol cards", async ({ page }
   await page.getByLabel("Graph projection").selectOption("file");
   await expect(page.getByLabel("Graph projection")).toHaveValue("file");
   await expect(page.locator(".code-graph-folder").first()).toBeVisible();
-  await expect(page.locator(".statusbar")).toContainText("files");
   await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("Path bar")).not.toHaveValue(/#/);

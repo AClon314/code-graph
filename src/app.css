@@ -689,8 +689,7 @@ h3 {
   font-size: 0.72rem;
 }
 
-.status-left,
-.status-right {
+.status-left {
   display: flex;
   align-items: center;
   gap: 0.525ch;  min-width: 0;
@@ -701,10 +700,6 @@ h3 {
   overflow: hidden;
   white-space: nowrap;
 }
-
-.status-right {
-  justify-content: flex-end;
-  margin-left: auto;}
 
 .status-load {
   display: flex;
@@ -765,11 +760,6 @@ h3 {
   white-space: nowrap;
 }
 
-.status-selection {
-  padding-left: 0.525ch;  border-left: 1px solid var(--line);
-}
-
-.status-selection,
 .status-message {
   max-width: 24ch;
   overflow: hidden;
@@ -830,12 +820,6 @@ h3 {
   width: auto;
   min-width: 0;
   padding-inline: 0.2625ch;  font-size: 0.75rem;
-}
-
-.runtime {
-  flex: none;
-  font-size: 0.68rem;
-  opacity: 0.8;
 }
 
 /* ---- shared bits ------------------------------------------------------- */
@@ -939,8 +923,7 @@ h3 {
     flex-wrap: wrap;
     row-gap: 0.1125lh;  }
 
-  .status-left,
-  .status-right {
+  .status-left {
     min-height: 1.2lh;
   }
 }
@@ -981,7 +964,6 @@ h3 {
     padding-inline: 0.6ch;    font-size: 0.68rem;
   }
 
-  .status-selection,
   .status-message {
     max-width: 16ch;
   }

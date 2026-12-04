@@ -44,6 +44,7 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 - 复制逻辑：用户有文本选区时 **不要拦截 Ctrl/Cmd+C**，交给浏览器原生复制。
 - `focus` 三态：`full | focus | lock`（见 `src/lib/graph/view-mode.ts`）。
   `lock` 记录 anchor，不是冻结 layout；换选中节点只更新详情/高亮。
+  `full -> lock` 是 pending：下一次点击节点才设 anchor。
 - repository 默认仍是 **symbol** 视图；`view: files` 是可选投影，不要改默认。
   文件投影的文件夹折叠只隐藏后代并 rollup 边，不改变原始图。
 

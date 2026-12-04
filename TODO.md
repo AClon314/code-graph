@@ -239,7 +239,7 @@ view.focusOnly // 旧字段，读取时 true -> focus，false -> full
 | focus pending | 改 layout/depth/filter | 围绕 anchor 重算（主动设置） |
 | focus pending | 点回 lock | 恢复原 lock，不重算 |
 | lock | 点 full | full |
-| full | 点 lock | 禁用 |
+| full | 点 lock | lock pending，下一次点 node 设 anchor |
 | lock | 换 project/path | `full_or_focus` |
 | lock | 改 depth/direction/layout/filter | 围绕 anchor 重算；选中节点不参与重算 |
 
@@ -250,7 +250,7 @@ view.focusOnly // 旧字段，读取时 true -> focus，false -> full
 - [x] `mode === "focus" && !focusArmed` 时保持 locked data/layout；`selectGraphNode` 即使点的是同一个 node 也要触发 `focusArmed = true` + 重算（`focusEpoch` 失效一次缓存）。
 - [x] 进入 lock 时以 anchor 加载完整 calls 图（depth `null` / ∞）；repository 已全量时直接复用。
 - [x] `GraphView`：`focus && focusArmed` 用 `focusSubgraph(data, selectedId)`；`focus pending` / `lock` 用 `lockAnchorId` 锚点，不因 `selectedId` 改变 region。
-- [x] `App.svelte` / `GraphViewControls` 用三态 `<select>` 替代 `focus` checkbox；lock 在无 focus anchor 时 disabled。
+- [x] `App.svelte` / `GraphViewControls` 用三态 `<select>` 替代 `focus` checkbox；`full -> lock` 进入 pending，下一次点 node 才设 anchor。
 - [x] path 解析统一走 `modeForPath`；找不到 node 但 project 存在 -> full；project 不存在/无效 path -> 保持 lock + error；值未变化不退出 lock。
 - [x] 旧 `focusOnly` 持久化字段迁移为 `mode`；`lock` 不持久化。
 - [x] footer badge：`focus` / `locked`。

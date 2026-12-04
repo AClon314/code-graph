@@ -6,6 +6,7 @@ import {
   graphRootForMode,
   initialViewMode,
   isFocusPending,
+  isLockPending,
   modeForPath,
   setViewMode,
 } from "../src/lib/graph/view-mode";
@@ -16,7 +17,7 @@ describe("focus view mode", () => {
     expect(initialViewMode(true)).toEqual({ mode: "focus", focusArmed: true });
   });
 
-  test("locks only from focus and records the active anchor", () => {
+  test("locks from focus immediately and from full after the next click", () => {
     const focus = initialViewMode(true);
     expect(canLock(focus, "a")).toBe(true);
     expect(setViewMode(focus, "lock", "a")).toEqual({
@@ -24,7 +25,15 @@ describe("focus view mode", () => {
       focusArmed: false,
       lockAnchorId: "a",
     });
-    expect(setViewMode(initialViewMode(false), "lock", "a").mode).toBe("full");
+
+    const pending = setViewMode(initialViewMode(false), "lock", "a");
+    expect(pending).toEqual({ mode: "lock", focusArmed: false });
+    expect(isLockPending(pending)).toBe(true);
+    expect(activateViewNode(pending, "b")).toEqual({
+      mode: "lock",
+      focusArmed: false,
+      lockAnchorId: "b",
+    });
   });
 
   test("lock -> focus is pending and the next activation arms it", () => {
@@ -55,6 +64,7 @@ describe("focus view mode", () => {
 
     const pending = setViewMode(locked, "focus");
     expect(graphRootForMode(pending, "b")).toBe("a");
+    expect(graphRootForMode({ mode: "lock", focusArmed: false }, "b")).toBeNull();
     expect(graphRootForMode(activateViewNode(pending, "b"), "b")).toBe("b");
     expect(graphRootForMode(initialViewMode(false), "b")).toBeNull();
   });

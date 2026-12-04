@@ -32,8 +32,14 @@ export function isFocusPending(state: ViewModeState): boolean {
   return state.mode === "focus" && !state.focusArmed;
 }
 
+/** Lock was chosen from full; the next node click becomes the anchor. */
+export function isLockPending(state: ViewModeState): boolean {
+  return state.mode === "lock" && !state.lockAnchorId;
+}
+
 export function canLock(state: ViewModeState, activeId: string): boolean {
-  return state.mode === "focus" && Boolean(activeId || state.lockAnchorId);
+  if (state.mode === "full" || state.mode === "lock") return true;
+  return Boolean(activeId || state.lockAnchorId);
 }
 
 export function anchorForLock(state: ViewModeState, activeId: string): string | undefined {
@@ -60,6 +66,11 @@ export function setViewMode(
     }
     return state;
   }
+  if (state.mode === "full") {
+    // Full -> lock arms a deferred anchor; the graph stays unchanged until
+    // the next node activation.
+    return { mode: "lock", focusArmed: false };
+  }
   if (!canLock(state, activeId)) return state;
   return {
     mode: "lock",
@@ -68,10 +79,12 @@ export function setViewMode(
   };
 }
 
-/** A node click; in focus-pending this is the deferred focus trigger. */
+/** A node click; in pending focus/lock this is the deferred trigger. */
 export function activateViewNode(state: ViewModeState, activeId: string): ViewModeState {
-  if (!activeId || !isFocusPending(state)) return state;
-  return { ...state, focusArmed: true };
+  if (!activeId) return state;
+  if (isFocusPending(state)) return { ...state, focusArmed: true };
+  if (isLockPending(state)) return { ...state, lockAnchorId: activeId };
+  return state;
 }
 
 /**

@@ -39,7 +39,23 @@
   }: Props = $props();
 </script>
 
+<!-- Controls follow the graph pipeline: projection -> region -> mode -> geometry -> renderer. -->
 <div class="view-controls" aria-label="View options">
+  {#if projectionAvailable}
+    <!-- svelte-ignore a11y_label_has_associated_control -->
+    <label class="view-control" title="Symbol detail view or file/folder projection">
+      <span>view</span>
+      <select
+        class="projection-select"
+        value={projection}
+        aria-label="Graph projection"
+        onchange={(event: Event) => onprojection((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="symbol">symbol</option>
+        <option value="file">files</option>
+      </select>
+    </label>
+  {/if}
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label class="view-control" title="Neighborhood depth">
     <span>depth</span>
@@ -72,21 +88,20 @@
       <option value="callees">callees</option>
     </select>
   </label>
-  {#if projectionAvailable}
-    <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Symbol detail view or file/folder projection">
-      <span>view</span>
-      <select
-        class="projection-select"
-        value={projection}
-        aria-label="Graph projection"
-        onchange={(event: Event) => onprojection((event.currentTarget as HTMLSelectElement).value)}
-      >
-        <option value="symbol">symbol</option>
-        <option value="file">files</option>
-      </select>
-    </label>
-  {/if}
+  <!-- svelte-ignore a11y_label_has_associated_control -->
+  <label class="view-control" title="Full, focus on the selected paths, or lock the current anchor">
+    <span>mode</span>
+    <select
+      class="mode-select"
+      value={viewMode}
+      aria-label="View mode"
+      onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
+    >
+      <option value="full">full</option>
+      <option value="focus">focus</option>
+      <option value="lock" disabled={!lockAvailable}>lock</option>
+    </select>
+  </label>
   {#if renderer === "d3"}
     <!-- svelte-ignore a11y_label_has_associated_control -->
     <label class="view-control" title="ELK layout algorithm">
@@ -103,20 +118,6 @@
       </select>
     </label>
   {/if}
-  <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Full, focus on the selected paths, or lock the current anchor">
-    <span>mode</span>
-    <select
-      class="mode-select"
-      value={viewMode}
-      aria-label="View mode"
-      onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
-    >
-      <option value="full">full</option>
-      <option value="focus">focus</option>
-      <option value="lock" disabled={!lockAvailable}>lock</option>
-    </select>
-  </label>
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label class="view-control" title="Graph renderer">
     <span>render</span>

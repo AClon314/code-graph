@@ -64,8 +64,9 @@ lock   anchor the current focus region; selection changes do not re-root it
 ```
 
 `lock → focus` is deliberately lazy: it does not re-layout until the next node
-activation, so a stray click cannot rebuild the graph. `full/focus` persist;
-`lock` is runtime-only.
+activation, so a stray click cannot rebuild the graph. From `full`, choosing
+`lock` arms a pending lock; the next node click becomes the anchor. `full/focus`
+persist; `lock` is runtime-only.
 
 ### Projection
 
@@ -117,9 +118,9 @@ qualified names and `#id` remain accepted. See
   empty for the full reachable graph (bounded by the 500-node safety budget).
 - Full repository uses cbm `/api/repository-map`. Every returned semantic node
   and edge is rendered in `symbol`; `files` replaces them with file cards and
-  folder containers. cbm caps at 20,000 nodes / 100,000 edges and reports
-  `nodes truncated` / `edges truncated`. Graphs above 600 nodes use viewport
-  culling. Copy/export SVG temporarily expands the full graph.
+  folder containers. cbm caps at 20,000 nodes / 100,000 edges; the truncation
+  flags stay in the graph data. Graphs above 600 nodes use viewport culling.
+  Copy/export SVG temporarily expands the full graph.
 - `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,
   `w`/`s` jump to first caller/callee, `a`/`d` move among siblings. `Esc` closes
   panels.

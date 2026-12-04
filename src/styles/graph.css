@@ -109,6 +109,15 @@
 
 .code-graph-node,
 .code-graph-edge {
+  /* Transitioning thousands of SVG leaves promotes them to compositor tiles;
+     Chromium can show an unpainted black frame while selection changes. Fade
+     only the few related leaves; unrelated dimming stays instant. */
+  transition: none;
+}
+
+.code-graph-node.is-related,
+.code-graph-edge.is-related,
+.code-graph-node.is-selected {
   transition: opacity 120ms ease;
 }
 
