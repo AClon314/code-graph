@@ -10,6 +10,7 @@ import type { GraphBackend, Runtime } from "../../extension/api";
 import type { RootCandidate } from "../graph/roots";
 import type { CbmProject } from "../cbm-projects";
 import type { GraphViewData, GraphViewNode, SymbolBundle } from "../graph/types";
+import type { ViewMode } from "../graph/view-mode";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { Depth, GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
 import type { SettingsFix } from "../settings-fix";
@@ -52,8 +53,12 @@ export interface ViewState {
   direction: NeighborhoodDirection;
   layout: LayoutAlgorithm;
   renderer: GraphRenderer;
-  /** Hide nodes outside the selected node's ancestor/descendant call paths. */
-  focusOnly: boolean;
+  /** full / focus / lock; see graph/view-mode.ts. */
+  mode: ViewMode;
+  /** False after lock -> focus until the next node activation. */
+  focusArmed: boolean;
+  /** Runtime-only root captured when entering lock. */
+  lockAnchorId?: string;
 }
 
 export interface SelectionState {
@@ -169,7 +174,8 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         direction: "both",
         layout: "layered",
         renderer: "d3",
-        focusOnly: false,
+        mode: "full",
+        focusArmed: false,
       },
       load: { symbol: false, graph: false, layout: false, progress: null },
       ui: {

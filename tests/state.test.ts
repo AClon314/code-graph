@@ -6,7 +6,7 @@ describe("JSON-safe graph state", () => {
   test("defaults to an empty depth and the full graph", () => {
     const state = createGraphUiState();
     expect(state.current.view.depth).toBeNull();
-    expect(state.current.view.focusOnly).toBe(false);
+    expect(state.current.view.mode).toBe("full");
   });
 
   test("round-trips through JSON without losing the low-frequency fields", () => {

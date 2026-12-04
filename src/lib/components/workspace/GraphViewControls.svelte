@@ -1,19 +1,20 @@
 <script lang="ts">
   import { LAYOUT_ALGORITHMS, type Depth, type GraphRenderer, type LayoutAlgorithm } from "../../graph/url-state";
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
+  import type { ViewMode } from "../../graph/view-mode";
 
   interface Props {
     depth: Depth;
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
-    focusOnly: boolean;
-    focusAvailable: boolean;
+    viewMode: ViewMode;
+    lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
-    onfocusonly: (value: boolean) => void;
+    onviewmode: (value: string) => void;
   }
 
   let {
@@ -21,13 +22,13 @@
     direction,
     layout,
     renderer,
-    focusOnly,
-    focusAvailable,
+    viewMode,
+    lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
-    onfocusonly,
+    onviewmode,
   }: Props = $props();
 </script>
 
@@ -81,19 +82,22 @@
     </label>
   {/if}
   <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control toggle-control" title="Hide nodes outside the selected node's call paths">
-    <input
-      type="checkbox"
-      checked={focusOnly}
-      disabled={!focusAvailable}
-      aria-label="Focus on related nodes"
-      onchange={(event: Event) => onfocusonly((event.currentTarget as HTMLInputElement).checked)}
-    />
-    <span>focus</span>
+  <label class="view-control" title="Full, focus on the selected paths, or lock the current anchor">
+    <span>mode</span>
+    <select
+      class="mode-select"
+      value={viewMode}
+      aria-label="View mode"
+      onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
+    >
+      <option value="full">full</option>
+      <option value="focus">focus</option>
+      <option value="lock" disabled={!lockAvailable}>lock</option>
+    </select>
   </label>
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label class="view-control" title="Graph renderer">
-    <span>view</span>
+    <span>render</span>
     <select
       class="renderer-select"
       value={renderer}

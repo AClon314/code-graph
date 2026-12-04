@@ -41,6 +41,12 @@ test("camera and copy shortcuts", () => {
   expect(resolveShortcut(event("c", { ctrlKey: true, shiftKey: true }), closed)).toBe(
     "copy-relative-or-svg",
   );
+  expect(
+    resolveShortcut(event("c", { ctrlKey: true }), { ...active, hasTextSelection: true }),
+  ).toBeNull();
+  expect(
+    resolveShortcut(event("c", { metaKey: true }), { ...closed, hasTextSelection: true }),
+  ).toBeNull();
 });
 
 test("Escape closes Setup before the forAI panel", () => {

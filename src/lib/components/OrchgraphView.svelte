@@ -4,12 +4,17 @@
   import { buildTerminalCanvas } from "../graph/terminal";
   import { focusSubgraph } from "../graph/selection";
   import type { GraphViewData, GraphViewNode } from "../graph/types";
+  import type { ViewMode } from "../graph/view-mode";
 
   interface Props {
     data: GraphViewData;
     selectedId?: string;
     searchHits?: Set<string>;
-    focusOnly?: boolean;
+    viewMode?: ViewMode;
+    focusArmed?: boolean;
+    lockAnchorId?: string;
+    /** Increments only when a pending focus is activated, forcing one re-layout. */
+    focusEpoch?: number;
     onselect: (node: GraphViewNode) => void;
     onjump?: (node: GraphViewNode) => void;
     onlayoutstatus?: (loading: boolean) => void;
@@ -20,7 +25,10 @@
     data,
     selectedId = "",
     searchHits = new Set<string>(),
-    focusOnly = false,
+    viewMode = "full",
+    focusArmed = false,
+    lockAnchorId = "",
+    focusEpoch = 0,
     onselect,
     onjump,
     onlayoutstatus,
@@ -35,8 +43,33 @@
   let offsetX = $state(0);
   let offsetY = $state(0);
 
+  const focusId = $derived(
+    viewMode === "focus" && focusArmed ? selectedId : lockAnchorId,
+  );
+  let cachedFocusSource: GraphViewData | null = null;
+  let cachedFocusId = "";
+  let cachedFocusEpoch = -1;
+  let cachedFocusData: GraphViewData | null = null;
+  function focusedData(source: GraphViewData): GraphViewData {
+    if (!focusId) return source;
+    if (
+      cachedFocusData &&
+      cachedFocusSource === source &&
+      cachedFocusId === focusId &&
+      cachedFocusEpoch === focusEpoch
+    ) {
+      return cachedFocusData;
+    }
+    cachedFocusSource = source;
+    cachedFocusId = focusId;
+    cachedFocusEpoch = focusEpoch;
+    cachedFocusData = focusSubgraph(source, focusId);
+    return cachedFocusData;
+  }
   const displayData = $derived.by(() =>
-    focusOnly && selectedId ? focusSubgraph(data, selectedId) : data,
+    focusId && (viewMode === "focus" || viewMode === "lock")
+      ? focusedData(data)
+      : data,
   );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const lineHeight = 1;
@@ -163,7 +196,8 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="graph-board terminal-board code-graph-view"
-  class:is-focus-only={focusOnly}
+  class:is-focus-only={viewMode === "focus"}
+  class:is-locked={viewMode === "lock"}
   bind:this={host}
   onwheel={onWheel}
   onclick={(event) => {

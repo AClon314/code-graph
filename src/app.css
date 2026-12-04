@@ -825,6 +825,7 @@ h3 {
 
 .view-control .layout-select,
 .view-control .direction-select,
+.view-control .mode-select,
 .view-control .renderer-select {
   width: auto;
   min-width: 0;

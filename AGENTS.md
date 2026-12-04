@@ -1,0 +1,91 @@
+# code-graph 开发上下文
+
+> 这份文件只放“删掉后 agent 会做错”的项目约束。使用说明见
+> [`README.md`](README.md)；设计细节按需读 [`docs/`](docs/)。
+
+## 定位
+
+code-graph 是 **符号级、可跳转、持久本地索引、Agent 可查询** 的代码图前端，
+不是文件依赖浏览器。UI 可以学习 Code Canvas 的清晰度，但不要退化成
+“只画 import 关系”；文件和文件夹是视图层聚合，不是唯一模型。
+See [`docs/code-canvas.md`](docs/code-canvas.md).
+
+## 代码地图
+
+- `src/lib/graph/`：纯数据/布局/选择/相机逻辑。新增纯逻辑优先放这里，
+  用 `tests/*.test.ts` 覆盖。
+- `src/lib/components/`：Svelte 视图。`GraphView.svelte` 是 SVG 画布，
+  `workspace/` 是底部 dock、Setup、forAI、路径栏。
+- `src/lib/state/`：JSON-safe UI 状态、URL 同步、持久化。
+- `src/lib/actions/`：复制、保存、跳转、设置修复等有副作用的动作。
+- `src/extension/`：`ExtensionApi` 与 webview/VS Code/Fresh host。
+- `src/cli/` + `bin/run.ts`：CLI；`tui/` 是独立的 Fresh/TUI 路径。
+- `src/lib/graph/types.ts` 的 `GraphSource` 是 UI 唯一数据契约。
+
+## 不变量
+
+- Svelte 5 runes（`$state` / `$props` / `$derived` / `$effect`）；
+  模板事件写 `onclick`，不写 `on:click`。
+- class 成员默认公开；内部字段用 `_` 前缀。
+- 纯逻辑导出普通函数；不要为了一个小函数把 Svelte/DOM 依赖带进 `lib/graph`。
+- 单个文件不超过 1000 行；先加测试再拆模块，不把功能改动和结构重构成一锅。
+- 浏览器/GUI 不能直接拿本地绝对路径；文件浏览走 cbm `/api/browse`，
+  文件读写/重启 cbm 走 code-graph 的 Vite Node 中间件。
+- `/rpc` 只读；删除项目走 `DELETE /api/project`。cbm HTTP 接口保持与
+  upstream 一致，非 cbm 能力放 code-graph 自己的 Node 服务。
+- 配置优先级：`软件自带 < Global Config < Project Config < .code-graph.config.*`。
+  CSS 用独立 `<link>` 走原生 cascade；JSONC 深合并；MJS 取每层首个存在的文件。
+- 主题只用 `--cg-*` / `--vscode-*` / `--code-graph-*` token；
+  不在组件里硬编码颜色、圆角、字号、边宽。
+- web/vscode 的 CSP 不允许 `eval` / `new Function` / `blob:`；
+  不引入 `@vscode-elements/elements`。
+- `GraphView` 的相机/缩放状态留在组件内；低频状态才进 `codeGraph`。
+- 复制逻辑：用户有文本选区时 **不要拦截 Ctrl/Cmd+C**，交给浏览器原生复制。
+- `focus` 三态：`full | focus | lock`（见 `src/lib/graph/view-mode.ts`）。
+  `lock` 记录 anchor，不是冻结 layout；换选中节点只更新详情/高亮。
+- repository 视图当前保持 symbol 级别；文件级投影纯模块已存在
+  (`file-deps.ts` / `file-graph.ts`)，但不要默认切换 UI，除非明确要求。
+
+## 常用命令
+
+```bash
+bun install
+bun run web           # 浏览器 shell
+bun run code          # code-server
+bun run check         # svelte-check
+bun run lint          # oxlint
+bun test tests/*.test.ts
+bun run test:web      # Playwright web journey
+bun run test:fresh
+bun run test:vscode
+bun run build
+bun run verify:runtime
+```
+
+Jujutsu 不执行 git hooks：提交/推送用 `scripts/jj-commit.sh` /
+`scripts/jj-push.sh`，它们会跑 `check:commit` / `check:push`。
+
+## 调试与坑
+
+- `code-graph` 的 CLI 日志/子进程 stdout 统一进 stderr；stdout 只放管道数据。
+- Vite watcher 必须忽略 `.code-server/`、`out/`、`.git/` 且
+  `followSymlinks:false`；code-server profile 会符号链接回仓库，跟随会 OOM。
+- Fresh/TUI 与 web 共享 `GraphSource`，但 Fresh 没有 settings API；
+  不要假设浏览器 DOM 在 Fresh 可用。
+- e2e 用语义选择器；console.error 和 `pageerror` 视为失败，测试必须幂等。
+- 大图默认走视口裁剪；复制/导出 SVG 必须临时展开全图。
+- cbm 查询的 Cypher 限制和 Code Canvas 对比见
+  [`docs/pitfalls.md`](docs/pitfalls.md)。
+
+## 文档索引
+
+- [`README.md`](README.md)：安装、运行、GUI/CLI 使用。
+- [`docs/global-symbol-path.md`](docs/global-symbol-path.md)：路径身份。
+- [`docs/node-renderer.md`](docs/node-renderer.md)：节点渲染扩展。
+- [`docs/theme.md`](docs/theme.md)：主题、字号、UI scale。
+- [`docs/code-server.md`](docs/code-server.md)：code-server harness。
+- [`docs/offline.md`](docs/offline.md)：离线/预计算边界。
+- [`docs/multi-workspace.md`](docs/multi-workspace.md)：多工作区设计。
+- [`docs/code-canvas.md`](docs/code-canvas.md)：与 Code Canvas 的对比与取舍。
+- [`docs/pitfalls.md`](docs/pitfalls.md)：踩坑与反常识。
+- [`TODO.md`](TODO.md)：路线图；未确认的需求不要提前实现。

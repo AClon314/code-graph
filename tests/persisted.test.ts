@@ -37,6 +37,7 @@ describe("persisted UI state", () => {
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
     expect(parsed?.source).toBe("computed");
+    expect(parsed?.view.mode).toBe("full");
     expect(parsed?.backend).toBe("cbm");
     expect(parsed?.view.depth).toBeNull();
     expect(parsed?.view.layout).toBe("layered");
@@ -59,7 +60,7 @@ describe("persisted UI state", () => {
         direction: "callers",
         layout: "force",
         renderer: "orchgraph",
-        focusOnly: true,
+        mode: "focus",
       },
       ui: {
         setupOpen: true,
@@ -75,7 +76,19 @@ describe("persisted UI state", () => {
     expect(state.setup.project).toBe("p");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");
+    expect(state.current.view.mode).toBe("focus");
+    expect(state.current.view.focusArmed).toBe(true);
     expect(state.current.ui.detailMode).toBe("preview");
+  });
+
+  test("migrates the old focusOnly boolean to a view mode", () => {
+    const parsed = parseUiState({
+      version: 1,
+      setup: { source: "computed", backend: "cbm", project: "p", path: "p//a.ts#A" },
+      view: { focusOnly: true },
+      ui: {},
+    });
+    expect(parsed?.view.mode).toBe("focus");
   });
 
   test("uses the host storage adapter for load/save", async () => {

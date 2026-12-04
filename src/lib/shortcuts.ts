@@ -25,6 +25,8 @@ export interface ShortcutContext {
   inspectorOpen: boolean;
   /** A node is activated; wasd and copy shortcuts only apply in this state. */
   hasSelection: boolean;
+  /** Leave Ctrl/Cmd+C to the browser when the user is copying selected text. */
+  hasTextSelection?: boolean;
 }
 
 /** Structural subset of KeyboardEvent, so the resolver stays unit-testable. */
@@ -86,7 +88,7 @@ export function resolveShortcut(
   const key = event.key.toLowerCase();
 
   if (event.ctrlKey || event.metaKey) {
-    if (key !== "c") return null;
+    if (key !== "c" || context.hasTextSelection) return null;
     return event.shiftKey
       ? "copy-relative-or-svg"
       : context.hasSelection

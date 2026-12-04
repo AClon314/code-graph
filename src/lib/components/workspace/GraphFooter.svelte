@@ -1,9 +1,10 @@
 <script lang="ts">
-  import type { GraphViewData, GraphViewNode } from "../../graph/types";
+  import type { GraphViewData } from "../../graph/types";
   import type { LoadProgress } from "../../graph/loading";
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { Depth, GraphRenderer, LayoutAlgorithm } from "../../graph/url-state";
   import type { SettingsFix } from "../../settings-fix";
+  import type { ViewMode } from "../../graph/view-mode";
   import GraphViewControls from "./GraphViewControls.svelte";
 
   interface Props {
@@ -15,7 +16,6 @@
     loadStatus: string;
     layoutStatus: string;
     graph: GraphViewData | null;
-    selectedNode: GraphViewNode | null;
     exportStatus: string;
     copyStatus: string;
     copyError: string;
@@ -28,13 +28,13 @@
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
-    focusOnly: boolean;
-    focusAvailable: boolean;
+    viewMode: ViewMode;
+    lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
-    onfocusonly: (value: boolean) => void;
+    onviewmode: (value: string) => void;
     onopenfix: (fix: SettingsFix | null) => void;
     ondismisserror: () => void;
     ondismissgraph: () => void;
@@ -49,7 +49,6 @@
     loadStatus,
     layoutStatus,
     graph,
-    selectedNode,
     exportStatus,
     copyStatus,
     copyError,
@@ -62,17 +61,21 @@
     direction,
     layout,
     renderer,
-    focusOnly,
-    focusAvailable,
+    viewMode,
+    lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
-    onfocusonly,
+    onviewmode,
     onopenfix,
     ondismisserror,
     ondismissgraph,
   }: Props = $props();
+
+  // Keep one transient notice instead of stacking every action result.
+  const notice = $derived(copyStatus || jumpStatus || exportStatus || actionStatus);
+  const noticeError = $derived(copyError || jumpError);
 </script>
 
 {#if error || graphError}
@@ -147,8 +150,8 @@
       {:else if graph.truncated}
         <span class="badge">truncated</span>
       {/if}
-      {#if selectedNode}
-        <span class="status-selection" title={selectedNode.qualifiedName}>{selectedNode.name}</span>
+      {#if viewMode !== "full"}
+        <span class="badge">{viewMode === "lock" ? "locked" : "focus"}</span>
       {/if}
     {:else}
       <span>No graph</span>
@@ -160,22 +163,21 @@
     {direction}
     {layout}
     {renderer}
-    {focusOnly}
-    {focusAvailable}
+    {viewMode}
+    {lockAvailable}
     {ondepth}
     {ondirection}
     {onlayout}
     {onrenderer}
-    {onfocusonly}
+    {onviewmode}
   />
 
   <div class="status-right">
-    {#if jumpStatus}<span class="status-message" title={jumpStatus}>{jumpStatus}</span>{/if}
-    {#if jumpError}<span class="status-message status-error" title={jumpError}>{jumpError}</span>{/if}
-    {#if copyStatus}<span class="status-message" title={copyStatus}>{copyStatus}</span>{/if}
-    {#if copyError}<span class="status-message status-error" title={copyError}>{copyError}</span>{/if}
-    {#if actionStatus}<span class="status-message" title={actionStatus}>{actionStatus}</span>{/if}
-    {#if exportStatus}<span class="status-message" title={exportStatus}>{exportStatus}</span>{/if}
-    <span class="runtime">{runtime} · {sourceLabel}</span>
+    {#if noticeError}
+      <span class="status-message status-error" title={noticeError}>{noticeError}</span>
+    {:else if notice}
+      <span class="status-message" title={notice}>{notice}</span>
+    {/if}
+    <span class="runtime" title={`${runtime} · ${sourceLabel}`}>{sourceLabel}</span>
   </div>
 </footer>

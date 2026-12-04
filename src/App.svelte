@@ -10,7 +10,6 @@
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
   import SetupPanel from "./lib/components/workspace/SetupPanel.svelte";
   import { CbmHttpSource } from "./lib/graph/cbm-http";
-  import { projectFileDependencies } from "./lib/graph/file-deps";
   import {
     DEFAULT_CBM_BASE_URL,
     discoverCbmEndpoint,
@@ -82,6 +81,13 @@
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
   import { parseGraphPath } from "./lib/graph/url-state";
   import {
+    activateViewNode,
+    canLock,
+    isFocusPending,
+    setViewMode,
+    type ViewMode,
+  } from "./lib/graph/view-mode";
+  import {
     createUiStatePersistence,
     loadPersistedUiState,
     restoreUiState,
@@ -111,6 +117,7 @@
   let graphView = $state<GraphViewHandle>();
   let nodeRender = $state<NodeHtmlRenderer | null>(null);
   let searchCursor = $state(-1);
+  let focusEpoch = $state(0);
   let copyFlash = $state(0);
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
@@ -140,6 +147,10 @@
     codeGraph.setup.project,
   ));
 
+  const lockAvailable = $derived(
+    codeGraph.current.view.mode === "lock" ||
+      canLock(codeGraph.current.view, codeGraph.current.selection.id),
+  );
   const searchHits = $derived(graphSearchHits(codeGraph.current.graph, codeGraph.current.ui.search));
   const searchResults = $derived(graphSearchResultNodes(codeGraph.current.graph, searchHits));
   const searchCurrent = $derived(
@@ -277,8 +288,7 @@
       }
       if (id !== graphRequestId || request !== requestId) return;
       if (repository && repository.nodes.length > 0) {
-        const files = projectFileDependencies(repository);
-        codeGraph.current.graph = files.nodes.length > 0 ? files : repository;
+        codeGraph.current.graph = repository;
         return;
       }
       await loadRoots();
@@ -549,6 +559,20 @@
     void load();
   }
 
+  function changeViewMode(value: string): void {
+    if (value !== "full" && value !== "focus" && value !== "lock") return;
+    const next = setViewMode(
+      codeGraph.current.view,
+      value as ViewMode,
+      codeGraph.current.selection.id,
+    );
+    if (next === codeGraph.current.view) return;
+    codeGraph.current.view.mode = next.mode;
+    codeGraph.current.view.focusArmed = next.focusArmed;
+    codeGraph.current.view.lockAnchorId = next.lockAnchorId;
+    syncGraphUrl(codeGraph);
+  }
+
   function changeRenderer(value: string): void {
     if (value !== "d3" && value !== "orchgraph") return;
     codeGraph.current.view.renderer = value;
@@ -614,15 +638,22 @@
   }
 
   async function selectGraphNode(node: GraphViewNode): Promise<void> {
+    const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
     // A node selected in the full repository view is a focus target, not a
     // new BFS root; keep reload on the whole repository until the path bar
     // explicitly enters a symbol.
-    if (!codeGraph.current.graph?.repository) {
+    if (!locked && !codeGraph.current.graph?.repository) {
       codeGraph.setup.entry = node.qualifiedName || node.id;
     }
-    codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
+    if (!locked) {
+      codeGraph.setup.path = pathForCandidate(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
+    }
+    if (isFocusPending(codeGraph.current.view)) {
+      codeGraph.current.view.focusArmed = activateViewNode(codeGraph.current.view, node.id).focusArmed;
+      focusEpoch += 1;
+    }
     syncGraphUrl(codeGraph);
     if (codeGraph.current.ui.inspectorOpen) {
       await loadDetail(node);
@@ -706,11 +737,17 @@
     document.querySelector<HTMLInputElement>('input[aria-label="Search graph"]')?.focus();
   }
 
+  function hasTextSelection(): boolean {
+    const selection = document.getSelection();
+    return Boolean(selection && selection.rangeCount > 0 && !selection.isCollapsed);
+  }
+
   function onGlobalKeydown(event: KeyboardEvent): void {
     const action = resolveShortcut(event, {
       setupOpen: codeGraph.current.ui.setupOpen,
       inspectorOpen: codeGraph.current.ui.inspectorOpen,
       hasSelection: Boolean(selectedNode),
+      hasTextSelection: hasTextSelection(),
     });
     if (!action) return;
     event.preventDefault();
@@ -832,6 +869,10 @@
   }
 
   function jumpFromNode(node: GraphViewNode): void {
+    codeGraph.current.status.copy = "";
+    codeGraph.current.status.copyError = "";
+    codeGraph.current.status.export = "";
+    codeGraph.current.status.action = "";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
     if (!codeGraph.current.graph?.repository) {
@@ -843,6 +884,9 @@
   }
 
   async function copyWithMode(mode: CopyMode): Promise<boolean> {
+    codeGraph.current.status.jump = "";
+    codeGraph.current.status.jumpError = "";
+    codeGraph.current.status.action = "";
     return copyGraphMode({
       mode,
       view: graphView,
@@ -903,7 +947,10 @@
               data={codeGraph.current.graph}
               selectedId={codeGraph.current.selection.id}
               {searchHits}
-              focusOnly={codeGraph.current.view.focusOnly}
+              viewMode={codeGraph.current.view.mode}
+              focusArmed={codeGraph.current.view.focusArmed}
+              lockAnchorId={codeGraph.current.view.lockAnchorId}
+              {focusEpoch}
               onselect={(node) => void selectGraphNode(node)}
               onjump={jumpFromNode}
               onlayoutstatus={(value) => (codeGraph.current.load.layout = value)}
@@ -916,7 +963,10 @@
               selectedId={codeGraph.current.selection.id}
               {searchHits}
               layoutAlgorithm={codeGraph.current.view.layout}
-              focusOnly={codeGraph.current.view.focusOnly}
+              viewMode={codeGraph.current.view.mode}
+              focusArmed={codeGraph.current.view.focusArmed}
+              lockAnchorId={codeGraph.current.view.lockAnchorId}
+              {focusEpoch}
               project={codeGraph.setup.project}
               nodeRender={nodeRender ?? undefined}
               onselect={(node) => void selectGraphNode(node)}
@@ -956,7 +1006,6 @@
         {loadStatus}
         {layoutStatus}
         graph={codeGraph.current.graph}
-        {selectedNode}
         exportStatus={codeGraph.current.status.export}
         copyStatus={codeGraph.current.status.copy}
         copyError={codeGraph.current.status.copyError}
@@ -969,13 +1018,13 @@
         direction={codeGraph.current.view.direction}
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
-        focusOnly={codeGraph.current.view.focusOnly}
-        focusAvailable={Boolean(selectedNode)}
+        viewMode={codeGraph.current.view.mode}
+        {lockAvailable}
         ondepth={onDepthChange}
         ondirection={changeDirection}
         onlayout={changeLayout}
         onrenderer={changeRenderer}
-        onfocusonly={(value) => (codeGraph.current.view.focusOnly = value)}
+        onviewmode={changeViewMode}
         onopenfix={(fix) => void openFix(fix)}
         ondismisserror={() => {
           codeGraph.current.status.error = "";

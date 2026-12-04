@@ -96,7 +96,7 @@ tree-sitter 逐文件语法扫描
   - Go/Rust/C/C++/Java 的文件级边（已有部分，需验证）
 - [x] `aggregateRepositoryByFile` 改为按 `(source, target, type)` 聚合，保留 kind 和 weight。
 - [x] 新增 `lib/graph/file-graph.ts`：组合 folder nodes + file nodes + file edges，供 M1 画布直接消费。
-- [x] cbm repository 概览默认投影为文件依赖；文件/文件夹卡片暂不请求 symbol detail。
+- [ ] cbm repository 概览文件级投影默认开启（暂缓：先保持 symbol 视图；`file-deps` / `file-graph` 纯模块已就绪）。
 - [ ] 保持符号图按需展开，不在 full repository 视图预渲染 1,442 个符号卡片。
 
 验收：
@@ -246,14 +246,14 @@ view.focusOnly // 旧字段，读取时 true -> focus，false -> full
 实现拆分：
 
 - [x] `src/lib/graph/view-mode.ts` 纯函数：`canLock`、`nextViewMode`、`anchorForLock`、`graphRootForMode`、`modeForPath(path)`。
-- [ ] `App.svelte`：`mode === "lock"` 时图根固定为 `lockAnchorId`；换选中节点跳过 `reloadGraph` / `setup.entry` 改写，只更新 selection/detail。
-- [ ] `mode === "focus" && !focusArmed` 时保持 locked data/layout；`selectGraphNode` 即使点的是同一个 node 也要触发 `focusArmed = true` + 重算。
-- [ ] 进入 lock 时以 anchor 加载完整 calls 图（depth `null` / ∞）；若当前数据已是完整图可复用。
-- [ ] `GraphView`：`focus && focusArmed` 用 `focusSubgraph(data, selectedId)`；`focus pending` / `lock` 直接用 anchor 的完整图 `data`，不因 `selectedId` 改变 `displayData`。
-- [ ] `App.svelte` / `GraphViewControls` 用三态 segmented control 替代 `focus` checkbox；lock 在无 focus anchor 时 disabled。
+- [x] `App.svelte`：`mode === "lock"` 时图根固定为 `lockAnchorId`；换选中节点跳过 `reloadGraph` / `setup.entry` 改写，只更新 selection/detail。
+- [x] `mode === "focus" && !focusArmed` 时保持 locked data/layout；`selectGraphNode` 即使点的是同一个 node 也要触发 `focusArmed = true` + 重算（`focusEpoch` 失效一次缓存）。
+- [ ] 进入 lock 时以 anchor 加载完整 calls 图（depth `null` / ∞）；当前只复用已加载图，深度 ∞ 重载待补。
+- [x] `GraphView`：`focus && focusArmed` 用 `focusSubgraph(data, selectedId)`；`focus pending` / `lock` 用 `lockAnchorId` 锚点，不因 `selectedId` 改变 region。
+- [x] `App.svelte` / `GraphViewControls` 用三态 `<select>` 替代 `focus` checkbox；lock 在无 focus anchor 时 disabled。
 - [ ] path 解析统一走 `modeForPath`；找不到 node 但 project 存在 -> full；project 不存在 -> 保持 lock + error。
-- [ ] 旧 `focusOnly` 持久化字段迁移为 `mode`；`lock` 不持久化。
-- [ ] footer badge：`lock`；可选显示 anchor 名 / `focus pending`。
+- [x] 旧 `focusOnly` 持久化字段迁移为 `mode`；`lock` 不持久化。
+- [x] footer badge：`focus` / `locked`。
 
 验收：
 

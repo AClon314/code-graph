@@ -35,13 +35,18 @@
     type NodeHtmlRenderer,
   } from "../node-renderer";
   import type { GraphViewData, GraphViewNode } from "../graph/types";
+  import type { ViewMode } from "../graph/view-mode";
 
   interface Props {
     data: GraphViewData;
     selectedId?: string;
     layoutAlgorithm?: LayoutAlgorithm;
     searchHits?: Set<string>;
-    focusOnly?: boolean;
+    viewMode?: ViewMode;
+    focusArmed?: boolean;
+    lockAnchorId?: string;
+    /** Increments only when a pending focus is activated, forcing one re-layout. */
+    focusEpoch?: number;
     project?: string;
     nodeRender?: NodeHtmlRenderer;
     onselect: (node: GraphViewNode) => void;
@@ -56,7 +61,10 @@
     selectedId = "",
     layoutAlgorithm = "layered",
     searchHits = new Set<string>(),
-    focusOnly = false,
+    viewMode = "full",
+    focusArmed = false,
+    lockAnchorId = "",
+    focusEpoch = 0,
     project = "",
     nodeRender,
     onselect,
@@ -83,8 +91,33 @@
   const markerId = "orchgraph-arrow";
   // Focus mode re-layouts only the selected connected component. Keeping this
   // as a derived snapshot means the full graph is still available for undo.
+  const focusId = $derived(
+    viewMode === "focus" && focusArmed ? selectedId : lockAnchorId,
+  );
+  let cachedFocusSource: GraphViewData | null = null;
+  let cachedFocusId = "";
+  let cachedFocusEpoch = -1;
+  let cachedFocusData: GraphViewData | null = null;
+  function focusedData(source: GraphViewData): GraphViewData {
+    if (!focusId) return source;
+    if (
+      cachedFocusData &&
+      cachedFocusSource === source &&
+      cachedFocusId === focusId &&
+      cachedFocusEpoch === focusEpoch
+    ) {
+      return cachedFocusData;
+    }
+    cachedFocusSource = source;
+    cachedFocusId = focusId;
+    cachedFocusEpoch = focusEpoch;
+    cachedFocusData = focusSubgraph(source, focusId);
+    return cachedFocusData;
+  }
   const displayData = $derived.by(() =>
-    focusOnly && selectedId ? focusSubgraph(data, selectedId) : data,
+    focusId && (viewMode === "focus" || viewMode === "lock")
+      ? focusedData(data)
+      : data,
   );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const edgeById = $derived(new Map(displayData.edges.map((edge) => [edge.id, edge])));
@@ -455,7 +488,8 @@
     class:has-search-hits={searchHits.size > 0}
     class:has-selection={hasSelection}
     class="graph-svg code-graph-view"
-    class:is-focus-only={focusOnly}
+    class:is-focus-only={viewMode === "focus"}
+    class:is-locked={viewMode === "lock"}
     role="group"
     aria-label={`Call graph for ${graphTitle}: ${displayData.nodes.length} nodes, ${displayData.edges.length} edges`}
     preserveAspectRatio="xMidYMid meet"

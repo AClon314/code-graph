@@ -9,6 +9,7 @@ import type { ExtensionApi, GraphBackend } from "../../extension/api";
 import type { CopyMode, DetailMode, SaveMode } from "../ai-context";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
+import type { ViewMode } from "../graph/view-mode";
 import type { GraphUiState } from "./code-graph";
 
 export const UI_STATE_STORAGE_KEY = "ui-state";
@@ -25,7 +26,8 @@ export interface PersistedUiState {
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
-    focusOnly: boolean;
+    /** Lock is runtime-only; storage always receives full or focus. */
+    mode: ViewMode;
   };
   ui: {
     setupOpen: boolean;
@@ -42,6 +44,7 @@ const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
 const DIRECTIONS: readonly NeighborhoodDirection[] = ["both", "callers", "callees"];
 const LAYOUTS: readonly LayoutAlgorithm[] = ["layered", "force"];
 const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
+const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
 const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown", "json"];
 const SAVE_MODES: readonly SaveMode[] = ["svg"];
 const DETAIL_MODES: readonly DetailMode[] = ["raw", "preview", "json"];
@@ -82,7 +85,7 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       direction: state.current.view.direction,
       layout: state.current.view.layout,
       renderer: state.current.view.renderer,
-      focusOnly: state.current.view.focusOnly,
+      mode: state.current.view.mode === "lock" ? "focus" : state.current.view.mode,
     },
     ui: {
       setupOpen: state.current.ui.setupOpen,
@@ -112,7 +115,11 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       direction: oneOf(view.direction, DIRECTIONS, "both"),
       layout: oneOf(view.layout, LAYOUTS, "layered"),
       renderer: oneOf(view.renderer, RENDERERS, "d3"),
-      focusOnly: bool(view.focusOnly, false),
+      mode: oneOf(
+        view.mode,
+        VIEW_MODES,
+        bool(view.focusOnly, false) ? "focus" : "full",
+      ),
     },
     ui: {
       setupOpen: bool(ui.setupOpen, false),
@@ -131,7 +138,15 @@ export function restoreUiState(state: GraphUiState, stored: PersistedUiState): v
   state.setup.backend = stored.backend;
   if (stored.project) state.setup.project = stored.project;
   state.setup.refProject = state.setup.project;
-  Object.assign(state.current.view, stored.view);
+  state.current.view.mode = stored.view.mode;
+  state.current.view.focusArmed = stored.view.mode === "focus";
+  state.current.view.lockAnchorId = undefined;
+  Object.assign(state.current.view, {
+    depth: stored.view.depth,
+    direction: stored.view.direction,
+    layout: stored.view.layout,
+    renderer: stored.view.renderer,
+  });
   Object.assign(state.current.ui, stored.ui);
 }
 
