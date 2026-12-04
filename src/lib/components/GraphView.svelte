@@ -94,6 +94,8 @@
   let exportDepth = $state(0);
 
   const markerId = "orchgraph-arrow";
+  /** Keep fitted graphs clear of the floating bottom island. */
+  const FIT_BOTTOM_INSET = 56;
   // Focus mode re-layouts only the selected connected component. Keeping this
   // as a derived snapshot means the full graph is still available for undo.
   const focusId = $derived(
@@ -371,6 +373,31 @@
   }
 
   /** Center one node without changing scale. */
+  /** Center the active node, or the whole graph when nothing is selected. */
+  export function center(): void {
+    if (!svgEl || !layout || !zoomBehavior) return;
+    if (selectedId && layout.nodes.some((node) => node.id === selectedId)) {
+      focusNode(selectedId);
+      return;
+    }
+    const bounds = boundsForNodes(layout.nodes);
+    if (!bounds) return;
+    const current = zoomTransform(svgEl);
+    const next = centerOnNode(
+      bounds,
+      {
+        width: svgEl.clientWidth || 800,
+        height: Math.max((svgEl.clientHeight || 500) - FIT_BOTTOM_INSET, 120),
+      },
+      current.k,
+    );
+    userAdjusted = true;
+    select(svgEl).call(
+      zoomBehavior.transform,
+      zoomIdentity.translate(next.x, next.y).scale(next.k),
+    );
+  }
+
   export function focusNode(id: string): void {
     if (!svgEl || !layout || !zoomBehavior) return;
     const node = layout.nodes.find((candidate) => candidate.id === id);
@@ -398,7 +425,7 @@
     const bounds = boundsForNodes(nodes);
     if (!bounds) return;
     const width = svgEl.clientWidth || 800;
-    const height = svgEl.clientHeight || 500;
+    const height = Math.max((svgEl.clientHeight || 500) - FIT_BOTTOM_INSET, 120);
     const next = fitRect(bounds, { width, height });
     userAdjusted = false;
     select(svgEl).call(

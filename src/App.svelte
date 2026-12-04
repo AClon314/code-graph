@@ -6,6 +6,7 @@
   import GraphView from "./lib/components/GraphView.svelte";
   import OrchgraphView from "./lib/components/OrchgraphView.svelte";
   import ForAiPanel from "./lib/components/workspace/ForAiPanel.svelte";
+  import GraphBreadcrumb from "./lib/components/workspace/GraphBreadcrumb.svelte";
   import GraphFooter from "./lib/components/workspace/GraphFooter.svelte";
   import OperationBar from "./lib/components/workspace/OperationBar.svelte";
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
@@ -1097,6 +1098,39 @@
               {codeGraph.current.load.graph || codeGraph.current.load.symbol ? "Loading neighborhood…" : "No graph loaded"}
             </p>
             <p class="sub">Choose a path in the path bar below, or open Setup to pick a source.</p>
+          </div>
+        {/if}
+        {#if codeGraph.current.graph}
+          <GraphBreadcrumb
+            project={codeGraph.setup.project}
+            node={selectedNode}
+            repository={codeGraph.current.graph.repository}
+          />
+          <div class="canvas-island" aria-label="Canvas controls">
+            <button
+              type="button"
+              aria-label="Fit canvas"
+              title="Fit graph"
+              onclick={() => graphView?.fit()}
+            >⛶</button>
+            <button
+              type="button"
+              aria-label="Centre canvas"
+              title="Centre selected node or the whole graph"
+              onclick={() => graphView?.center?.()}
+            >◎</button>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              onclick={() => graphView?.zoomBy?.(1 / 1.2)}
+            >−</button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              title="Zoom in"
+              onclick={() => graphView?.zoomBy?.(1.2)}
+            >+</button>
           </div>
         {/if}
       </div>

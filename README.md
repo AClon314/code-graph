@@ -121,6 +121,8 @@ qualified names and `#id` remain accepted. See
   folder containers. cbm caps at 20,000 nodes / 100,000 edges; the truncation
   flags stay in the graph data. Graphs above 600 nodes use viewport culling.
   Copy/export SVG temporarily expands the full graph.
+- The top-left breadcrumb shows the active project/file/symbol; the bottom
+  island has fit, centre, zoom-out and zoom-in.
 - `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,
   `w`/`s` jump to first caller/callee, `a`/`d` move among siblings. `Esc` closes
   panels.
