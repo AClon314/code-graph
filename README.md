@@ -121,8 +121,6 @@ qualified names and `#id` remain accepted. See
   folder containers. cbm caps at 20,000 nodes / 100,000 edges; the truncation
   flags stay in the graph data. Graphs above 600 nodes use viewport culling.
   Copy/export SVG temporarily expands the full graph.
-- The top-left breadcrumb shows the active project/file/symbol; the bottom
-  island has fit, centre, zoom-out and zoom-in.
 - `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,
   `w`/`s` jump to first caller/callee, `a`/`d` move among siblings. `Esc` closes
   panels.
@@ -141,7 +139,9 @@ qualified names and `#id` remain accepted. See
 Computed needs no daemon. For cbm, the Node host probes
 `codebase-memory-mcp config get ui_port`, then the configured URL, then
 `http://127.0.0.1:9749`. A 5xx/transport failure offers **Restart cbm-http
-service?**; error banners can be dismissed without hiding the console error.
+service?**; the action is single-flight, disables its button while running, and
+reports restarting / restarted / failed in the footer. Error banners can be
+dismissed without hiding the console error.
 
 ## Configuration
 

@@ -386,6 +386,12 @@
   export function openList(): void {
     if (disabled || readonly) return;
     if (!activated) {
+      // The chevron does not focus the native input, so there is no captured
+      // caret; complete from the end of the current value.
+      if (!pendingSelection) {
+        pendingSelection = { anchor: value.length, head: value.length };
+        pendingSelectionDoc = value;
+      }
       pendingOpen = true;
       activate(true);
       return;

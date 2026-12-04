@@ -14,8 +14,7 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 
 - `src/lib/graph/`：纯数据/布局/选择/相机逻辑。新增纯逻辑优先放这里，
   用 `tests/*.test.ts` 覆盖。文件投影看 `file-deps.ts` / `file-graph.ts` /
-  `projection.ts`，折叠看 `collapse.ts`，复合布局看 `layout.ts`，面包屑看
-  `breadcrumb.ts`。
+  `projection.ts`，折叠看 `collapse.ts`，复合布局看 `layout.ts`。
 - `src/lib/components/`：Svelte 视图。`GraphView.svelte` 是 SVG 画布，
   `workspace/` 是底部 dock、Setup、forAI、路径栏。
 - `src/lib/state/`：JSON-safe UI 状态、URL 同步、持久化。

@@ -14,10 +14,6 @@ test("project → path bar → search → jump", async ({ page }, testInfo) => {
     await expect(page.getByRole("group", { name: /Call graph for demo\.src\.features\.useAlias/ })).toBeVisible();
     await expect(page).toHaveURL(/\?path=demo\/\/src\/features\.ts%23useAlias$/);
     await expect(page).not.toHaveURL(/source=|project=|symbol=|depth=|layout=/);
-    await expect(page.getByLabel("Graph breadcrumb")).toContainText("demo");
-    await expect(page.getByLabel("Graph breadcrumb")).toContainText("features.ts");
-    await expect(page.getByRole("button", { name: "Centre canvas" })).toBeVisible();
-    await page.getByRole("button", { name: "Centre canvas" }).click();
   });
 
   await timed(testInfo, "open project setup", 1_500, async () => {

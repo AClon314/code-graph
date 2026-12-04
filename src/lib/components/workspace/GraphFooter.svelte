@@ -32,6 +32,7 @@
     projection: GraphProjection;
     projectionAvailable: boolean;
     lockAvailable: boolean;
+    fixBusy: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
@@ -67,6 +68,7 @@
     projection,
     projectionAvailable,
     lockAvailable,
+    fixBusy,
     ondepth,
     ondirection,
     onlayout,
@@ -92,8 +94,10 @@
           <button
             class="vscode-button secondary fix-button"
             type="button"
+            disabled={fixBusy}
+            aria-busy={fixBusy}
             onclick={() => onopenfix(errorFix)}
-          >{errorFix.label}</button>
+          >{fixBusy ? "Working…" : errorFix.label}</button>
         {/if}
         <button
           class="alert-close"
@@ -111,8 +115,10 @@
           <button
             class="vscode-button secondary fix-button"
             type="button"
+            disabled={fixBusy}
+            aria-busy={fixBusy}
             onclick={() => onopenfix(graphFix)}
-          >{graphFix.label}</button>
+          >{fixBusy ? "Working…" : graphFix.label}</button>
         {/if}
         <button
           class="alert-close"
@@ -155,9 +161,9 @@
       <span>No graph</span>
     {/if}
     {#if noticeError}
-      <span class="status-message status-error" title={noticeError}>{noticeError}</span>
+      <span class="status-message status-error" role="status" aria-live="polite" title={noticeError}>{noticeError}</span>
     {:else if notice}
-      <span class="status-message" title={notice}>{notice}</span>
+      <span class="status-message" role="status" aria-live="polite" title={notice}>{notice}</span>
     {/if}
   </div>
 

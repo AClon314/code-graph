@@ -3,6 +3,7 @@
   import { playFlash } from "../../actions/flash";
   import type { CopyMode, SaveMode } from "../../ai-context";
   import type { CbmFetch, CbmProject } from "../../cbm-projects";
+  import type { SymbolCandidate } from "../../symbol-path";
 
   interface Props {
     setupOpen: boolean;
@@ -14,6 +15,8 @@
     entry?: string;
     cwd: string;
     projects: readonly CbmProject[];
+    projectNames?: readonly string[];
+    symbols?: readonly SymbolCandidate[];
     fetchCbm?: CbmFetch;
     copyMode?: CopyMode;
     copyFlash?: number;
@@ -38,6 +41,8 @@
     entry = $bindable(""),
     cwd,
     projects,
+    projectNames = [],
+    symbols = [],
     fetchCbm,
     copyMode = $bindable("svg"),
     copyFlash = 0,
@@ -80,6 +85,8 @@
       bind:value={entry}
       {cwd}
       {projects}
+      {projectNames}
+      {symbols}
       {fetchCbm}
       {indexing}
       {onindex}

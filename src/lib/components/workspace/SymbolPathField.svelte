@@ -2,7 +2,7 @@
   import CodeInput from "../CodeInput.svelte";
   import { browseCbmPath, symbolPathCompletionSource } from "../symbol-path-complete";
   import type { CbmFetch, CbmProject } from "../../cbm-projects";
-  import { GlobalSymbolPath, toUnixPath } from "../../symbol-path";
+  import { GlobalSymbolPath, toUnixPath, type SymbolCandidate } from "../../symbol-path";
 
   interface Props {
     /** Canonical current global symbol path. */
@@ -11,6 +11,10 @@
     cwd?: string;
     /** Indexed project names/roots used by the prefix completion. */
     projects?: readonly CbmProject[];
+    /** Names known before project metadata loads. */
+    projectNames?: readonly string[];
+    /** Symbols available after the path's `#`. */
+    symbols?: readonly SymbolCandidate[];
     /** cbm transport used for filesystem completion. */
     fetchCbm?: CbmFetch;
     label?: string;
@@ -27,6 +31,8 @@
     value = $bindable(""),
     cwd = "",
     projects = [],
+    projectNames = [],
+    symbols = [],
     fetchCbm,
     label = "Path bar",
     placeholder = "project//path/to/file#symbol",
@@ -64,7 +70,9 @@
   });
 
   const display = $derived(editing ? draft : invalid || new GlobalSymbolPath(value, cwd).toDisplay());
-  const completionSource = $derived(symbolPathCompletionSource({ cwd, projects, fetchCbm }));
+  const completionSource = $derived(
+    symbolPathCompletionSource({ cwd, projects, projectNames, symbols, fetchCbm }),
+  );
   const working = $derived(indexing || indexingNow);
   const expanded = $derived(
     Boolean(invalid) || actionsOpen || working || (editing && Boolean(indexPath)),

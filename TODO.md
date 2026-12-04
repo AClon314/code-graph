@@ -125,9 +125,8 @@ tree-sitter 逐文件语法扫描
   - 按文件夹递归，入口在左、依赖在右
 - [ ] `R/E` 展开/折叠一层，`Shift+R/E` 全量；容器标签 `–/+`。
 - [ ] `F` 指针处放大，`Shift+F` fit all，双击 fly-in。
-- [x] 画布面包屑 `repo/src/lib/_`（选中节点时显示完整路径）。
-- [x] 底部 island：Fit / Centre / Zoom out / Zoom in。
-- [ ] 底部 island 的 Select / Move 工具模式。
+- [ ] 画布面包屑 `repo/src/lib/_`。
+- [ ] 底部 island：Select / Move / Fit / Centre / Zoom out / Zoom in。
 - [ ] 平板预算：卡片 ≤400，图图层元素 ≤6,000，默认聚合视图 216 卡。
 
 验收：

@@ -6,7 +6,6 @@
   import GraphView from "./lib/components/GraphView.svelte";
   import OrchgraphView from "./lib/components/OrchgraphView.svelte";
   import ForAiPanel from "./lib/components/workspace/ForAiPanel.svelte";
-  import GraphBreadcrumb from "./lib/components/workspace/GraphBreadcrumb.svelte";
   import GraphFooter from "./lib/components/workspace/GraphFooter.svelte";
   import OperationBar from "./lib/components/workspace/OperationBar.svelte";
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
@@ -128,6 +127,7 @@
   let searchCursor = $state(-1);
   let focusEpoch = $state(0);
   let copyFlash = $state(0);
+  let fixBusy = $state(false);
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
@@ -206,8 +206,20 @@
   }
 
   async function openFix(fix: SettingsFix | null): Promise<void> {
-    if (await applySettingsFix(fix, extensionApi, codeGraph.current.status)) {
-      await reloadGraph();
+    if (!fix || fixBusy) return;
+    const restart = fix.action === "restart-cbm";
+    fixBusy = true;
+    if (restart) codeGraph.current.status.action = "Restarting cbm-http…";
+    try {
+      const reload = await applySettingsFix(fix, extensionApi, codeGraph.current.status);
+      if (reload) {
+        codeGraph.current.status.action = "cbm-http restarted";
+        await reloadGraph();
+      } else if (restart) {
+        codeGraph.current.status.action = "Restart failed";
+      }
+    } finally {
+      fixBusy = false;
     }
   }
 
@@ -1100,39 +1112,6 @@
             <p class="sub">Choose a path in the path bar below, or open Setup to pick a source.</p>
           </div>
         {/if}
-        {#if codeGraph.current.graph}
-          <GraphBreadcrumb
-            project={codeGraph.setup.project}
-            node={selectedNode}
-            repository={codeGraph.current.graph.repository}
-          />
-          <div class="canvas-island" aria-label="Canvas controls">
-            <button
-              type="button"
-              aria-label="Fit canvas"
-              title="Fit graph"
-              onclick={() => graphView?.fit()}
-            >⛶</button>
-            <button
-              type="button"
-              aria-label="Centre canvas"
-              title="Centre selected node or the whole graph"
-              onclick={() => graphView?.center?.()}
-            >◎</button>
-            <button
-              type="button"
-              aria-label="Zoom out"
-              title="Zoom out"
-              onclick={() => graphView?.zoomBy?.(1 / 1.2)}
-            >−</button>
-            <button
-              type="button"
-              aria-label="Zoom in"
-              title="Zoom in"
-              onclick={() => graphView?.zoomBy?.(1.2)}
-            >+</button>
-          </div>
-        {/if}
       </div>
 
       {#if codeGraph.current.ui.searchOpen}
@@ -1171,6 +1150,7 @@
         projection={codeGraph.current.view.projection}
         {projectionAvailable}
         {lockAvailable}
+        {fixBusy}
         ondepth={onDepthChange}
         ondirection={changeDirection}
         onlayout={changeLayout}
@@ -1199,6 +1179,10 @@
         renderer={codeGraph.current.view.renderer}
         graphLoaded={Boolean(codeGraph.current.graph)}
         projects={codeGraph.setup.projectRows}
+        projectNames={codeGraph.setup.projects}
+        symbols={(codeGraph.current.graph?.nodes ?? []).filter(
+          (node) => node.kind !== "file" && node.kind !== "folder",
+        )}
         fetchCbm={(request) => extensionApi.fetchCbm(request)}
         indexing={codeGraph.current.status.action.startsWith("Indexing ")}
         ontogglesearch={toggleSearch}

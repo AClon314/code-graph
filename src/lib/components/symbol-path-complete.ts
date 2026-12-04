@@ -17,11 +17,15 @@ import type { EditorView } from "@codemirror/view";
 import { browseCbmFolders, type CbmBrowseLevel } from "../cbm-index";
 import type { CbmFetch, CbmProject } from "../cbm-projects";
 import { fuzzyMatch } from "./code-input-filter";
-import { toUnixPath } from "../symbol-path";
+import { toUnixPath, type SymbolCandidate } from "../symbol-path";
 
 export interface SymbolPathCompletionOptions {
   cwd: string;
   projects: readonly CbmProject[];
+  /** Names are available before cbm project metadata finishes loading. */
+  projectNames?: readonly string[];
+  /** Known graph symbols, used after the path's `#` anchor. */
+  symbols?: readonly SymbolCandidate[];
   fetchCbm?: CbmFetch;
 }
 
@@ -51,13 +55,22 @@ export function symbolPathCompletionSource(
   return async (context: CompletionContext): Promise<CompletionResult | null> => {
     const text = toUnixPath(context.state.doc.toString());
     const cursor = context.pos;
+    const hash = text.indexOf("#");
+    if (hash >= 0 && cursor > hash) {
+      return symbolCompletions(text, cursor, options.symbols ?? []);
+    }
     if (text.slice(0, cursor).includes("#")) return null;
 
     const separator = text.indexOf("//");
     const projectEnd = separator >= 0 && cursor >= separator ? separator : cursor;
     const projectText = text.slice(0, projectEnd);
     const projectOptions = !projectText.includes("/")
-      ? projectCompletions(projectText, options.projects, projectEnd)
+      ? projectCompletions(
+          projectText,
+          options.projects,
+          options.projectNames ?? [],
+          projectEnd,
+        )
       : [];
 
     const fs = filesystemContext(text, cursor, separator, options);
@@ -74,19 +87,57 @@ export function symbolPathCompletionSource(
   };
 }
 
+function symbolCompletions(
+  text: string,
+  cursor: number,
+  symbols: readonly SymbolCandidate[],
+): CompletionResult | null {
+  const hash = text.indexOf("#");
+  if (hash < 0 || cursor <= hash) return null;
+  const query = text.slice(hash + 1, cursor);
+  const before = toUnixPath(text.slice(0, hash));
+  const inFile = symbols.filter(
+    (symbol) => symbol.filePath && before.endsWith(toUnixPath(symbol.filePath)),
+  );
+  const pool = inFile.length > 0 ? inFile : symbols;
+  const matched = pool
+    .map((symbol) => ({
+      name: symbol.name || symbol.qualifiedName.split(".").at(-1) || "",
+      filePath: symbol.filePath,
+      label: symbol.label ?? "symbol",
+    }))
+    .filter((symbol) => symbol.name && fuzzyMatch({ value: symbol.name, label: symbol.name }, query))
+    .slice(0, 64);
+  if (matched.length === 0) return null;
+  return {
+    from: hash + 1,
+    to: text.length,
+    filter: false,
+    options: matched.map<Completion>((symbol) => ({
+      label: symbol.name,
+      detail: symbol.filePath,
+      type: symbol.label,
+      apply: applyCompletion(hash + 1, text.length, symbol.name),
+    })),
+  };
+}
+
 function projectCompletions(
   query: string,
   projects: readonly CbmProject[],
+  names: readonly string[],
   replaceTo: number,
 ): Completion[] {
-  return projects
-    .filter((project) => fuzzyMatch({ value: project.name, label: project.name }, query))
+  const rows = new Map(projects.map((project) => [project.name, project]));
+  const all = [...new Set([...projects.map((project) => project.name), ...names])];
+  return all
+    .filter((name) => fuzzyMatch({ value: name, label: name }, query))
     .slice(0, 24)
-    .map((project) => ({
-      label: project.name,
-      detail: project.rootPath,
+    .map((name) => ({
+      label: name,
+      detail: rows.get(name)?.rootPath ?? "",
       type: "namespace",
-      apply: applyCompletion(0, replaceTo, `${project.name}//`),
+      apply: applyCompletion(0, replaceTo, `${name}//`),
     }));
 }
 
