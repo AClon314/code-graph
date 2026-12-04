@@ -47,11 +47,20 @@ export interface GraphSource {
   repository?(project: string): Promise<GraphViewData>;
 }
 
+/** File-level views and symbol neighborhoods share one renderer. */
+export type GraphNodeKind = "file" | "folder" | "symbol";
+
 export interface GraphViewNode extends Omit<SymbolNode, "id"> {
   /** Stable graph id; normally the qualified name. */
   id: string;
   /** cbm numeric node id, when available. */
   symbolId?: number;
+  /** Defaults to `symbol` for historical call-graph data. */
+  kind?: GraphNodeKind;
+  /** Folder graph id, e.g. `folder:src/lib`. */
+  parentFolder?: string;
+  /** Number of symbols aggregated into a file/folder node. */
+  symbolCount?: number;
 }
 
 export interface GraphViewEdge {
@@ -60,6 +69,8 @@ export interface GraphViewEdge {
   target: string;
   type: string;
   label?: string;
+  /** Number of original edges represented by a rolled-up file/folder edge. */
+  count?: number;
 }
 
 /** Local call graph rendered by the GUI and the TUI frame generator. */
@@ -74,4 +85,6 @@ export interface GraphViewData {
   /** cbm repository-map caps, kept separate from the BFS `truncated` flag. */
   nodesTruncated?: boolean;
   edgesTruncated?: boolean;
+  /** True when nodes are files/folders rather than symbols. */
+  fileLevel?: boolean;
 }

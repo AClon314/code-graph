@@ -10,6 +10,7 @@ export function rootsOverview(roots: readonly RootCandidate[]): GraphViewData {
     seen.add(root.qualifiedName);
     nodes.push({
       id: root.qualifiedName,
+      kind: "symbol",
       label: root.label,
       name: root.name,
       qualifiedName: root.qualifiedName,

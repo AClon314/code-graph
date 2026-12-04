@@ -267,6 +267,7 @@ function bundleNode(bundle: SymbolBundle, fallback: string): GraphViewNode {
     qualifiedName,
     id: qualifiedName,
     symbolId: id,
+    kind: "symbol",
   };
 }
 
