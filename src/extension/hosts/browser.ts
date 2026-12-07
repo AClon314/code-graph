@@ -6,7 +6,12 @@ import {
 } from "../api";
 import { requestCbm } from "../../lib/cbm-request";
 import { JumpClient } from "../../lib/jump/client";
-import { backendConfig, configPaths, resolveProjectConfig } from "../../lib/config";
+import {
+  backendConfig,
+  configPaths,
+  resolveProjectConfig,
+  symbolFilterConfig,
+} from "../../lib/config";
 
 /**
  * Standalone `vite dev` host. It keeps the previous behaviour: jump through
@@ -110,6 +115,9 @@ export function createExtensionApi(): ExtensionApi {
         globalCssPath: globalPaths?.css ?? "",
         globalRendererPath: globalPaths?.renderer ?? "",
         styleUrls,
+        ignoredConfigPaths: resolvedConfig.ignored,
+        configWarnings: resolvedConfig.warnings,
+        symbolFilter: symbolFilterConfig(resolvedConfig.config),
         nodeRendererUrl,
       } satisfies ExtensionConfig;
     },

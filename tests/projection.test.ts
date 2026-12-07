@@ -14,20 +14,53 @@ const DATA: GraphViewData = {
   edges: [{ id: "e", source: "a", target: "b", type: "CALLS" }],
 };
 
-test("none treeBy keeps semantic nodes", () => {
-  expect(projectGraph(DATA, "none")).toBe(DATA);
+test("symbol + none keeps the flat graph", () => {
+  expect(projectGraph(DATA, { granularity: "symbol", treeBy: "none" })).toBe(DATA);
 });
 
-test("file treeBy adds folders and one card per file", () => {
-  const graph = projectGraph(DATA, "file", "demo");
+test("symbol + directory groups symbols under folders", () => {
+  const graph = projectGraph(
+    DATA,
+    { granularity: "symbol", treeBy: "directory" },
+    "demo",
+  );
+  expect(graph.compound).toBe(true);
+  expect(graph.fileLevel).toBeUndefined();
+  expect(graph.nodes.filter((node) => node.kind === "folder")).toHaveLength(3);
+  expect(graph.nodes.filter((node) => node.kind === "symbol" || !node.kind)).toHaveLength(2);
+  expect(graph.edges).toHaveLength(1);
+});
+
+test("file + directory adds folder containers and one card per file", () => {
+  const graph = projectGraph(
+    DATA,
+    { granularity: "file", treeBy: "directory" },
+    "demo",
+  );
   expect(graph.fileLevel).toBe(true);
   expect(graph.nodes.filter((node) => node.kind === "file")).toHaveLength(2);
   expect(graph.nodes.filter((node) => node.kind === "folder")).toHaveLength(3);
   expect(graph.edges).toHaveLength(1);
-  expect(graph.edges[0]).toMatchObject({ source: "file:src/a.ts", target: "file:src/lib/b.ts" });
+  expect(graph.edges[0]).toMatchObject({
+    source: "file:src/a.ts",
+    target: "file:src/lib/b.ts",
+  });
+});
+
+test("file + none keeps file cards without folder containers", () => {
+  const graph = projectGraph(DATA, { granularity: "file", treeBy: "none" });
+  expect(graph.fileLevel).toBe(true);
+  expect(graph.nodes.filter((node) => node.kind === "file")).toHaveLength(2);
+  expect(graph.nodes.some((node) => node.kind === "folder")).toBe(false);
 });
 
 test("an existing file graph is already projected", () => {
-  const files = projectGraph(DATA, "file", "demo");
-  expect(projectGraph(files, "file", "demo")).toBe(files);
+  const files = projectGraph(
+    DATA,
+    { granularity: "file", treeBy: "directory" },
+    "demo",
+  );
+  expect(
+    projectGraph(files, { granularity: "file", treeBy: "directory" }, "demo"),
+  ).toBe(files);
 });

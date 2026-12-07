@@ -70,18 +70,20 @@ persist; `lock` is runtime-only.
 
 ### Tree by
 
-The footer has a `treeBy` select when a graph is loaded:
+The footer has two independent controls:
 
 ```text
-none   flat semantic nodes (default; kept across reloads)
-files  one card per file inside collapsible folder containers
+nodes:  symbol | files     what a leaf node represents
+treeBy: none   | folders   whether leaves are grouped by folder path
 ```
 
-`files` is an optional Code Canvas-style tree, not the default. It derives file
-nodes/edges from the current semantic graph and groups them with ELK compound
-layout. Folder `−/+` collapses or expands its subtree; folded edges roll up
-into the folder and are hidden when both ends are internal. The tree choice and
-collapsed folders are remembered per host.
+Defaults are `symbol + none` (flat semantic graph). `files + folders` is the
+Code Canvas-style file tree; `files + none` gives flat file cards. Folder `−/+`
+collapses or expands its subtree, folded edges roll up into the folder, and
+edges internal to a folded folder disappear. The filter menu hides canonical
+symbol kinds before projection; unknown labels fall into `other` and stay
+visible by default. These choices and collapsed folders are remembered per
+host.
 
 ### Path bar
 
@@ -132,10 +134,11 @@ qualified names and `#id` remain accepted. See
 |---|---|---|
 | `codeGraph.source` | `cbm` | `computed` or `cbm` |
 | `codeGraph.cbmBaseUrl` | `http://127.0.0.1:9749` | local cbm HTTP base |
-| `codeGraph.project` | `demo` | fallback project for both backends |
-| `codeGraph.cbmProject` | `codeGraph.project` | cbm project |
-| `codeGraph.scipProject` | `codeGraph.project` | SCIP project |
-| `codeGraph.symbolEntry` | `(empty)` | initial path bar entry; empty shows roots |
+
+Project names and entries live in JSONC `backends.*`; the removed
+`codeGraph.project` / `cbmProject` / `scipProject` / `symbolEntry` settings are
+not read anymore. `codeGraph.source` and `codeGraph.cbmBaseUrl` remain host
+bootstrap settings.
 
 Computed needs no daemon. For cbm, the Node host probes
 `codebase-memory-mcp config get ui_port`, then the configured URL, then
@@ -167,7 +170,8 @@ renderer uses hidden > visible > global.
   "backends": {
     "cbm": { "project": "gpen-js", "symbolEntry": "" },
     "scip": { "project": "gpen-js-scip" }
-  }
+  },
+  "symbols": { "hide": [], "includeUnknown": true }
 }
 ```
 

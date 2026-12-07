@@ -11,7 +11,7 @@ export function collapseFileGraph(
   data: GraphViewData,
   collapsed: ReadonlySet<string>,
 ): GraphViewData {
-  if (!data.fileLevel || collapsed.size === 0) return data;
+  if ((!data.fileLevel && !data.compound) || collapsed.size === 0) return data;
   const byId = new Map(data.nodes.map((node) => [node.id, node]));
   const containerOf = (id: string): string | null => {
     let node = byId.get(id);

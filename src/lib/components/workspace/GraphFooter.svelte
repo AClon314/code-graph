@@ -4,7 +4,7 @@
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { Depth, GraphRenderer, LayoutAlgorithm } from "../../graph/url-state";
   import type { SettingsFix } from "../../settings-fix";
-  import type { GraphTreeBy } from "../../graph/projection";
+  import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
   import GraphViewControls from "./GraphViewControls.svelte";
 
@@ -29,7 +29,10 @@
     renderer: GraphRenderer;
     viewMode: ViewMode;
     lockPending: boolean;
+    granularity: GraphGranularity;
     treeBy: GraphTreeBy;
+    symbolKinds: string[];
+    hiddenSymbolKinds: string[];
     treeByAvailable: boolean;
     lockAvailable: boolean;
     fixBusy: boolean;
@@ -37,7 +40,9 @@
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
+    ongranularity: (value: string) => void;
     ontreeby: (value: string) => void;
+    onsymbolkind: (kind: string, visible: boolean) => void;
     onviewmode: (value: string) => void;
     onopenfix: (fix: SettingsFix | null) => void;
     ondismisserror: () => void;
@@ -65,7 +70,10 @@
     renderer,
     viewMode,
     lockPending,
+    granularity,
     treeBy,
+    symbolKinds,
+    hiddenSymbolKinds,
     treeByAvailable,
     lockAvailable,
     fixBusy,
@@ -73,7 +81,9 @@
     ondirection,
     onlayout,
     onrenderer,
+    ongranularity,
     ontreeby,
+    onsymbolkind,
     onviewmode,
     onopenfix,
     ondismisserror,
@@ -173,14 +183,19 @@
     {layout}
     {renderer}
     {viewMode}
+    {granularity}
     {treeBy}
+    {symbolKinds}
+    {hiddenSymbolKinds}
     {treeByAvailable}
     {lockAvailable}
     {ondepth}
     {ondirection}
     {onlayout}
     {onrenderer}
+    {ongranularity}
     {ontreeby}
+    {onsymbolkind}
     {onviewmode}
   />
 </footer>

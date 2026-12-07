@@ -87,4 +87,6 @@ export interface GraphViewData {
   edgesTruncated?: boolean;
   /** True when nodes are files/folders rather than symbols. */
   fileLevel?: boolean;
+  /** True when any nodes are grouped under folder containers. */
+  compound?: boolean;
 }

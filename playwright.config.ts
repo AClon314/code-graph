@@ -24,16 +24,22 @@ writeFileSync(
   "export class UserRepo {}\n",
 );
 writeFileSync(
-  join(e2eWorkspace, ".vscode", "settings.json"),
+  join(e2eWorkspace, "code-graph.config.jsonc"),
   `${JSON.stringify(
     {
-      "codeGraph.source": "computed",
-      "codeGraph.project": "demo",
-      "codeGraph.symbolEntry": "demo.src.features.useAlias",
+      version: 1,
+      defaults: { backend: "cbm", source: "computed" },
+      backends: {
+        cbm: { project: "demo", symbolEntry: "demo.src.features.useAlias" },
+      },
     },
     null,
     2,
   )}\n`,
+);
+writeFileSync(
+  join(e2eWorkspace, ".vscode", "settings.json"),
+  `${JSON.stringify({ "codeGraph.source": "computed" }, null, 2)}\n`,
 );
 
 export default defineConfig({

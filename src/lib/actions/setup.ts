@@ -30,6 +30,8 @@ export function applyExtensionConfig(
   state.setup.globalConfigPath = config.globalConfigPath;
   state.setup.globalCssPath = config.globalCssPath;
   state.setup.globalRendererPath = config.globalRendererPath;
+  state.setup.ignoredConfigPaths = config.ignoredConfigPaths;
+  state.setup.configWarnings = config.configWarnings;
 }
 
 /** Commit path-bar text to a project/folder or symbol; returns an error text. */

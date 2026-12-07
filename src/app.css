@@ -813,6 +813,8 @@ h3 {
   opacity: 0.45;
 }
 
+.view-control .granularity-select,
+.view-control .treeby-select,
 .view-control .layout-select,
 .view-control .direction-select,
 .view-control .mode-select,
@@ -820,6 +822,49 @@ h3 {
   width: auto;
   min-width: 0;
   padding-inline: 0.2625ch;  font-size: 0.75rem;
+}
+
+.symbol-filter {
+  position: relative;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.symbol-filter summary {
+  cursor: pointer;
+  padding: 0.15lh 0.25ch;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  user-select: none;
+}
+
+.symbol-filter-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5lh);
+  z-index: 20;
+  display: grid;
+  gap: 0.15lh;
+  max-height: 40lh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.5lh 0.75ch;
+  background: var(--panel);
+  box-shadow: 0 0.5lh 1.5lh color-mix(in srgb, #000 22%, transparent);
+}
+
+.symbol-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  min-height: var(--cg-touch-target, 3lh);
+  white-space: nowrap;
+}
+
+.symbol-filter-row input {
+  margin: 0;
+  accent-color: var(--cg-selection, var(--accent));
 }
 
 /* ---- shared bits ------------------------------------------------------- */

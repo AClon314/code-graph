@@ -24,6 +24,7 @@ describe("persisted UI state", () => {
     const snapshot = snapshotUiState(state);
     expect(snapshot.path).toBe("p//src/a.ts#Fn");
     expect(snapshot.view.depth).toBe(3);
+    expect(snapshot.view.granularity).toBe("symbol");
     expect(snapshot.view.treeBy).toBe("none");
     expect(snapshot.view.collapsedFolders).toEqual([]);
     expect(snapshot.ui.setupOpen).toBe(true);
@@ -37,9 +38,7 @@ describe("persisted UI state", () => {
       view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
-    expect(parsed?.source).toBe("computed");
     expect(parsed?.view.mode).toBe("full");
-    expect(parsed?.backend).toBe("cbm");
     expect(parsed?.view.depth).toBeNull();
     expect(parsed?.view.layout).toBe("layered");
     expect(parsed?.ui.setupOpen).toBe(false);
@@ -52,15 +51,15 @@ describe("persisted UI state", () => {
     state.setup.path = "demo//old.ts#Old";
     restoreUiState(state, {
       version: 1,
-      source: "cbm",
-      backend: "scip",
       path: "p//src/a.ts#Fn",
       view: {
         depth: 2,
         direction: "callers",
         layout: "force",
         renderer: "orchgraph",
-        treeBy: "file",
+        granularity: "file",
+        treeBy: "directory",
+        hiddenSymbolKinds: [],
         collapsedFolders: ["folder:src"],
         mode: "focus",
       },
@@ -73,12 +72,13 @@ describe("persisted UI state", () => {
         detailMode: "preview",
       },
     });
-    expect(state.setup.source).toBe("cbm");
-    expect(state.setup.backend).toBe("scip");
+    expect(state.setup.source).toBe("computed");
+    expect(state.setup.backend).toBe("cbm");
     expect(state.setup.project).toBe("demo");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");
-    expect(state.current.view.treeBy).toBe("file");
+    expect(state.current.view.granularity).toBe("file");
+    expect(state.current.view.treeBy).toBe("directory");
     expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);
     expect(state.current.view.mode).toBe("focus");
     expect(state.current.view.focusArmed).toBe(true);
@@ -93,6 +93,22 @@ describe("persisted UI state", () => {
       ui: {},
     });
     expect(parsed?.view.mode).toBe("focus");
+  });
+
+  test("migrates the old projection/treeBy values", () => {
+    const legacy = parseUiState({
+      version: 1,
+      view: { treeBy: "file" },
+    });
+    expect(legacy?.view.granularity).toBe("file");
+    expect(legacy?.view.treeBy).toBe("directory");
+
+    const older = parseUiState({
+      version: 1,
+      view: { projection: "symbol" },
+    });
+    expect(older?.view.granularity).toBe("symbol");
+    expect(older?.view.treeBy).toBe("none");
   });
 
   test("uses the host storage adapter for load/save", async () => {

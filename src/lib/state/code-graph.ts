@@ -10,7 +10,7 @@ import type { GraphBackend, Runtime } from "../../extension/api";
 import type { RootCandidate } from "../graph/roots";
 import type { CbmProject } from "../cbm-projects";
 import type { GraphViewData, GraphViewNode, SymbolBundle } from "../graph/types";
-import type { GraphTreeBy } from "../graph/projection";
+import type { GraphGranularity, GraphTreeBy } from "../graph/projection";
 import type { ViewMode } from "../graph/view-mode";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { Depth, GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
@@ -39,6 +39,8 @@ export interface SetupState {
   globalConfigPath: string;
   globalCssPath: string;
   globalRendererPath: string;
+  ignoredConfigPaths: string[];
+  configWarnings: string[];
   roots: RootCandidate[];
   projects: string[];
   /** Indexed project metadata used to auto-select by workspace root. */
@@ -54,8 +56,12 @@ export interface ViewState {
   direction: NeighborhoodDirection;
   layout: LayoutAlgorithm;
   renderer: GraphRenderer;
-  /** Flat symbol graph (default) or the optional file/folder tree. */
+  /** What a leaf node represents. */
+  granularity: GraphGranularity;
+  /** How leaves are grouped into folder containers. */
   treeBy: GraphTreeBy;
+  /** Canonical symbol kinds the user has hidden. */
+  hiddenSymbolKinds: string[];
   /** File-projection folders folded into one container. */
   collapsedFolders: string[];
   /** full / focus / lock; see graph/view-mode.ts. */
@@ -163,6 +169,8 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
       globalConfigPath: init.globalConfigPath ?? "",
       globalCssPath: init.globalCssPath ?? "",
       globalRendererPath: init.globalRendererPath ?? "",
+      ignoredConfigPaths: [],
+      configWarnings: [],
       roots: [],
       projects: [],
       projectRows: [],
@@ -179,7 +187,9 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         direction: "both",
         layout: "layered",
         renderer: "d3",
+        granularity: "symbol",
         treeBy: "none",
+        hiddenSymbolKinds: [],
         collapsedFolders: [],
         mode: "full",
         focusArmed: false,

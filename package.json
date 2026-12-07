@@ -117,24 +117,6 @@
           "type": "string",
           "default": "http://127.0.0.1:9749",
           "description": "Local cbm HTTP base. Remote/cross-origin backends are not supported; default http://127.0.0.1:9749."
-        },
-        "codeGraph.project": {
-          "type": "string",
-          "default": "demo",
-          "description": "Initial cbm project name."
-        },
-        "codeGraph.cbmProject": {
-          "type": "string",
-          "description": "cbm-native project name for Code Graph (cbm). Falls back to codeGraph.project when omitted."
-        },
-        "codeGraph.scipProject": {
-          "type": "string",
-          "description": "scip-cbm-writer project name for Code Graph (SCIP). Falls back to codeGraph.project when omitted."
-        },
-        "codeGraph.symbolEntry": {
-          "type": "string",
-          "default": "",
-          "description": "Initial graph root symbol entry (qualified name or #id)."
         }
       }
     }

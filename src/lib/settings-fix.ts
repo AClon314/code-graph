@@ -4,7 +4,7 @@ export interface SettingsFix {
   label: string;
   /** Empty for actions that do not open the settings UI. */
   query: string;
-  action?: "settings" | "restart-cbm";
+  action?: "settings" | "restart-cbm" | "config";
 }
 
 export function cbmUrlFix(): SettingsFix {
@@ -16,7 +16,7 @@ export function restartCbmFix(): SettingsFix {
 }
 
 /** Pick the settings page or recovery action that can fix a cbm/backend error. */
-export function fixFor(value: unknown, backend: GraphBackend): SettingsFix {
+export function fixFor(value: unknown, _backend: GraphBackend): SettingsFix {
   const text = (value instanceof Error ? value.message : String(value)).toLowerCase();
   // A 500 or transport failure means the listener is unhealthy; changing a
   // setting or symbol name will not help, but restarting it usually does.
@@ -35,14 +35,10 @@ export function fixFor(value: unknown, backend: GraphBackend): SettingsFix {
     text.includes("unknown project") ||
     text.includes("no such project")
   ) {
-    return {
-      label: "Open project setting",
-      query: backend === "scip" ? "codeGraph.scipProject" : "codeGraph.cbmProject",
-      action: "settings",
-    };
+    return { label: "Open project config", query: "", action: "config" };
   }
   if (text.includes("symbol") || text.includes("entry")) {
-    return { label: "Open symbol entry setting", query: "codeGraph.symbolEntry", action: "settings" };
+    return { label: "Open config for symbol entry", query: "", action: "config" };
   }
   return { ...cbmUrlFix(), action: "settings" };
 }

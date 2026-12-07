@@ -1,7 +1,7 @@
 <script lang="ts">
   import { LAYOUT_ALGORITHMS, type Depth, type GraphRenderer, type LayoutAlgorithm } from "../../graph/url-state";
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
-  import type { GraphTreeBy } from "../../graph/projection";
+  import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
 
   interface Props {
@@ -10,14 +10,19 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    granularity: GraphGranularity;
     treeBy: GraphTreeBy;
+    symbolKinds: string[];
+    hiddenSymbolKinds: string[];
     treeByAvailable: boolean;
     lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
+    ongranularity: (value: string) => void;
     ontreeby: (value: string) => void;
+    onsymbolkind: (kind: string, visible: boolean) => void;
     onviewmode: (value: string) => void;
   }
 
@@ -27,14 +32,19 @@
     layout,
     renderer,
     viewMode,
+    granularity,
     treeBy,
+    symbolKinds,
+    hiddenSymbolKinds,
     treeByAvailable,
     lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
+    ongranularity,
     ontreeby,
+    onsymbolkind,
     onviewmode,
   }: Props = $props();
 </script>
@@ -43,7 +53,20 @@
 <div class="view-controls" aria-label="View options">
   {#if treeByAvailable}
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Flat symbol graph or file/folder tree">
+    <label class="view-control" title="Symbol leaves or file cards">
+      <span>nodes</span>
+      <select
+        class="granularity-select"
+        value={granularity}
+        aria-label="Node granularity"
+        onchange={(event: Event) => ongranularity((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="symbol">symbol</option>
+        <option value="file">files</option>
+      </select>
+    </label>
+    <!-- svelte-ignore a11y_label_has_associated_control -->
+    <label class="view-control" title="Flat graph or folder containers">
       <span>treeBy</span>
       <select
         class="treeby-select"
@@ -52,9 +75,27 @@
         onchange={(event: Event) => ontreeby((event.currentTarget as HTMLSelectElement).value)}
       >
         <option value="none">none</option>
-        <option value="file">files</option>
+        <option value="directory">folders</option>
       </select>
     </label>
+  {/if}
+  {#if symbolKinds.length > 0}
+    <details class="symbol-filter">
+      <summary>filter{hiddenSymbolKinds.length ? ` (${hiddenSymbolKinds.length})` : ""}</summary>
+      <div class="symbol-filter-menu">
+        {#each symbolKinds as kind (kind)}
+          <label class="symbol-filter-row">
+            <input
+              type="checkbox"
+              checked={!hiddenSymbolKinds.includes(kind)}
+              onchange={(event: Event) =>
+                onsymbolkind(kind, (event.currentTarget as HTMLInputElement).checked)}
+            />
+            <span>{kind}</span>
+          </label>
+        {/each}
+      </div>
+    </details>
   {/if}
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label class="view-control" title="Neighborhood depth">

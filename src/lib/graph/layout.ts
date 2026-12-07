@@ -105,7 +105,7 @@ export async function layoutGraphView(
   direction: LayoutDirection = "DOWN",
   algorithm: LayoutAlgorithm = "layered",
 ): Promise<GraphLayout> {
-  if (data.fileLevel) {
+  if (data.fileLevel || data.compound) {
     return layoutCompoundGraph(data, direction === "DOWN" ? "RIGHT" : direction, algorithm);
   }
   // The empty path bar renders a root-entry overview. ELK treats every

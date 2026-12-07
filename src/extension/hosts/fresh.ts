@@ -11,6 +11,7 @@ import {
   TEAM_CONFIG_FILE,
   backendConfig,
   resolveProjectConfig,
+  symbolFilterConfig,
 } from "../../lib/config";
 
 interface FreshEditor {
@@ -98,6 +99,9 @@ export function createExtensionApi(): ExtensionApi {
         globalCssPath: globals.CODE_NAV_GLOBAL_CSS ?? "",
         globalRendererPath: globals.CODE_NAV_GLOBAL_RENDERER ?? "",
         styleUrls: [],
+        ignoredConfigPaths: resolvedConfig?.ignored ?? [],
+        configWarnings: resolvedConfig?.warnings ?? [],
+        symbolFilter: symbolFilterConfig(resolvedConfig?.config ?? {}),
         nodeRendererUrl: "",
       };
     },

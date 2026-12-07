@@ -16,6 +16,7 @@ import {
   projectConfigPaths,
   resolveNodeRendererPath,
   resolveProjectConfig,
+  symbolFilterConfig,
 } from "../src/lib/config";
 
 const root = "/tmp/code-graph-workspace";
@@ -171,6 +172,13 @@ describe("config layering", () => {
     ]);
     expect(loaded.warnings).toEqual([]);
   });
+});
+
+test("normalizes the optional symbol filter", () => {
+  expect(symbolFilterConfig({})).toEqual({ hide: [], includeUnknown: true });
+  expect(
+    symbolFilterConfig({ symbols: { hide: ["Variable", "Function"], includeUnknown: false } }),
+  ).toEqual({ hide: ["variable", "function"], includeUnknown: false });
 });
 
 describe("renderer, CSS and effective paths", () => {

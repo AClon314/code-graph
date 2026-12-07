@@ -15,6 +15,8 @@
     globalConfigPath: string;
     globalCssPath: string;
     globalRendererPath: string;
+    ignoredConfigPaths: string[];
+    configWarnings: string[];
     onsource: (kind: SourceKind) => void;
     onbackend: (backend: GraphBackend) => void;
     onopenconfig: (path: string) => void;
@@ -36,6 +38,8 @@
     globalConfigPath,
     globalCssPath,
     globalRendererPath,
+    ignoredConfigPaths = [],
+    configWarnings = [],
     onsource,
     onbackend,
     onopenconfig,
@@ -190,6 +194,17 @@
             ignored with a console warning.
           </span>
         </div>
+      {/if}
+      {#if ignoredConfigPaths.length > 0}
+        <span class="hint">
+          Ignored because a hidden workspace file exists:
+          {ignoredConfigPaths.map((path) => basename(path)).join(", ")}
+        </span>
+      {/if}
+      {#if configWarnings.length > 0}
+        <span class="hint" title={configWarnings.join("\n")}>
+          Config: {configWarnings.join(" · ")}
+        </span>
       {/if}
       {#if canOpenSettings}
         <button class="link" type="button" onclick={onopensettings}>

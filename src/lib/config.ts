@@ -16,6 +16,7 @@
  */
 
 import { DEFAULT_NODE_RENDERER, NODE_RENDERER_FILE } from "./node-renderer";
+import { symbolKindOf } from "./graph/symbol-kind";
 
 export type ConfigBackend = "cbm" | "scip";
 export type ConfigLayer = "global" | "workspace";
@@ -30,11 +31,18 @@ export interface DefaultsConfig {
   source?: "computed" | "cbm";
 }
 
+export interface SymbolFilterConfig {
+  /** Canonical symbol kinds to hide; unknown labels stay visible. */
+  hide?: string[];
+  includeUnknown?: boolean;
+}
+
 export interface ProjectConfig {
   /** Schema version for future migrations; absent means v1. */
   version?: number;
   defaults?: DefaultsConfig;
   backends?: Partial<Record<ConfigBackend, BackendConfig>>;
+  symbols?: SymbolFilterConfig;
 }
 
 export interface ConfigSource {
@@ -94,6 +102,10 @@ export const TEAM_CONFIG_TEMPLATE = `{
   "backends": {
     // "cbm": { "project": "my-cbm-project" },
     // "scip": { "project": "my-scip-project" }
+  },
+  "symbols": {
+    "hide": [],
+    "includeUnknown": true
   }
 }
 `;
@@ -387,6 +399,24 @@ async function ensureNodeRenderer(
   } catch {
     // Read-only workspaces keep the built-in SVG text fallback.
   }
+}
+
+/** Normalize the optional symbol filter section. */
+export function symbolFilterConfig(
+  config: ProjectConfig,
+): { hide: string[]; includeUnknown: boolean } {
+  return {
+    hide: Array.isArray(config.symbols?.hide)
+      ? [
+          ...new Set(
+            config.symbols.hide
+              .filter((kind): kind is string => typeof kind === "string")
+              .map((kind) => symbolKindOf(kind)),
+          ),
+        ]
+      : [],
+    includeUnknown: config.symbols?.includeUnknown !== false,
+  };
 }
 
 /** Resolve project and graph root for one backend. */

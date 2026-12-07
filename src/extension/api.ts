@@ -37,8 +37,14 @@ export interface ExtensionConfig {
   globalConfigPath: string;
   globalCssPath: string;
   globalRendererPath: string;
-  /** Ordered stylesheet URLs: global, project, hidden personal. */
+  /** Ordered stylesheet URLs: global + the effective workspace sheet. */
   styleUrls: string[];
+  /** Files that exist but lost to the hidden/visible workspace decision. */
+  ignoredConfigPaths: string[];
+  /** Resolver warnings; written to console by each host. */
+  configWarnings: string[];
+  /** Default symbol filter from JSONC; UI storage may override it. */
+  symbolFilter: { hide: string[]; includeUnknown: boolean };
   /** URL the webview/browser can import; empty when no renderer is available. */
   nodeRendererUrl: string;
 }
@@ -75,5 +81,8 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
   globalCssPath: "",
   globalRendererPath: "",
   styleUrls: [],
+  ignoredConfigPaths: [],
+  configWarnings: [],
+  symbolFilter: { hide: [], includeUnknown: true },
   nodeRendererUrl: "",
 };

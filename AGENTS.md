@@ -14,7 +14,8 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 
 - `src/lib/graph/`：纯数据/布局/选择/相机逻辑。新增纯逻辑优先放这里，
   用 `tests/*.test.ts` 覆盖。文件投影看 `file-deps.ts` / `file-graph.ts` /
-  `projection.ts` 的 `treeBy`，折叠看 `collapse.ts`，复合布局看 `layout.ts`。
+  `projection.ts` 的 `granularity + treeBy`、`symbol-tree.ts` 和
+  `symbol-kind.ts`，折叠看 `collapse.ts`，复合布局看 `layout.ts`。
 - `src/lib/components/`：Svelte 视图。`GraphView.svelte` 是 SVG 画布，
   `workspace/` 是底部 dock、Setup、forAI、路径栏。
 - `src/lib/state/`：JSON-safe UI 状态、URL 同步、持久化。
@@ -45,7 +46,7 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 - `focus` 三态：`full | focus | lock`（见 `src/lib/graph/view-mode.ts`）。
   `lock` 记录 anchor，不是冻结 layout；换选中节点只更新详情/高亮。
   `full -> lock` 是 pending：下一次点击节点才设 anchor。
-- repository 默认仍是 **平铺 symbol**；`treeBy: files` 是可选投影，不要改默认。
+- repository 默认仍是 **平铺 symbol**；`granularity: file + treeBy: directory` 是可选投影，不要改默认。
   文件投影的文件夹折叠只隐藏后代并 rollup 边，不改变原始图。
 
 ## 常用命令

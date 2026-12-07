@@ -5,7 +5,8 @@ import { DEFAULT_NODE_RENDERER } from "./node-renderer";
 export const JSON_CONFIG_TEMPLATE = `{
   "version": 1,
   "defaults": { "backend": "cbm", "source": "cbm" },
-  "backends": {}
+  "backends": {},
+  "symbols": { "hide": [], "includeUnknown": true }
 }
 `;
 

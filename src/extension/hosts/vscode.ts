@@ -16,6 +16,7 @@ import {
   globalConfigRoot,
   loadOrCreateProjectConfig,
   projectConfigPaths,
+  symbolFilterConfig,
   type ProjectConfig,
 } from "../../lib/config";
 import { NODE_RENDERER_FILE } from "../../lib/node-renderer";
@@ -61,10 +62,6 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
     runtime: "vscode",
     async getConfig(requestedBackend?: GraphBackend) {
       const configuration = vscode.workspace.getConfiguration("codeGraph");
-      const fallbackProject = configuration.get<string>(
-        "project",
-        DEFAULT_CONFIG.project,
-      );
       const projectConfig = await readProjectConfig();
       const activeBackend =
         requestedBackend ?? projectConfig.config.defaults?.backend ?? backend;
@@ -84,12 +81,8 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
         backend: activeBackend,
         source,
         cbmBaseUrl,
-        project:
-          resolved.project ||
-          configuration.get<string>(`${activeBackend}Project`, fallbackProject),
-        symbolEntry:
-          resolved.symbolEntry ||
-          configuration.get<string>("symbolEntry", DEFAULT_CONFIG.symbolEntry),
+        project: resolved.project || DEFAULT_CONFIG.project,
+        symbolEntry: resolved.symbolEntry,
         workspaceRoot: activeWorkspaceFolder()?.uri.fsPath ?? "",
         configPath: projectConfig.configPath,
         cssPath: projectConfig.cssPath,
@@ -98,6 +91,9 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
         globalCssPath: projectConfig.globalCssPath,
         globalRendererPath: projectConfig.globalRendererPath,
         styleUrls: projectConfig.styleUrls,
+        ignoredConfigPaths: projectConfig.ignored,
+        configWarnings: projectConfig.warnings,
+        symbolFilter: symbolFilterConfig(projectConfig.config),
         nodeRendererUrl: projectConfig.nodeRendererUrl,
       };
     },

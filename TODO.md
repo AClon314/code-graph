@@ -74,14 +74,6 @@ tree-sitter 逐文件语法扫描
 
 ## 2. P0 — 数据与契约（先做，不先做 UI）
 
-### P0.5 — 配置重构（进行中）
-
-- [ ] 删除 runtime storage 中仍属于持久配置的字段；只保留 session/UI 状态
-- [ ] 统一 schema：`defaults / backends / graph / symbols / platform`，删掉 VS Code settings 与 JSONC 的同义字段
-- [ ] `granularity` 与 `treeBy` 拆分（当前 `treeBy=file` 同时代表文件卡粒度）；`module` 等后端提供真实 module path
-- [ ] symbol filter：已知 kind + `other`，未知默认可见；在投影前过滤
-- [ ] Setup 显示 effective / ignored 配置路径，而不只显示可见路径
-
 目标：让 UI 有“文件/文件夹”实体和带 kind 的文件级边。
 
 - [x] **去掉 entry symbol 的必需性**
@@ -120,6 +112,17 @@ tree-sitter 逐文件语法扫描
 ```
 
 ---
+
+### P0.5 — 配置重构（进行中）
+
+- [x] runtime storage 移除 `source/backend/project`；启动配置不再被旧 storage 覆盖
+- [ ] 将 `view` / `ui` 偏好迁到 JSONC；需要配置写回后再删除剩余 storage
+- [x] schema 基础：`version / defaults / backends / symbols`；删除 VS Code 的 project/symbolEntry 重复 settings
+- [ ] `platform / hosts` 分组与 VS Code `source/cbmBaseUrl` 的最终归属
+- [x] `granularity` 与 `treeBy` 拆分；支持 symbol/file 与 none/directory 组合
+- [ ] `module` 等后端提供真实 module path
+- [x] symbol filter：已知 kind + `other`，未知默认可见；在投影前过滤，配置字段 `symbols.hide`
+- [x] Setup 显示 effective / ignored 配置路径
 
 ## 3. M1 — Code Canvas 式画布骨架（2-3 天）
 

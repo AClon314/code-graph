@@ -17,7 +17,12 @@
     formatCbmEndpointError,
   } from "./lib/cbm-endpoint";
   import { ComputedSource } from "./lib/graph/computed";
-  import { projectGraph, type GraphTreeBy } from "./lib/graph/projection";
+  import {
+    projectGraph,
+    type GraphGranularity,
+    type GraphTreeBy,
+  } from "./lib/graph/projection";
+  import { filterSymbolGraph, symbolKindsIn } from "./lib/graph/symbol-kind";
   import { createHostFetch } from "./lib/cbm-host-fetch";
   import {
     graphSearchHits,
@@ -178,16 +183,11 @@
   );
   const hostFetch = createHostFetch(extensionApi.fetchCbm);
   const treeByAvailable = $derived(Boolean(symbolGraphSource));
+  const availableSymbolKinds = $derived(symbolKindsIn(symbolGraphSource));
 
   function setLoadedGraph(raw: GraphViewData): void {
     symbolGraphSource = raw;
-    const projected = projectGraph(
-      raw,
-      codeGraph.current.view.treeBy,
-      codeGraph.setup.project,
-    );
-    if (projected.fileLevel) codeGraph.current.view.renderer = "d3";
-    codeGraph.current.graph = projected;
+    reproject();
   }
 
   function clearLoadedGraph(): void {
@@ -207,6 +207,10 @@
 
   async function openFix(fix: SettingsFix | null): Promise<void> {
     if (!fix || fixBusy) return;
+    if (fix.action === "config") {
+      openConfigFile(codeGraph.setup.configPath);
+      return;
+    }
     const restart = fix.action === "restart-cbm";
     fixBusy = true;
     if (restart) codeGraph.current.status.action = "Restarting cbm-http…";
@@ -304,7 +308,7 @@
 
   async function loadOverview(request: number): Promise<void> {
     const id = ++graphRequestId;
-    if (codeGraph.current.view.treeBy !== "file") setPathToWorkspaceRoot(codeGraph);
+    if (codeGraph.current.view.granularity !== "file") setPathToWorkspaceRoot(codeGraph);
     codeGraph.current.load.graph = true;
     codeGraph.current.status.graphError = "";
     codeGraph.current.status.graphFix = null;
@@ -505,11 +509,12 @@
     void (async () => {
       const stored = await loadPersistedUiState(extensionApi);
       try {
-        const config = await extensionApi.getConfig(stored?.backend);
+        const config = await extensionApi.getConfig();
         if (disposed) return;
         codeGraph.setup.runtime = extensionApi.runtime;
         applyExtensionConfig(codeGraph, config);
         if (stored) restoreUiState(codeGraph, stored);
+        else codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
         applyConfigStyles(config.styleUrls);
         nodeRender = await loadNodeHtmlRenderer(config.nodeRendererUrl);
         if (disposed) return;
@@ -650,10 +655,7 @@
     syncGraphUrl(codeGraph);
   }
 
-  function changeTreeBy(value: string): void {
-    if (value !== "none" && value !== "file") return;
-    if (codeGraph.current.view.treeBy === value) return;
-    codeGraph.current.view.treeBy = value as GraphTreeBy;
+  function resetProjectionState(): void {
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
     codeGraph.current.detail.symbol = null;
@@ -662,13 +664,34 @@
     codeGraph.current.view.focusArmed = false;
     codeGraph.current.view.lockAnchorId = undefined;
     focusEpoch += 1;
-    if (symbolGraphSource) {
-      codeGraph.current.graph = projectGraph(
-        symbolGraphSource,
-        codeGraph.current.view.treeBy,
-        codeGraph.setup.project,
-      );
+  }
+
+  function reproject(): void {
+    if (!symbolGraphSource) return;
+    const filtered = filterSymbolGraph(
+      symbolGraphSource,
+      new Set(codeGraph.current.view.hiddenSymbolKinds),
+    );
+    const projected = projectGraph(
+      filtered,
+      {
+        granularity: codeGraph.current.view.granularity,
+        treeBy: codeGraph.current.view.treeBy,
+      },
+      codeGraph.setup.project,
+    );
+    if (projected.fileLevel || projected.compound) {
+      codeGraph.current.view.renderer = "d3";
     }
+    codeGraph.current.graph = projected;
+  }
+
+  function changeGranularity(value: string): void {
+    if (value !== "symbol" && value !== "file") return;
+    if (codeGraph.current.view.granularity === value) return;
+    codeGraph.current.view.granularity = value as GraphGranularity;
+    resetProjectionState();
+    reproject();
     if (value === "file") {
       codeGraph.current.view.renderer = "d3";
       if (symbolGraphSource?.repository) {
@@ -678,6 +701,28 @@
           : codeGraph.setup.workspaceRoot;
       }
     }
+    syncGraphUrl(codeGraph);
+  }
+
+  function changeTreeBy(value: string): void {
+    if (value !== "none" && value !== "directory") return;
+    if (codeGraph.current.view.treeBy === value) return;
+    codeGraph.current.view.treeBy = value as GraphTreeBy;
+    resetProjectionState();
+    reproject();
+    if (value === "directory") {
+      codeGraph.current.view.renderer = "d3";
+    }
+    syncGraphUrl(codeGraph);
+  }
+
+  function changeSymbolKind(kind: string, visible: boolean): void {
+    const hidden = new Set(codeGraph.current.view.hiddenSymbolKinds);
+    if (visible) hidden.delete(kind);
+    else hidden.add(kind);
+    codeGraph.current.view.hiddenSymbolKinds = [...hidden].sort();
+    resetProjectionState();
+    reproject();
     syncGraphUrl(codeGraph);
   }
 
@@ -1043,6 +1088,8 @@
         globalConfigPath={codeGraph.setup.globalConfigPath}
         globalCssPath={codeGraph.setup.globalCssPath}
         globalRendererPath={codeGraph.setup.globalRendererPath}
+        ignoredConfigPaths={codeGraph.setup.ignoredConfigPaths}
+        configWarnings={codeGraph.setup.configWarnings}
         onsource={setKind}
         onbackend={setBackend}
         onopensettings={() => void extensionApi.openSettings("@ext:code-graph.code-graph")}
@@ -1148,6 +1195,9 @@
         viewMode={codeGraph.current.view.mode}
         lockPending={isLockPending(codeGraph.current.view)}
         treeBy={codeGraph.current.view.treeBy}
+        granularity={codeGraph.current.view.granularity}
+        symbolKinds={availableSymbolKinds}
+        hiddenSymbolKinds={codeGraph.current.view.hiddenSymbolKinds}
         {treeByAvailable}
         {lockAvailable}
         {fixBusy}
@@ -1156,6 +1206,8 @@
         onlayout={changeLayout}
         onrenderer={changeRenderer}
         ontreeby={changeTreeBy}
+        ongranularity={changeGranularity}
+        onsymbolkind={changeSymbolKind}
         onviewmode={changeViewMode}
         onopenfix={(fix) => void openFix(fix)}
         ondismisserror={() => {
