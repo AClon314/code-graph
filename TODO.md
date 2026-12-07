@@ -66,6 +66,7 @@ tree-sitter 逐文件语法扫描
 - [x] Code Canvas 对比实验：算法、速度、边计数、UI、平板内存
 - [x] LOD / 文件聚合两个实验分支（`../graph-ui-lod`、`../graph-ui-agg`）
 - [x] 文件级聚合验证：`218 nodes / 549 edges`，比 1,442 符号节点更适合默认全仓库视图
+- [x] 移除重复的画布面包屑与底部 camera island（Fit / Centre / Zoom）；path bar 已承担位置显示，导航回到底栏/操作栏
 
 ---
 
@@ -116,17 +117,17 @@ tree-sitter 逐文件语法扫描
 
 - [ ] `CanvasShell`：顶栏 + 左 rail + 左面板 + 画布 + 右面板 + 右 rail。
 - [x] `canvas-stage`：唯一 SVG/Canvas 舞台，d3-zoom，ResizeObserver。
-- [x] `FolderLayer`：文件夹容器 + 标签 + `–/+` 折叠（当前用 SVG 容器）。
+- [x] `FolderLayer`：文件夹容器 + 标签 + 右上角 `−/+` 折叠按钮（当前用 SVG 容器）。
 - [ ] `CardLayer`：HTML 文件卡片池，`content-visibility`，只保留可见 + 预取。
 - [ ] `EdgeLayer`：按 kind 分组；≤2,000 条用 SVG 每 kind 一条 path，超出切 Canvas2D。
+- [ ] SVG snapshot 与实时图层解耦：新增 `lib/graph/svg-export.ts`，从 `layout + data` 生成完整 SVG；标准节点用 `<rect> + <text>`，只有 custom renderer 才用 `foreignObject`。CardLayer / Canvas2D 不参与导出，复制和下载都走同一份 snapshot。
 - [x] `tree.ts` 文件夹分组，`layout.ts` 改 compound：
   - `elk.direction: RIGHT`
   - `elk.hierarchyHandling: INCLUDE_CHILDREN`
   - 按文件夹递归，入口在左、依赖在右
-- [ ] `R/E` 展开/折叠一层，`Shift+R/E` 全量；容器标签 `–/+`。
+- [ ] 文件夹展开/折叠快捷键。Blender Outliner 默认：Numpad `+` / `-` 展开/折叠一层，`Shift+A` 全量切换；本应用 `+` / `-` 已用于缩放，`r` 已用于 reload，建议 `E` / `C` 展开/折叠一层，`Shift+E` / `Shift+C` 全量展开/折叠，`r` 保持 reload。
+  - 容器右上角 `−` / `+` 是单个文件夹的折叠按钮：`−` 收起后代，`+` 展开一层；当前由 `GraphView` 的 `oncollapse` 持久化到 `collapsedFolders`。
 - [ ] `F` 指针处放大，`Shift+F` fit all，双击 fly-in。
-- [ ] 画布面包屑 `repo/src/lib/_`。
-- [ ] 底部 island：Select / Move / Fit / Centre / Zoom out / Zoom in。
 - [ ] 平板预算：卡片 ≤400，图图层元素 ≤6,000，默认聚合视图 216 卡。
 
 验收：
