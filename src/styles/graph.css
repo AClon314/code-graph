@@ -146,6 +146,18 @@
   fill: var(--edge);
 }
 
+.orchgraph-arrow.is-selected {
+  fill: var(--cg-selection, var(--accent));
+}
+
+/* Edge selection is a separate visual mode from node selection. Keep it
+   legible even when the selected node dims unrelated edges. */
+.graph-svg .code-graph-edge.is-selected {
+  opacity: 1;
+  stroke: var(--cg-selection, var(--accent));
+  stroke-width: var(--cg-edge-strong-width, 2.5px);
+}
+
 /* Invisible, wider stroke so an edge is easy to click without changing its
    visual weight. The nodes stay above this hit layer. */
 .code-graph-edge-hit {

@@ -104,8 +104,8 @@ qualified names and `#id` remain accepted. See
 - Background click clears selection; a drag beyond 4 px is panning, not a click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
-- Double-click a node opens its source location. Edge clicks reveal a missing
-  endpoint without changing zoom.
+- Double-click a node opens its source location. Click an edge to highlight it;
+  a node or background click clears the edge highlight.
 - The `{MD}` button opens **forAI**: raw Markdown, rendered preview, or JSON.
   Selecting a node does not open it; if open, selection refreshes it.
 - Text selection is native: `Ctrl/Cmd+C` is not intercepted while text is

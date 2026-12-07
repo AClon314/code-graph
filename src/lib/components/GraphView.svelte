@@ -23,7 +23,6 @@
   import {
     boundsForNodes,
     centerOnNode,
-    edgeRevealTarget,
     fitRect,
     panBy,
     zoomAt,
@@ -92,6 +91,7 @@
   let viewportSize = $state({ width: 800, height: 500 });
   /** Export must include the whole graph, never only the culled viewport. */
   let exportDepth = $state(0);
+  let selectedEdgeId = $state("");
 
   const markerId = "orchgraph-arrow";
   // Focus mode re-layouts only the selected connected component. Keeping this
@@ -407,28 +407,14 @@
     );
   }
 
-  function onEdgeClick(event: MouseEvent, edge: { source: string; target: string }): void {
+  function onEdgeClick(event: MouseEvent, edge: { id: string }): void {
     event.preventDefault();
     event.stopPropagation();
-    if (!svgEl) return;
     if (dragged) {
       dragged = false;
       return;
     }
-    const source = layout?.nodes.find((node) => node.id === edge.source);
-    const target = layout?.nodes.find((node) => node.id === edge.target);
-    if (!source || !target) return;
-    const viewport = {
-      width: svgEl.clientWidth || 800,
-      height: svgEl.clientHeight || 500,
-    };
-    const reveal = edgeRevealTarget(source, target, zoomTransform(svgEl), viewport);
-    if (!reveal) return;
-    const focusId = reveal === "source" ? edge.source : edge.target;
-    const focus = nodeById.get(focusId);
-    if (!focus) return;
-    focusNode(focusId);
-    onselect(focus);
+    selectedEdgeId = edge.id;
   }
 
   /** Return a full-graph, unzoomed SVG clone for copy or download. */
@@ -489,6 +475,7 @@
       dragged = false;
       return;
     }
+    selectedEdgeId = "";
     onclear?.();
   }
 
@@ -527,6 +514,17 @@
         markerUnits="userSpaceOnUse"
       >
         <path class="orchgraph-arrow" d="M0,0 L11,5.5 L0,11 z" />
+      </marker>
+      <marker
+        id={`${markerId}-selected`}
+        markerWidth="11"
+        markerHeight="11"
+        refX="10"
+        refY="5.5"
+        orient="auto-start-reverse"
+        markerUnits="userSpaceOnUse"
+      >
+        <path class="orchgraph-arrow is-selected" d="M0,0 L11,5.5 L0,11 z" />
       </marker>
       {#if layout}
         {#each visibleNodes as positioned, index (positioned.id)}
@@ -617,13 +615,13 @@
           {#each visibleEdges as edge (edge.id)}
             {@const edgeData = edgeById.get(edge.id)}
             <polyline
-              class={`orchgraph-edge code-graph-edge${edgeData && related ? ` ${edgeRelationshipClass(edgeData, related)}` : ""}`}
+              class={`orchgraph-edge code-graph-edge${edge.id === selectedEdgeId ? " is-selected" : ""}${edgeData && related ? ` ${edgeRelationshipClass(edgeData, related)}` : ""}`}
               data-edge-id={edge.id}
               data-source={edge.source}
               data-target={edge.target}
               data-related={related ? related.edges.has(edge.id) : undefined}
               points={pointList(edge.points)}
-              marker-end={`url(#${markerId})`}
+              marker-end={`url(#${edge.id === selectedEdgeId ? `${markerId}-selected` : markerId})`}
             />
             <polyline
               class="code-graph-edge-hit"
@@ -657,6 +655,7 @@
                     dragged = false;
                     return;
                   }
+                  selectedEdgeId = "";
                   onselect(node);
                 }}
                 ondblclick={(event) => {

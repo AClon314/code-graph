@@ -120,7 +120,7 @@ tree-sitter 逐文件语法扫描
 - [x] `FolderLayer`：文件夹容器 + 标签 + 右上角 `−/+` 折叠按钮（当前用 SVG 容器）。
 - [ ] `CardLayer`：HTML 文件卡片池，`content-visibility`，只保留可见 + 预取。
 - [ ] `EdgeLayer`：按 kind 分组；≤2,000 条用 SVG 每 kind 一条 path，超出切 Canvas2D。
-- [ ] SVG snapshot 与实时图层解耦：新增 `lib/graph/svg-export.ts`，从 `layout + data` 生成完整 SVG；标准节点用 `<rect> + <text>`，只有 custom renderer 才用 `foreignObject`。CardLayer / Canvas2D 不参与导出，复制和下载都走同一份 snapshot。
+- [ ] SVG snapshot 与实时图层解耦：复用已有的 `lib/graph/svg.ts` `renderGraphSvg`（纯数据渲染）和 `svg-export.ts` 主题序列化，补 folder/compound、custom renderer、direction/algorithm；复制和下载不再 clone 实时 DOM。标准节点用 `<rect> + <text>`，只有 custom renderer 才用 `foreignObject`。CardLayer / Canvas2D 不参与导出。
 - [x] `tree.ts` 文件夹分组，`layout.ts` 改 compound：
   - `elk.direction: RIGHT`
   - `elk.hierarchyHandling: INCLUDE_CHILDREN`
