@@ -97,14 +97,36 @@
   opacity: var(--cg-search-dim-opacity, 0.35);
 }
 
-.graph-svg.has-selection .code-graph-node.is-related,
-.graph-svg.has-selection .code-graph-edge.is-related {
+/* Three selection layers:
+   - direct: active node's incident edges and their endpoints
+   - path: transitive callers/callees that are not direct
+   - unrelated: readable context, not hidden */
+.graph-svg.has-selection .code-graph-node.is-active,
+.graph-svg.has-selection .code-graph-node.is-direct {
   opacity: 1;
 }
 
-.graph-svg.has-selection .code-graph-node.is-unrelated,
+.graph-svg.has-selection .code-graph-node.is-path {
+  opacity: var(--cg-path-opacity, 0.52);
+}
+
+.graph-svg.has-selection .code-graph-node.is-unrelated {
+  opacity: var(--cg-unrelated-opacity, 0.2);
+}
+
+.graph-svg.has-selection .code-graph-edge.is-direct {
+  opacity: 1;
+  stroke: var(--cg-selection, var(--accent));
+  stroke-width: var(--cg-edge-direct-width, 2.6px);
+}
+
+.graph-svg.has-selection .code-graph-edge.is-path {
+  opacity: var(--cg-edge-path-opacity, 0.45);
+  stroke-width: var(--cg-edge-path-width, 1.2px);
+}
+
 .graph-svg.has-selection .code-graph-edge.is-unrelated {
-  opacity: var(--cg-unrelated-opacity, 0.33);
+  opacity: var(--cg-edge-unrelated-opacity, 0.13);
 }
 
 .code-graph-node,
@@ -146,12 +168,18 @@
   fill: var(--edge);
 }
 
-.orchgraph-arrow.is-selected {
+.orchgraph-arrow.is-selected,
+.orchgraph-arrow.is-direct {
+  fill: var(--cg-selection, var(--accent));
+}
+
+.orchgraph-edge-dot {
   fill: var(--cg-selection, var(--accent));
 }
 
 /* Edge selection is a separate visual mode from node selection. Keep it
    legible even when the selected node dims unrelated edges. */
+.graph-svg.has-selection .code-graph-edge.is-selected,
 .graph-svg .code-graph-edge.is-selected {
   opacity: 1;
   stroke: var(--cg-selection, var(--accent));
@@ -177,6 +205,14 @@
 
 /* Stable third-party hooks: `code-graph-node-card` and
    `code-graph-node-glow`; legacy `orchgraph-*` classes remain aliases. */
+.code-graph-node-direct-ring {
+  fill: none;
+  stroke: var(--cg-selection, var(--accent));
+  stroke-width: var(--cg-node-direct-ring-width, 1.2px);
+  opacity: var(--cg-direct-ring-opacity, 0.55);
+  pointer-events: none;
+}
+
 .orchgraph-node .code-graph-node-card {
   fill: var(--node-bg);
   stroke: var(--node-line);

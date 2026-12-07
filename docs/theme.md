@@ -61,7 +61,7 @@ the graph updates its own URL state.
 | Shell | `--cg-bg`, `--cg-panel`, `--cg-line` |
 | Content | `--cg-text`, `--cg-muted`, `--cg-accent` |
 | Graph | `--cg-graph-bg`, `--cg-node-bg`, `--cg-node-line`, `--cg-edge`, `--cg-hit` |
-| Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-unrelated-opacity` |
+| Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-path-opacity`, `--cg-unrelated-opacity`, `--cg-edge-direct-width`, `--cg-edge-path-width`, `--cg-edge-path-opacity`, `--cg-edge-unrelated-opacity`, `--cg-node-direct-ring-width`, `--cg-direct-ring-opacity` |
 | Feedback | `--cg-flash-ok-bg`, `--cg-flash-ok-border`, `--cg-flash-ok-glow`, `--cg-flash-error-bg`, `--cg-flash-error-border`, `--cg-flash-error-glow` |
 | Graph geometry | `--cg-node-radius`, `--cg-node-label-size`, `--cg-node-detail-size`, `--cg-edge-width`, `--cg-edge-strong-width` |
 
@@ -81,14 +81,18 @@ The SVG renderer emits stable hooks in addition to the legacy
 .code-graph-node-label / -detail / -kind
 .code-graph-edge
 .code-graph-node-html / .node-card / .node-card-name / .node-card-path
-.is-selected / .is-search-hit / .is-related / .is-unrelated
+.is-selected / .is-search-hit
+.is-active / .is-direct / .is-path / .is-unrelated
+.is-related (compatibility: active + direct + path)
 ```
 
-Prefer overriding the `--cg-*` variables above. `.is-related` keeps full
-opacity; `.is-unrelated` uses `--cg-unrelated-opacity` for nodes outside the
-selected node's call paths. The selected glow is a
-separate rect behind `.code-graph-node-card`, so it never covers the node text
-or border.
+Prefer overriding the `--cg-*` variables above. `.is-active` and `.is-direct`
+stay at full opacity; `.is-path` uses `--cg-path-opacity`; `.is-unrelated` uses
+`--cg-unrelated-opacity`. Direct edges use `--cg-edge-direct-width` and a
+selection-coloured `marker-start` dot; path edges use `--cg-edge-path-width`.
+The selected glow is a separate rect behind `.code-graph-node-card`, and direct
+nodes get a separate ring behind the card, so neither covers the node text or
+border.
 
 Components consume the compatibility aliases `--bg`, `--panel`, `--text`,
 `--graph-bg`, etc., which are bound to `--cg-*` in `src/app.css`. Change the

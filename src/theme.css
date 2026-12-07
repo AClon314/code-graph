@@ -61,7 +61,14 @@
   --cg-selection-glow: var(--cg-selection);
   --cg-selection-glow-opacity: 0.55;
   --cg-selection-glow-blur: 7px;
-  --cg-unrelated-opacity: 0.33;
+  --cg-path-opacity: 0.52;
+  --cg-unrelated-opacity: 0.2;
+  --cg-edge-direct-width: 2.6px;
+  --cg-edge-path-width: 1.2px;
+  --cg-edge-path-opacity: 0.45;
+  --cg-edge-unrelated-opacity: 0.13;
+  --cg-node-direct-ring-width: 1.2px;
+  --cg-direct-ring-opacity: 0.55;
   --cg-search-dim-opacity: 0.35;
   --cg-node-radius: 10px;
   --cg-node-label-size: 15px;

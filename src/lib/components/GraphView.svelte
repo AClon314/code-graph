@@ -15,10 +15,13 @@
     type LayoutAlgorithm,
   } from "../graph/layout";
   import {
+    edgeDirection,
+    edgeRelation,
     edgeRelationshipClass,
     focusSubgraph,
+    nodeRelation,
     nodeRelationshipClass,
-    relatedSelection,
+    selectionRelation,
   } from "../graph/selection";
   import {
     boundsForNodes,
@@ -133,11 +136,11 @@
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const edgeById = $derived(new Map(displayData.edges.map((edge) => [edge.id, edge])));
   const related = $derived(
-    selectedId ? relatedSelection(displayData, selectedId) : null,
+    selectedId && displayData.nodes.some((node) => node.id === selectedId)
+      ? selectionRelation(displayData, selectedId)
+      : null,
   );
-  const hasSelection = $derived(
-    Boolean(selectedId && displayData.nodes.some((node) => node.id === selectedId)),
-  );
+  const hasSelection = $derived(Boolean(related));
   const projectName = $derived(project || displayData.root.split(".")[0] || "");
   const graphTitle = $derived(
     displayData.repository ? "repository" : displayData.root || "all entries",
@@ -548,6 +551,28 @@
       >
         <path class="orchgraph-arrow is-selected" d="M0,0 L11,5.5 L0,11 z" />
       </marker>
+      <marker
+        id={`${markerId}-direct`}
+        markerWidth="11"
+        markerHeight="11"
+        refX="10"
+        refY="5.5"
+        orient="auto-start-reverse"
+        markerUnits="userSpaceOnUse"
+      >
+        <path class="orchgraph-arrow is-direct" d="M0,0 L11,5.5 L0,11 z" />
+      </marker>
+      <marker
+        id={`${markerId}-dot`}
+        markerWidth="8"
+        markerHeight="8"
+        refX="4"
+        refY="4"
+        orient="auto"
+        markerUnits="userSpaceOnUse"
+      >
+        <circle class="orchgraph-edge-dot" cx="4" cy="4" r="3" />
+      </marker>
       {#if layout}
         {#each visibleNodes as positioned, index (positioned.id)}
           <clipPath id={`orchgraph-clip-${index}`}>
@@ -636,14 +661,26 @@
         <g class="orchgraph-edges code-graph-edges">
           {#each visibleEdges as edge (edge.id)}
             {@const edgeData = edgeById.get(edge.id)}
+            {@const relation = related ? edgeRelation(edge.id, related) : null}
+            {@const direction = relation === "direct" ? edgeDirection(edge, selectedId) : undefined}
+            {@const directEdge = relation === "direct"}
             <polyline
-              class={`orchgraph-edge code-graph-edge${edge.id === selectedEdgeId ? " is-selected" : ""}${edgeData && related ? ` ${edgeRelationshipClass(edgeData, related)}` : ""}`}
+              class={`orchgraph-edge code-graph-edge${edge.id === selectedEdgeId ? " is-selected" : ""}${edgeData && related ? ` ${edgeRelationshipClass(edge, related)}` : ""}`}
               data-edge-id={edge.id}
               data-source={edge.source}
               data-target={edge.target}
               data-related={related ? related.edges.has(edge.id) : undefined}
+              data-relation={relation ?? undefined}
+              data-direction={direction}
               points={pointList(edge.points)}
-              marker-end={`url(#${edge.id === selectedEdgeId ? `${markerId}-selected` : markerId})`}
+              marker-start={directEdge ? `url(#${markerId}-dot)` : undefined}
+              marker-end={`url(#${
+                edge.id === selectedEdgeId
+                  ? `${markerId}-selected`
+                  : directEdge
+                    ? `${markerId}-direct`
+                    : markerId
+              })`}
             />
             <polyline
               class="code-graph-edge-hit"
@@ -662,11 +699,16 @@
               {@const selected = selectedId === node.id}
               {@const hit = searchHits.has(node.id)}
               {@const subtitle = shortQualifiedName(node.qualifiedName, projectName)}
+              {@const relation = related ? nodeRelation(node.id, related) : null}
+              {@const directRole = relation === "direct" ? related?.directRoles.get(node.id) : undefined}
               <g
                 class={`orchgraph-node code-graph-node kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${related ? ` ${nodeRelationshipClass(node, related)}` : ""}`}
                 data-node-id={node.id}
                 data-kind={node.label}
                 data-related={related ? related.nodes.has(node.id) : undefined}
+                data-relation={relation ?? undefined}
+                data-hop={relation === "active" ? 0 : relation === "direct" ? 1 : relation === "path" ? 2 : undefined}
+                data-role={directRole}
                 role="button"
                 tabindex="0"
                 aria-pressed={selected}
@@ -701,6 +743,17 @@
                     width={positioned.width}
                     height={positioned.height}
                     rx="10"
+                    aria-hidden="true"
+                  />
+                {/if}
+                {#if relation === "direct"}
+                  <rect
+                    class="code-graph-node-direct-ring"
+                    x={positioned.x - 4}
+                    y={positioned.y - 4}
+                    width={positioned.width + 8}
+                    height={positioned.height + 8}
+                    rx="12"
                     aria-hidden="true"
                   />
                 {/if}
