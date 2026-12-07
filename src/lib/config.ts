@@ -17,6 +17,10 @@
 
 import { DEFAULT_NODE_RENDERER, NODE_RENDERER_FILE } from "./node-renderer";
 import { symbolKindOf } from "./graph/symbol-kind";
+import type { GraphGranularity, GraphTreeBy } from "./graph/projection";
+import type { GraphRenderer, LayoutAlgorithm } from "./graph/url-state";
+import type { NeighborhoodDirection } from "./graph/neighborhood";
+import type { CopyMode, DetailMode, SaveMode } from "./ai-context";
 
 export type ConfigBackend = "cbm" | "scip";
 export type ConfigLayer = "global" | "workspace";
@@ -37,12 +41,30 @@ export interface SymbolFilterConfig {
   includeUnknown?: boolean;
 }
 
+export interface GraphConfig {
+  /** Omit for the full reachable graph. */
+  depth?: number;
+  direction?: NeighborhoodDirection;
+  layout?: LayoutAlgorithm;
+  renderer?: GraphRenderer;
+  granularity?: GraphGranularity;
+  treeBy?: GraphTreeBy;
+}
+
+export interface UiConfig {
+  copyMode?: CopyMode;
+  saveMode?: SaveMode;
+  detailMode?: DetailMode;
+}
+
 export interface ProjectConfig {
   /** Schema version for future migrations; absent means v1. */
   version?: number;
   defaults?: DefaultsConfig;
   backends?: Partial<Record<ConfigBackend, BackendConfig>>;
+  graph?: GraphConfig;
   symbols?: SymbolFilterConfig;
+  ui?: UiConfig;
 }
 
 export interface ConfigSource {

@@ -162,6 +162,10 @@ console warning names the ignored visible file. JSONC deep-merges global with
 that one workspace file; CSS loads global plus the chosen workspace file; the
 renderer uses hidden > visible > global.
 
+Graph/UI preferences (`graph`, `symbols.hide`, `ui`) are written back to the
+effective workspace JSONC while preserving comments. Surface controls still
+keep a session cache so the UI stays responsive if the file is read-only.
+
 ```jsonc
 // code-graph.config.jsonc
 {
@@ -274,6 +278,7 @@ module map, invariants, testing rules, and links to design notes.
 - [`docs/tui.md`](docs/tui.md) — Fresh/TUI
 - [`docs/code-server.md`](docs/code-server.md) — remote GUI harness
 - [`docs/global-symbol-path.md`](docs/global-symbol-path.md) — path identity
+- [`docs/e2e-journeys.md`](docs/e2e-journeys.md) — user journeys and e2e map
 - [`docs/node-renderer.md`](docs/node-renderer.md) — renderer extension
 - [`docs/theme.md`](docs/theme.md) — tokens, scale, fonts
 - [`docs/offline.md`](docs/offline.md) — offline/precomputed boundary

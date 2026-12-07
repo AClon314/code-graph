@@ -21,6 +21,7 @@ import {
 } from "../../lib/config";
 import { NODE_RENDERER_FILE } from "../../lib/node-renderer";
 import { fetchLocalCbm, resolveLocalCbm, restartLocalCbm } from "./cbm-node";
+import { updateConfigText, type ConfigPatch } from "../../lib/config-write";
 
 /**
  * VS Code extension-host implementation. This module may import `vscode`; the
@@ -84,6 +85,7 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
         project: resolved.project || DEFAULT_CONFIG.project,
         symbolEntry: resolved.symbolEntry,
         workspaceRoot: activeWorkspaceFolder()?.uri.fsPath ?? "",
+        config: projectConfig.config,
         configPath: projectConfig.configPath,
         cssPath: projectConfig.cssPath,
         nodeRendererPath: projectConfig.nodeRendererPath,
@@ -96,6 +98,27 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
         symbolFilter: symbolFilterConfig(projectConfig.config),
         nodeRendererUrl: projectConfig.nodeRendererUrl,
       };
+    },
+    async writeConfig(path: string, patch: ConfigPatch): Promise<void> {
+      const folder = activeWorkspaceFolder();
+      const uri = isAbsolute(path)
+        ? vscode.Uri.file(path)
+        : folder
+          ? vscode.Uri.joinPath(folder.uri, path)
+          : undefined;
+      if (!uri) throw new Error("no workspace for config write");
+      let text = "";
+      try {
+        text = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+      } catch (error) {
+        if (!(error instanceof vscode.FileSystemError && error.code === "FileNotFound")) {
+          throw error;
+        }
+      }
+      await vscode.workspace.fs.writeFile(
+        uri,
+        new TextEncoder().encode(updateConfigText(text, patch)),
+      );
     },
     async fetchCbm(request: CbmHttpRequest): Promise<CbmHttpResponse> {
       const configuration = vscode.workspace.getConfiguration("codeGraph");

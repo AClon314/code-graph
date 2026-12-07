@@ -13,6 +13,7 @@ import {
   resolveProjectConfig,
   symbolFilterConfig,
 } from "../../lib/config";
+import { updateConfigText, type ConfigPatch } from "../../lib/config-write";
 
 interface FreshEditor {
   openFile(path: string, line: number, column: number): void;
@@ -91,6 +92,7 @@ export function createExtensionApi(): ExtensionApi {
           resolvedBackend?.symbolEntry ||
           globals.CODE_NAV_SYMBOL_ENTRY ||
           DEFAULT_CONFIG.symbolEntry,
+        config: resolvedConfig?.config ?? {},
         workspaceRoot: root,
         configPath: globals.CODE_NAV_CONFIG ?? paths?.jsonc ?? TEAM_CONFIG_FILE,
         cssPath: paths?.workspaceCss ?? CSS_CONFIG_FILE,
@@ -104,6 +106,11 @@ export function createExtensionApi(): ExtensionApi {
         symbolFilter: symbolFilterConfig(resolvedConfig?.config ?? {}),
         nodeRendererUrl: "",
       };
+    },
+    async writeConfig(path: string, patch: ConfigPatch) {
+      const editor = getEditor();
+      if (!editor.writeFile) throw new Error("editor cannot write config");
+      editor.writeFile(path, updateConfigText(readFile(path) ?? "", patch));
     },
     async fetchCbm(request) {
       return requestCbm(cbmBase(), request);

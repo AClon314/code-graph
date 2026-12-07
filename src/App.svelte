@@ -103,6 +103,10 @@
     restoreUiState,
     snapshotUiState,
   } from "./lib/state/persisted";
+  import {
+    applyConfiguredView,
+    configPatchForState,
+  } from "./lib/state/config-persist";
   type GraphUiStateDirection = GraphUiState["current"]["view"]["direction"];
   const computedSource = new ComputedSource();
 
@@ -137,10 +141,21 @@
   const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
   let persistenceReady = $state(false);
+  let lastConfigPatch = "";
+  let configWrite = Promise.resolve();
   $effect(() => {
     if (!persistenceReady) return;
     snapshotUiState(codeGraph);
     persistence.save(codeGraph);
+    const patch = configPatchForState(codeGraph);
+    const serialized = JSON.stringify(patch);
+    if (serialized === lastConfigPatch) return;
+    lastConfigPatch = serialized;
+    configWrite = configWrite
+      .then(() => extensionApi.writeConfig(codeGraph.setup.configPath, patch))
+      .catch((cause) => {
+        console.warn("[code-graph] config write failed", cause);
+      });
   });
 
   const selectedNode = $derived(
@@ -514,7 +529,12 @@
         codeGraph.setup.runtime = extensionApi.runtime;
         applyExtensionConfig(codeGraph, config);
         if (stored) restoreUiState(codeGraph, stored);
-        else codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
+        applyConfiguredView(codeGraph, config.config);
+        if (config.config.symbols?.hide !== undefined) {
+          codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
+        } else if (!stored) {
+          codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
+        }
         applyConfigStyles(config.styleUrls);
         nodeRender = await loadNodeHtmlRenderer(config.nodeRendererUrl);
         if (disposed) return;
@@ -635,8 +655,8 @@
 
   /** Lock promises the anchor's complete calls graph, not a depth slice. */
   function lockGraphAt(anchor: string): void {
-    codeGraph.current.view.depth = null;
-    codeGraph.current.view.direction = "both";
+    // Do not overwrite the user's depth/direction controls: the initial lock
+    // load is explicitly unbounded, while the status bar keeps its memory.
     if (codeGraph.current.graph?.repository) return;
     void reloadGraph(false, { root: anchor, unbounded: true, direction: "both" });
   }

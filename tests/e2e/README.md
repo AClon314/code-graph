@@ -1,5 +1,10 @@
 # End-to-end tests
 
+Business-level journeys and the test-to-journey map live in
+[`docs/e2e-journeys.md`](../../docs/e2e-journeys.md). Assert observable outcomes
+(graph counts, visible controls, tooltip hit-testing), not internal state such
+as `lock pending`.
+
 The same user journey is checked through the three shells that share `App.svelte`:
 
 | Journey step | Web (`tests/web`) | VS Code webview (`tests/vscode`) | Fresh (`tests/fresh`) |

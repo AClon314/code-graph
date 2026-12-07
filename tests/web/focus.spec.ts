@@ -18,7 +18,7 @@ test("view mode supports full, focus and lock", async ({ page }, testInfo) => {
   await timed(testInfo, "focus follows selection", 3_000, async () => {
     await page.getByLabel("View mode").selectOption("focus");
     await expect(page.getByLabel("View mode")).toHaveValue("focus");
-    await expect(page.locator(".statusbar")).toContainText("focus");
+    await expect(page.locator(".statusbar .badge")).toHaveText("focus");
 
     await page.getByRole("button", { name: /UserRepo/ }).first().click();
     await expect(page.getByLabel("View mode")).toHaveValue("focus");
@@ -27,7 +27,7 @@ test("view mode supports full, focus and lock", async ({ page }, testInfo) => {
   await timed(testInfo, "lock ignores selection changes", 3_000, async () => {
     await page.getByLabel("View mode").selectOption("lock");
     await expect(page.getByLabel("View mode")).toHaveValue("lock");
-    await expect(page.locator(".statusbar")).toContainText("locked");
+    await expect(page.locator(".statusbar .badge")).toHaveText("locked");
 
     await page.getByRole("button", { name: /main/ }).first().click();
     await expect(page.getByLabel("View mode")).toHaveValue("lock");
@@ -67,7 +67,7 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   await entry.pressSequentially("demo//");
   await entry.press("Enter");
   await expect(page.getByLabel("View mode")).toHaveValue("full");
-  await expect(page.locator(".statusbar")).not.toContainText("locked");
+  await expect(page.locator(".statusbar .badge")).toHaveCount(0);
 
   finishPageIssues(issues, testInfo);
 });
@@ -81,12 +81,18 @@ test("full can arm lock and waits for the next node", async ({ page }, testInfo)
 
   await page.getByLabel("View mode").selectOption("lock");
   await expect(page.getByLabel("View mode")).toHaveValue("lock");
-  await expect(page.locator(".statusbar")).toContainText("lock pending");
+  await expect(page.locator(".statusbar .badge")).toHaveText("lock pending");
 
   await page.getByRole("button", { name: /UserRepo/ }).first().click();
-  await expect(page.locator(".statusbar")).toContainText("locked");
-  await expect(page.locator(".statusbar")).not.toContainText("lock pending");
+  await expect(page.locator(".statusbar .badge")).toHaveText("locked");
+  await expect(page.locator(".statusbar .badge")).toHaveText("locked");
   await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
+
+  // Lock fixes the graph skeleton: another node only changes detail/highlight.
+  const nodeCount = await page.locator(".code-graph-node").count();
+  await page.locator(".code-graph-node").nth(1).click();
+  await expect(page.locator(".code-graph-node")).toHaveCount(nodeCount);
+  await expect(page.locator(".statusbar .badge")).toHaveText("locked");
 
   finishPageIssues(issues, testInfo);
 });
@@ -136,6 +142,29 @@ test("granularity and treeBy support flat and grouped file cards", async ({ page
   await page.getByLabel("Tree by").selectOption("none");
   await expect(page.locator(".code-graph-folder")).toHaveCount(0);
   await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
+
+  finishPageIssues(issues, testInfo);
+});
+
+test("lock does not erase depth memory across refresh", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+
+  await page.getByLabel("Neighborhood depth").fill("2");
+  await page.getByLabel("Neighborhood depth").press("Enter");
+  await page.getByLabel("View mode").selectOption("lock");
+  await page.locator(".code-graph-node").first().click();
+  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
+
+  await page.reload();
+  await expect(graph(page)).toBeVisible();
+  // Lock is runtime-only; storage restores the non-lock fallback, but the
+  // depth setting must not be destroyed by entering lock.
+  await expect(page.getByLabel("View mode")).toHaveValue("focus");
+  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
 
   finishPageIssues(issues, testInfo);
 });

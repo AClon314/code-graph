@@ -12,6 +12,7 @@ import {
   resolveProjectConfig,
   symbolFilterConfig,
 } from "../../lib/config";
+import { updateConfigText, type ConfigPatch } from "../../lib/config-write";
 
 /**
  * Standalone `vite dev` host. It keeps the previous behaviour: jump through
@@ -114,12 +115,28 @@ export function createExtensionApi(): ExtensionApi {
         globalConfigPath: globalPaths?.jsonc ?? "",
         globalCssPath: globalPaths?.css ?? "",
         globalRendererPath: globalPaths?.renderer ?? "",
+        config: resolvedConfig.config,
         styleUrls,
         ignoredConfigPaths: resolvedConfig.ignored,
         configWarnings: resolvedConfig.warnings,
         symbolFilter: symbolFilterConfig(resolvedConfig.config),
         nodeRendererUrl,
       } satisfies ExtensionConfig;
+    },
+    async writeConfig(path: string, patch: ConfigPatch) {
+      // The web e2e suite must not rewrite the checked-in workspace config.
+      if (import.meta.env.VITE_CONFIG_WRITE === "0") return;
+      const query = new URLSearchParams({ path, optional: "1" });
+      const existing = await fetch(`/api/file?${query}`, { cache: "no-store" });
+      const text = existing.ok ? await existing.text() : "";
+      const response = await fetch("/api/file", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ path, content: updateConfigText(text, patch) }),
+      });
+      if (!response.ok) {
+        throw new Error(`write ${path}: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+      }
     },
     async fetchCbm(request) {
       const base =

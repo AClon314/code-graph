@@ -37,6 +37,8 @@ export interface ExtensionConfig {
   globalConfigPath: string;
   globalCssPath: string;
   globalRendererPath: string;
+  /** Raw effective config, used for graph/ui defaults. */
+  config: ProjectConfig;
   /** Ordered stylesheet URLs: global + the effective workspace sheet. */
   styleUrls: string[];
   /** Files that exist but lost to the hidden/visible workspace decision. */
@@ -50,6 +52,8 @@ export interface ExtensionConfig {
 }
 
 import type { CbmHttpRequest, CbmHttpResponse } from "../lib/cbm-request";
+import type { ConfigPatch } from "../lib/config-write";
+import type { ProjectConfig } from "../lib/config";
 import { NODE_RENDERER_FILE } from "../lib/node-renderer";
 export type { CbmHttpRequest, CbmHttpResponse } from "../lib/cbm-request";
 
@@ -61,6 +65,8 @@ export interface ExtensionApi {
   openSettings(query: string): Promise<void>;
   /** Restart a local cbm HTTP listener after a 5xx/transport failure. */
   restartCbm(): Promise<void>;
+  /** Update the effective workspace JSONC, preserving comments. */
+  writeConfig(path: string, patch: ConfigPatch): Promise<void>;
   setStatus(message: string, kind?: "info" | "error"): void;
   /** Runtime-scoped JSON storage; browser/vscode/fresh each use their own API. */
   readStorage(key: string): Promise<unknown>;
@@ -80,6 +86,7 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
   globalConfigPath: "",
   globalCssPath: "",
   globalRendererPath: "",
+  config: {},
   styleUrls: [],
   ignoredConfigPaths: [],
   configWarnings: [],

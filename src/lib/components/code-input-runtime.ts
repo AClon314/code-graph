@@ -58,6 +58,9 @@ export function visibleTooltipSpace() {
 /** Shared tooltip configuration. The view plugin is still per editor. */
 export const codeInputTooltips = tooltips({
   tooltipSpace: visibleTooltipSpace,
+  // A field clips its own overflow for rounded borders; tooltips must live at
+  // the document root to stay visible above the status bar and dock.
+  ...(typeof document === "undefined" ? {} : { parent: document.body }),
 });
 
 const viewportSubscribers = new Set<() => void>();

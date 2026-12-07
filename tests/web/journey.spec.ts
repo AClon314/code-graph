@@ -66,12 +66,14 @@ test("empty path bar shows the root-entry overview", async ({ page }, testInfo) 
     await expect(page.getByLabel("Path bar")).not.toHaveValue("");
     await expect(page.getByRole("group", { name: /Call graph for all entries/ })).toBeVisible();
     await expect(page.locator(".code-graph-node")).toHaveCount(1);
+    await expect(page.getByLabel("Node granularity")).toBeVisible();
+    await expect(page.getByLabel("Tree by")).toBeVisible();
   });
 
   finishPageIssues(issues, testInfo);
 });
 
-test("view options persist in host storage, not the URL", async ({ page }, testInfo) => {
+test("view options survive reload and stay out of the URL", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load graph", 4_000, async () => {
@@ -89,6 +91,12 @@ test("view options persist in host storage, not the URL", async ({ page }, testI
   await timed(testInfo, "switch layout", 2_000, async () => {
     await page.getByLabel("Layout algorithm").selectOption("force");
     await expect(page).not.toHaveURL(/layout=/);
+  });
+
+  await timed(testInfo, "depth survives path-bar focus", 2_000, async () => {
+    await page.getByLabel("Path bar").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByLabel("Neighborhood depth")).toHaveValue("3");
   });
 
   await timed(testInfo, "remember panels and copy mode", 2_000, async () => {

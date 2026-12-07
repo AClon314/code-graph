@@ -35,6 +35,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         CBM_AUTOSTART: "0",
+        VITE_CONFIG_WRITE: "0",
         WEB_HOST: "127.0.0.1",
         WEB_PORT: String(port),
       },

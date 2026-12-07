@@ -43,7 +43,7 @@
 
   let editing = $state(false);
   let draft = $state(value);
-  let lastCommit = "";
+  let lastCommit = value;
   /** The rejected text stays visible until a later commit succeeds. */
   let invalid = $state("");
   let history = $state<string[]>([]);
@@ -56,7 +56,10 @@
   // Keep the editable draft in sync with programmatic graph changes, but never
   // replace rejected text (that would be the blur-to-old-value bug).
   $effect(() => {
-    if (!editing && !invalid) draft = value;
+    if (!editing && !invalid) {
+      draft = value;
+      lastCommit = value;
+    }
   });
 
   // Seed undo with the last valid path. Later commits append to this history.

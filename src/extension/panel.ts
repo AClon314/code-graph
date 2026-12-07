@@ -119,6 +119,12 @@ async function handleMessage(
       return;
     }
 
+    if (message.type === "writeConfig") {
+      await api.writeConfig(message.path, message.patch);
+      post(panel, { type: "configWritten", id: message.id });
+      return;
+    }
+
     api.setStatus(message.message, message.kind);
   } catch (cause) {
     const id = "id" in message ? message.id : undefined;

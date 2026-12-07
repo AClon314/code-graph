@@ -35,6 +35,7 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
   文件读写/重启 cbm 走 code-graph 的 Vite Node 中间件。
 - `/rpc` 只读；删除项目走 `DELETE /api/project`。cbm HTTP 接口保持与
   upstream 一致，非 cbm 能力放 code-graph 自己的 Node 服务。
+- 配置写回：`graph` / `symbols.hide` / `ui` 写回 effective workspace JSONC，保留注释；session 状态不写。
 - 配置优先级：`内置默认 < Global Config < Workspace Config`。Workspace 内 `.code-graph.config.*` 存在时替代可见文件；两者同时存在只使用隐藏文件并输出 warning。JSONC 不再做可见/隐藏合并。
   CSS 用独立 `<link>` 走原生 cascade；JSONC 深合并；MJS 取每层首个存在的文件。
 - 主题只用 `--cg-*` / `--vscode-*` / `--code-graph-*` token；
@@ -84,6 +85,7 @@ Jujutsu 不执行 git hooks：提交/推送用 `scripts/jj-commit.sh` /
 
 - [`README.md`](README.md)：安装、运行、GUI/CLI 使用。
 - [`docs/global-symbol-path.md`](docs/global-symbol-path.md)：路径身份。
+- [`docs/e2e-journeys.md`](docs/e2e-journeys.md)：业务 user journey 与 e2e 映射。
 - [`docs/node-renderer.md`](docs/node-renderer.md)：节点渲染扩展。
 - [`docs/theme.md`](docs/theme.md)：主题、字号、UI scale。
 - [`docs/code-server.md`](docs/code-server.md)：code-server harness。

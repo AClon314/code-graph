@@ -72,8 +72,11 @@ export async function commitSetupPath(
     }
   }
 
+  const before = `${state.setup.project}\u0000${state.setup.entry}\u0000${state.setup.path}`;
   const error = applyEntryPath(state, value);
   if (error) return error;
+  const after = `${state.setup.project}\u0000${state.setup.entry}\u0000${state.setup.path}`;
+  if (before === after) return null;
   await refresh();
   return null;
 }

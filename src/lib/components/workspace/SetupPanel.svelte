@@ -188,36 +188,22 @@
               >{basename(globalRendererPath)}</button>
             {/if}
           </div>
-          <span class="hint">
-            Global &lt; Workspace. Inside a workspace, `.code-graph.config.*`
-            replaces `code-graph.config.*` when both exist; the visible file is
-            ignored with a console warning.
-          </span>
+          <span class="hint">Global &lt; Workspace; hidden replaces visible.</span>
         </div>
       {/if}
       {#if ignoredConfigPaths.length > 0}
         <span class="hint">
-          Ignored because a hidden workspace file exists:
-          {ignoredConfigPaths.map((path) => basename(path)).join(", ")}
+          Ignored: {ignoredConfigPaths.map((path) => basename(path)).join(", ")}
         </span>
       {/if}
       {#if configWarnings.length > 0}
-        <span class="hint" title={configWarnings.join("\n")}>
-          Config: {configWarnings.join(" · ")}
-        </span>
+        <span class="hint" title={configWarnings.join("\n")}>Config warning</span>
       {/if}
       {#if canOpenSettings}
         <button class="link" type="button" onclick={onopensettings}>
           Open extension settings…
         </button>
       {/if}
-      <span class="hint">
-        Spacing: <code>--code-graph-ui-scale</code> · text:
-        <code>--code-graph-font-size</code>.
-      </span>
-      <span class="hint">
-        Web opens these in a new tab; VS Code and Fresh open the file.
-      </span>
     </section>
 
     {#if kind === "cbm"}
@@ -258,7 +244,7 @@
                 onclick={() => (staleOpen = false)}
               >Cancel</button>
             </div>
-            <span class="hint">0 deletes every project; larger values keep recent indexes.</span>
+            <span class="hint">0 = all; larger keeps newer indexes.</span>
           </div>
         {/if}
         {#if staleError}<p class="error compact" role="alert">{staleError}</p>{/if}
@@ -267,8 +253,8 @@
 
     <p class="setup-meta">{runtime} · {kind === "computed" ? "computed" : backend}</p>
     <p class="hint">
-      Computed works offline. cbm reads a local Codebase Memory listener; type
-      <code>project//</code> or a folder path in the path bar to switch/index.
+      Computed works offline. Use <code>project//</code> or a folder path to
+      switch/index.
     </p>
   </div>
 

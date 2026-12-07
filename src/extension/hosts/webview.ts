@@ -6,6 +6,7 @@ import type {
   SourceLocation,
 } from "../api";
 import type { HostRequest, HostResponse } from "../protocol";
+import { plainConfigPatch, type ConfigPatch } from "../../lib/config-write";
 
 interface VsCodeApi {
   postMessage(message: HostRequest): void;
@@ -28,6 +29,7 @@ const cbmPending = new Map<number, Pending<CbmHttpResponse>>();
 const locationPending = new Map<number, Pending<void>>();
 const settingsPending = new Map<number, Pending<void>>();
 const restartPending = new Map<number, Pending<void>>();
+const writeConfigPending = new Map<number, Pending<void>>();
 let sequence = 0;
 
 window.addEventListener("message", (event: MessageEvent<HostResponse>) => {
@@ -65,6 +67,14 @@ window.addEventListener("message", (event: MessageEvent<HostResponse>) => {
   if (message.type === "restarted") {
     const waiting = restartPending.get(message.id);
     restartPending.delete(message.id);
+    writeConfigPending.delete(message.id);
+    waiting?.resolve();
+    return;
+  }
+
+  if (message.type === "configWritten") {
+    const waiting = writeConfigPending.get(message.id);
+    writeConfigPending.delete(message.id);
     waiting?.resolve();
     return;
   }
@@ -76,11 +86,13 @@ window.addEventListener("message", (event: MessageEvent<HostResponse>) => {
     locationPending.get(message.id)?.reject(error);
     settingsPending.get(message.id)?.reject(error);
     restartPending.get(message.id)?.reject(error);
+    writeConfigPending.get(message.id)?.reject(error);
     configPending.delete(message.id);
     cbmPending.delete(message.id);
     locationPending.delete(message.id);
     settingsPending.delete(message.id);
     restartPending.delete(message.id);
+    writeConfigPending.delete(message.id);
   }
 });
 
@@ -103,6 +115,14 @@ export function createExtensionApi(): ExtensionApi {
     },
     async restartCbm() {
       await request(restartPending, (id) => ({ type: "restartCbm", id }));
+    },
+    async writeConfig(path: string, patch: ConfigPatch) {
+      await request(writeConfigPending, (id) => ({
+        type: "writeConfig",
+        id,
+        path,
+        patch: plainConfigPatch(patch),
+      }));
     },
     setStatus(message, kind) {
       vscode.postMessage({ type: "status", message, kind });

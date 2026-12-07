@@ -15,6 +15,16 @@ test("path bar completion opens from typing and the chevron", async ({ page }, t
   await page.getByRole("button", { name: "Show completion options" }).click();
   await expect(list).toBeVisible();
   await expect(list).toContainText("useAlias");
+  expect(
+    await list.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+      );
+      return Boolean(hit?.closest(".cm-tooltip-autocomplete"));
+    }),
+  ).toBe(true);
 
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();

@@ -116,13 +116,20 @@ tree-sitter 逐文件语法扫描
 ### P0.5 — 配置重构（进行中）
 
 - [x] runtime storage 移除 `source/backend/project`；启动配置不再被旧 storage 覆盖
-- [ ] 将 `view` / `ui` 偏好迁到 JSONC；需要配置写回后再删除剩余 storage
+- [x] 配置写回：`graph` / `symbols.hide` / `ui` 写入 effective workspace JSONC，保留注释
+- [ ] 删除 storage 中仍重复的 `view/ui` 缓存，只保留纯 session 状态
 - [x] schema 基础：`version / defaults / backends / symbols`；删除 VS Code 的 project/symbolEntry 重复 settings
 - [ ] `platform / hosts` 分组与 VS Code `source/cbmBaseUrl` 的最终归属
 - [x] `granularity` 与 `treeBy` 拆分；支持 symbol/file 与 none/directory 组合
 - [ ] `module` 等后端提供真实 module path
 - [x] symbol filter：已知 kind + `other`，未知默认可见；在投影前过滤，配置字段 `symbols.hide`
 - [x] Setup 显示 effective / ignored 配置路径
+
+### 后期 TODO — 配置平台化
+
+- [ ] 设计 `platform / hosts` 分组：把 cbm baseUrl/端口等机器级字段收敛到 global-only 的 platform 区；workspace 出现本机端口时应 warning/拒绝
+- [ ] 决定 `codeGraph.source` / `codeGraph.cbmBaseUrl` 是保留为 host bootstrap，还是迁入 global JSONC；默认不要把 `vscode/fresh/web` 做成顶层命名空间
+- [ ] workspace 只放 `backends.*` 身份映射；global 放 UI 默认值和机器级 endpoint
 
 ## 3. M1 — Code Canvas 式画布骨架（2-3 天）
 
@@ -131,6 +138,7 @@ tree-sitter 逐文件语法扫描
 - [ ] `CanvasShell`：顶栏 + 左 rail + 左面板 + 画布 + 右面板 + 右 rail。
 - [x] `canvas-stage`：唯一 SVG/Canvas 舞台，d3-zoom，ResizeObserver。
 - [x] `FolderLayer`：文件夹容器 + 标签 + 右上角 `−/+` 折叠按钮（当前用 SVG 容器）。
+- [ ] **先收敛样式再抽象 Layer**：把 dock/status/controls/setup 的尺寸、间距、触控目标与响应式行为定稿；确认原始交互细节后，再抽 `CardLayer` / `EdgeLayer`，避免重构过程中把这些细节改丢。
 - [ ] `CardLayer`：HTML 文件卡片池，`content-visibility`，只保留可见 + 预取。
 - [ ] `EdgeLayer`：按 kind 分组；≤2,000 条用 SVG 每 kind 一条 path，超出切 Canvas2D。
 - [ ] SVG snapshot 与实时图层解耦：复用已有的 `lib/graph/svg.ts` `renderGraphSvg`（纯数据渲染）和 `svg-export.ts` 主题序列化，补 folder/compound、custom renderer、direction/algorithm；复制和下载不再 clone 实时 DOM。标准节点用 `<rect> + <text>`，只有 custom renderer 才用 `foreignObject`。CardLayer / Canvas2D 不参与导出。
