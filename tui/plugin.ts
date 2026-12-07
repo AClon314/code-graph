@@ -19,7 +19,6 @@ import {
   backendConfig,
   globalConfigRoot,
   loadOrCreateProjectConfig,
-  resolveNodeRendererPath,
   nodeRendererPath,
   projectConfigPaths,
   type ProjectConfig,
@@ -120,6 +119,7 @@ interface PanelState {
   renderSeq: number;
   opening: boolean;
   config: ProjectConfig;
+  configPath: string;
   rendererPath: string;
   entry: string;
   helpVisible: boolean;
@@ -205,17 +205,8 @@ async function loadPanelConfig(panel: PanelState): Promise<boolean> {
       writeFile: (path, content) => editor.writeFile(path, content),
     }, typeof process !== "undefined" ? globalConfigRoot(process.env, process.platform) : undefined);
     panel.config = loaded.config;
-    panel.rendererPath = await resolveNodeRendererPath(
-      panel.root,
-      (path) => {
-        try {
-          return editor.readFile(path);
-        } catch {
-          return null;
-        }
-      },
-      typeof process !== "undefined" ? globalConfigRoot(process.env, process.platform) : undefined,
-    );
+    panel.configPath = loaded.paths.jsonc;
+    panel.rendererPath = loaded.paths.renderer;
     const resolved = backendConfig(panel.config, panel.backend);
     // Config wins on every reload; otherwise keep a prompt/session selection.
     if (resolved.symbolEntry) panel.entry = resolved.symbolEntry;
@@ -284,6 +275,7 @@ function stateFor(
     renderSeq: 0,
     opening: false,
     config: {},
+    configPath: "",
     rendererPath: "",
     entry: CONFIG_ENTRY,
     helpVisible: false,
@@ -347,7 +339,7 @@ function setPanelContent(
 function openConfigFile(panel: PanelState, kind: "config" | "renderer"): void {
   const path =
     kind === "config"
-      ? projectConfigPaths(panel.root).visible
+      ? panel.configPath || projectConfigPaths(panel.root).visible
       : panel.rendererPath || nodeRendererPath(panel.root);
   if (kind === "renderer") {
     try {
