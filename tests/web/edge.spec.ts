@@ -31,6 +31,12 @@ test("clicking an edge highlights only that edge", async ({ page }, testInfo) =>
 
     const edge = page.locator(`.code-graph-edge[data-edge-id="${edgeId}"]`);
     await expect(edge).toHaveClass(/is-selected/);
+
+    // A second click on the active edge keeps the highlight and runs the
+    // camera reveal path; both endpoints are visible here, so the camera is
+    // intentionally unchanged.
+    await page.mouse.click(point.x, point.y);
+    await expect(edge).toHaveClass(/is-selected/);
   });
 
   await timed(testInfo, "node click clears edge highlight", 2_000, async () => {

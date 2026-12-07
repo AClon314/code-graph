@@ -10,7 +10,7 @@ import type { GraphBackend, Runtime } from "../../extension/api";
 import type { RootCandidate } from "../graph/roots";
 import type { CbmProject } from "../cbm-projects";
 import type { GraphViewData, GraphViewNode, SymbolBundle } from "../graph/types";
-import type { GraphProjection } from "../graph/projection";
+import type { GraphTreeBy } from "../graph/projection";
 import type { ViewMode } from "../graph/view-mode";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { Depth, GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
@@ -54,8 +54,8 @@ export interface ViewState {
   direction: NeighborhoodDirection;
   layout: LayoutAlgorithm;
   renderer: GraphRenderer;
-  /** Symbol detail view (default) or the optional file/folder projection. */
-  projection: GraphProjection;
+  /** Flat symbol graph (default) or the optional file/folder tree. */
+  treeBy: GraphTreeBy;
   /** File-projection folders folded into one container. */
   collapsedFolders: string[];
   /** full / focus / lock; see graph/view-mode.ts. */
@@ -179,7 +179,7 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         direction: "both",
         layout: "layered",
         renderer: "d3",
-        projection: "symbol",
+        treeBy: "none",
         collapsedFolders: [],
         mode: "full",
         focusArmed: false,

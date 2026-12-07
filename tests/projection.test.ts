@@ -14,11 +14,11 @@ const DATA: GraphViewData = {
   edges: [{ id: "e", source: "a", target: "b", type: "CALLS" }],
 };
 
-test("symbol projection keeps semantic nodes", () => {
-  expect(projectGraph(DATA, "symbol")).toBe(DATA);
+test("none treeBy keeps semantic nodes", () => {
+  expect(projectGraph(DATA, "none")).toBe(DATA);
 });
 
-test("file projection adds folders and one card per file", () => {
+test("file treeBy adds folders and one card per file", () => {
   const graph = projectGraph(DATA, "file", "demo");
   expect(graph.fileLevel).toBe(true);
   expect(graph.nodes.filter((node) => node.kind === "file")).toHaveLength(2);

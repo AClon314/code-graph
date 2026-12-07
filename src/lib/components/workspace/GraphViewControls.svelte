@@ -1,7 +1,7 @@
 <script lang="ts">
   import { LAYOUT_ALGORITHMS, type Depth, type GraphRenderer, type LayoutAlgorithm } from "../../graph/url-state";
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
-  import type { GraphProjection } from "../../graph/projection";
+  import type { GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
 
   interface Props {
@@ -10,14 +10,14 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
-    projection: GraphProjection;
-    projectionAvailable: boolean;
+    treeBy: GraphTreeBy;
+    treeByAvailable: boolean;
     lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
-    onprojection: (value: string) => void;
+    ontreeby: (value: string) => void;
     onviewmode: (value: string) => void;
   }
 
@@ -27,31 +27,31 @@
     layout,
     renderer,
     viewMode,
-    projection,
-    projectionAvailable,
+    treeBy,
+    treeByAvailable,
     lockAvailable,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
-    onprojection,
+    ontreeby,
     onviewmode,
   }: Props = $props();
 </script>
 
-<!-- Controls follow the graph pipeline: projection -> region -> mode -> geometry -> renderer. -->
+<!-- Controls follow the graph pipeline: treeBy -> region -> mode -> geometry -> renderer. -->
 <div class="view-controls" aria-label="View options">
-  {#if projectionAvailable}
+  {#if treeByAvailable}
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Symbol detail view or file/folder projection">
-      <span>view</span>
+    <label class="view-control" title="Flat symbol graph or file/folder tree">
+      <span>treeBy</span>
       <select
-        class="projection-select"
-        value={projection}
-        aria-label="Graph projection"
-        onchange={(event: Event) => onprojection((event.currentTarget as HTMLSelectElement).value)}
+        class="treeby-select"
+        value={treeBy}
+        aria-label="Tree by"
+        onchange={(event: Event) => ontreeby((event.currentTarget as HTMLSelectElement).value)}
       >
-        <option value="symbol">symbol</option>
+        <option value="none">none</option>
         <option value="file">files</option>
       </select>
     </label>

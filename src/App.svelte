@@ -17,7 +17,7 @@
     formatCbmEndpointError,
   } from "./lib/cbm-endpoint";
   import { ComputedSource } from "./lib/graph/computed";
-  import { projectGraph, type GraphProjection } from "./lib/graph/projection";
+  import { projectGraph, type GraphTreeBy } from "./lib/graph/projection";
   import { createHostFetch } from "./lib/cbm-host-fetch";
   import {
     graphSearchHits,
@@ -122,7 +122,7 @@
   let detailRequestId = 0;
   let graphView = $state<GraphViewHandle>();
   let nodeRender = $state<NodeHtmlRenderer | null>(null);
-  /** Unprojected graph used when switching symbol/file projections. */
+  /** Raw graph used when switching flat/file tree projections. */
   let symbolGraphSource = $state.raw<GraphViewData | null>(null);
   let searchCursor = $state(-1);
   let focusEpoch = $state(0);
@@ -177,13 +177,13 @@
     codeGraph.current.load.layout ? "Laying out graph…" : "",
   );
   const hostFetch = createHostFetch(extensionApi.fetchCbm);
-  const projectionAvailable = $derived(Boolean(symbolGraphSource));
+  const treeByAvailable = $derived(Boolean(symbolGraphSource));
 
   function setLoadedGraph(raw: GraphViewData): void {
     symbolGraphSource = raw;
     const projected = projectGraph(
       raw,
-      codeGraph.current.view.projection,
+      codeGraph.current.view.treeBy,
       codeGraph.setup.project,
     );
     if (projected.fileLevel) codeGraph.current.view.renderer = "d3";
@@ -304,7 +304,7 @@
 
   async function loadOverview(request: number): Promise<void> {
     const id = ++graphRequestId;
-    if (codeGraph.current.view.projection !== "file") setPathToWorkspaceRoot(codeGraph);
+    if (codeGraph.current.view.treeBy !== "file") setPathToWorkspaceRoot(codeGraph);
     codeGraph.current.load.graph = true;
     codeGraph.current.status.graphError = "";
     codeGraph.current.status.graphFix = null;
@@ -650,10 +650,10 @@
     syncGraphUrl(codeGraph);
   }
 
-  function changeProjection(value: string): void {
-    if (value !== "symbol" && value !== "file") return;
-    if (codeGraph.current.view.projection === value) return;
-    codeGraph.current.view.projection = value as GraphProjection;
+  function changeTreeBy(value: string): void {
+    if (value !== "none" && value !== "file") return;
+    if (codeGraph.current.view.treeBy === value) return;
+    codeGraph.current.view.treeBy = value as GraphTreeBy;
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
     codeGraph.current.detail.symbol = null;
@@ -665,7 +665,7 @@
     if (symbolGraphSource) {
       codeGraph.current.graph = projectGraph(
         symbolGraphSource,
-        codeGraph.current.view.projection,
+        codeGraph.current.view.treeBy,
         codeGraph.setup.project,
       );
     }
@@ -1147,15 +1147,15 @@
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
         lockPending={isLockPending(codeGraph.current.view)}
-        projection={codeGraph.current.view.projection}
-        {projectionAvailable}
+        treeBy={codeGraph.current.view.treeBy}
+        {treeByAvailable}
         {lockAvailable}
         {fixBusy}
         ondepth={onDepthChange}
         ondirection={changeDirection}
         onlayout={changeLayout}
         onrenderer={changeRenderer}
-        onprojection={changeProjection}
+        ontreeby={changeTreeBy}
         onviewmode={changeViewMode}
         onopenfix={(fix) => void openFix(fix)}
         ondismisserror={() => {

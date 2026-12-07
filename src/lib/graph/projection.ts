@@ -1,20 +1,21 @@
 /**
- * Repository projection is a UI choice, not a different data source. Symbol
- * mode is the default; file mode is an optional Code Canvas-style projection
- * built from the same semantic graph.
+ * `treeBy` is a grouping choice, not a different data source. `none` keeps the
+ * flat symbol graph (the default); `file` builds the optional file/folder
+ * projection. `module` is reserved until the backend supplies a real module
+ * path instead of a single package label.
  */
 import { buildFileRepositoryView } from "./file-graph";
 import type { GraphViewData } from "./types";
 
-export type GraphProjection = "symbol" | "file";
+export type GraphTreeBy = "none" | "file";
 
-export const GRAPH_PROJECTIONS: readonly GraphProjection[] = ["symbol", "file"];
+export const GRAPH_TREE_BYS: readonly GraphTreeBy[] = ["none", "file"];
 
 export function projectGraph(
   data: GraphViewData,
-  projection: GraphProjection,
+  treeBy: GraphTreeBy,
   rootName = "repo",
 ): GraphViewData {
-  if (projection === "symbol" || data.fileLevel) return data;
+  if (treeBy === "none" || data.fileLevel) return data;
   return buildFileRepositoryView(data, rootName).graph;
 }

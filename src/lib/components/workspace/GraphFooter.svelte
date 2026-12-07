@@ -4,7 +4,7 @@
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { Depth, GraphRenderer, LayoutAlgorithm } from "../../graph/url-state";
   import type { SettingsFix } from "../../settings-fix";
-  import type { GraphProjection } from "../../graph/projection";
+  import type { GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
   import GraphViewControls from "./GraphViewControls.svelte";
 
@@ -29,15 +29,15 @@
     renderer: GraphRenderer;
     viewMode: ViewMode;
     lockPending: boolean;
-    projection: GraphProjection;
-    projectionAvailable: boolean;
+    treeBy: GraphTreeBy;
+    treeByAvailable: boolean;
     lockAvailable: boolean;
     fixBusy: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
-    onprojection: (value: string) => void;
+    ontreeby: (value: string) => void;
     onviewmode: (value: string) => void;
     onopenfix: (fix: SettingsFix | null) => void;
     ondismisserror: () => void;
@@ -65,15 +65,15 @@
     renderer,
     viewMode,
     lockPending,
-    projection,
-    projectionAvailable,
+    treeBy,
+    treeByAvailable,
     lockAvailable,
     fixBusy,
     ondepth,
     ondirection,
     onlayout,
     onrenderer,
-    onprojection,
+    ontreeby,
     onviewmode,
     onopenfix,
     ondismisserror,
@@ -173,14 +173,14 @@
     {layout}
     {renderer}
     {viewMode}
-    {projection}
-    {projectionAvailable}
+    {treeBy}
+    {treeByAvailable}
     {lockAvailable}
     {ondepth}
     {ondirection}
     {onlayout}
     {onrenderer}
-    {onprojection}
+    {ontreeby}
     {onviewmode}
   />
 </footer>

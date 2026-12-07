@@ -75,9 +75,9 @@ export function applyGlobalPathToState(state: GraphUiState, value: string): void
     state.setup.entry = "";
     return;
   }
-  // A file path in file projection addresses a card, not a BFS root; keep the
-  // repository view and let the projection rebuild it.
-  if (state.current.view.projection === "file" && !path.symbol) {
+  // A file path in the file tree addresses a card, not a BFS root; keep the
+  // repository view and let the tree projection rebuild it.
+  if (state.current.view.treeBy === "file" && !path.symbol) {
     state.setup.entry = "";
     state.setup.path = path.toString();
     return;

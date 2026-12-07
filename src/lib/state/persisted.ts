@@ -9,7 +9,7 @@ import type { ExtensionApi, GraphBackend } from "../../extension/api";
 import type { CopyMode, DetailMode, SaveMode } from "../ai-context";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
-import type { GraphProjection } from "../graph/projection";
+import type { GraphTreeBy } from "../graph/projection";
 import type { ViewMode } from "../graph/view-mode";
 import type { GraphUiState } from "./code-graph";
 
@@ -26,7 +26,7 @@ export interface PersistedUiState {
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
-    projection: GraphProjection;
+    treeBy: GraphTreeBy;
     collapsedFolders: string[];
     /** Lock is runtime-only; storage always receives full or focus. */
     mode: ViewMode;
@@ -46,7 +46,7 @@ const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
 const DIRECTIONS: readonly NeighborhoodDirection[] = ["both", "callers", "callees"];
 const LAYOUTS: readonly LayoutAlgorithm[] = ["layered", "force"];
 const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
-const PROJECTIONS: readonly GraphProjection[] = ["symbol", "file"];
+const TREE_BYS: readonly GraphTreeBy[] = ["none", "file"];
 const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
 const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown", "json"];
 const SAVE_MODES: readonly SaveMode[] = ["svg"];
@@ -93,7 +93,7 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       direction: state.current.view.direction,
       layout: state.current.view.layout,
       renderer: state.current.view.renderer,
-      projection: state.current.view.projection,
+      treeBy: state.current.view.treeBy,
       collapsedFolders: state.current.view.collapsedFolders,
       mode: state.current.view.mode === "lock" ? "focus" : state.current.view.mode,
     },
@@ -106,6 +106,12 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       detailMode: state.current.ui.detailMode,
     },
   };
+}
+
+function legacyTreeBy(value: unknown): GraphTreeBy | undefined {
+  if (value === "file") return "file";
+  if (value === "symbol") return "none";
+  return undefined;
 }
 
 /** Validate unknown host storage without letting a stale schema break startup. */
@@ -124,7 +130,11 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       direction: oneOf(view.direction, DIRECTIONS, "both"),
       layout: oneOf(view.layout, LAYOUTS, "layered"),
       renderer: oneOf(view.renderer, RENDERERS, "d3"),
-      projection: oneOf(view.projection, PROJECTIONS, "symbol"),
+      treeBy: oneOf(
+        view.treeBy ?? legacyTreeBy(view.projection),
+        TREE_BYS,
+        "none",
+      ),
       collapsedFolders: strings(view.collapsedFolders),
       mode: oneOf(
         view.mode,
@@ -155,7 +165,7 @@ export function restoreUiState(state: GraphUiState, stored: PersistedUiState): v
     direction: stored.view.direction,
     layout: stored.view.layout,
     renderer: stored.view.renderer,
-    projection: stored.view.projection,
+    treeBy: stored.view.treeBy,
     collapsedFolders: stored.view.collapsedFolders,
   });
   Object.assign(state.current.ui, stored.ui);

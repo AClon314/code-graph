@@ -68,20 +68,20 @@ activation, so a stray click cannot rebuild the graph. From `full`, choosing
 `lock` arms a pending lock; the next node click becomes the anchor. `full/focus`
 persist; `lock` is runtime-only.
 
-### Projection
+### Tree by
 
-The same footer has a `view` select when a graph is loaded:
+The footer has a `treeBy` select when a graph is loaded:
 
 ```text
-symbol  semantic nodes (default; kept across reloads)
-files   one card per file inside collapsible folder containers
+none   flat semantic nodes (default; kept across reloads)
+files  one card per file inside collapsible folder containers
 ```
 
-`files` is an optional Code Canvas-style projection, not the default. It
-derives file nodes/edges from the current semantic graph and groups them with
-ELK compound layout. Folder `−/+` collapses or expands its subtree; folded
-edges roll up into the folder and are hidden when both ends are internal.
-The projection and collapsed folders are remembered per host.
+`files` is an optional Code Canvas-style tree, not the default. It derives file
+nodes/edges from the current semantic graph and groups them with ELK compound
+layout. Folder `−/+` collapses or expands its subtree; folded edges roll up
+into the folder and are hidden when both ends are internal. The tree choice and
+collapsed folders are remembered per host.
 
 ### Path bar
 
@@ -104,9 +104,9 @@ qualified names and `#id` remain accepted. See
 - Background click clears selection; a drag beyond 4 px is panning, not a click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
-- Double-click a node opens its source location. Click an edge to highlight it
-  and reveal a missing endpoint without changing zoom; a node or background
-  click clears the edge highlight.
+- Double-click a node opens its source location. Clicking an edge highlights it;
+  clicking the active edge again reveals a missing endpoint without changing
+  zoom. A node or background click clears the edge highlight.
 - The `{MD}` button opens **forAI**: raw Markdown, rendered preview, or JSON.
   Selecting a node does not open it; if open, selection refreshes it.
 - Text selection is native: `Ctrl/Cmd+C` is not intercepted while text is

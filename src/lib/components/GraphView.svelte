@@ -416,10 +416,13 @@
       dragged = false;
       return;
     }
+    const wasActive = selectedEdgeId === edge.id;
     selectedEdgeId = edge.id;
 
-    // Keep the original reveal behavior: if one endpoint is off-screen,
-    // centre it without changing the zoom level.
+    // First click only activates the edge. Re-clicking the already active edge
+    // keeps the original reveal behavior: centre a missing endpoint without
+    // changing the zoom level.
+    if (!wasActive) return;
     const source = layout?.nodes.find((node) => node.id === edge.source);
     const target = layout?.nodes.find((node) => node.id === edge.target);
     if (!source || !target) return;
