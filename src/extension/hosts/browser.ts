@@ -6,7 +6,7 @@ import {
 } from "../api";
 import { requestCbm } from "../../lib/cbm-request";
 import { JumpClient } from "../../lib/jump/client";
-import { configPaths, resolveNodeRendererPath } from "../../lib/config";
+import { backendConfig, configPaths, resolveProjectConfig } from "../../lib/config";
 
 /**
  * Standalone `vite dev` host. It keeps the previous behaviour: jump through
@@ -25,20 +25,19 @@ function localStore(): Storage | null {
 export function createExtensionApi(): ExtensionApi {
   const jump = new JumpClient();
   const memory = new Map<string, unknown>();
+  const warned = new Set<string>();
   return {
     runtime: "browser",
     async getConfig(requestedBackend?: ExtensionConfig["backend"]) {
       const env = import.meta.env;
-      const source = env.VITE_SOURCE === "cbm" ? "cbm" : DEFAULT_CONFIG.source;
-      const backend =
-        requestedBackend ??
-        (env.VITE_BACKEND === "scip" ? "scip" : DEFAULT_CONFIG.backend);
-      const baseProject = env.VITE_PROJECT ?? DEFAULT_CONFIG.project;
-      const project =
-        backend === "scip"
-          ? env.VITE_SCIP_PROJECT ??
-            (baseProject.endsWith("-scip") ? baseProject : `${baseProject}-scip`)
-          : baseProject;
+      const envSource =
+        env.VITE_SOURCE === "cbm" || env.VITE_SOURCE === "computed"
+          ? env.VITE_SOURCE
+          : undefined;
+      const envBackend =
+        env.VITE_BACKEND === "scip" || env.VITE_BACKEND === "cbm"
+          ? env.VITE_BACKEND
+          : undefined;
       const workspaceRoot =
         env.VITE_WORKSPACE_ROOT ??
         (typeof __CODE_GRAPH_WORKSPACE_ROOT__ === "string"
@@ -53,40 +52,63 @@ export function createExtensionApi(): ExtensionApi {
         const response = await fetch(`/api/file?${query}`, { cache: "no-store" });
         return response.ok ? response.text() : null;
       };
-      const nodeRendererPath = await resolveNodeRendererPath(
+      const resolvedConfig = await resolveProjectConfig(
         workspaceRoot,
         readConfigFile,
         globalRoot,
       );
-      const paths = configPaths(workspaceRoot, globalRoot);
+      const backend =
+        requestedBackend ??
+        envBackend ??
+        resolvedConfig.config.defaults?.backend ??
+        DEFAULT_CONFIG.backend;
+      const source =
+        envSource ??
+        resolvedConfig.config.defaults?.source ??
+        DEFAULT_CONFIG.source;
+      const envProject = env.VITE_PROJECT;
+      const projectOverride = envProject
+        ? backend === "scip"
+          ? env.VITE_SCIP_PROJECT ??
+            (envProject.endsWith("-scip") ? envProject : `${envProject}-scip`)
+          : envProject
+        : undefined;
+      const resolvedBackend = backendConfig(resolvedConfig.config, backend);
+      for (const warning of resolvedConfig.warnings) {
+        if (warned.has(warning)) continue;
+        warned.add(warning);
+        console.warn(`[code-graph] ${warning}`);
+      }
+      const paths = resolvedConfig.paths;
+      const globalPaths = configPaths(workspaceRoot, globalRoot).global;
       const fileUrl = (path: string, optional = false) => {
         const query = new URLSearchParams({ path });
         if (optional) query.set("optional", "1");
         return `/api/file?${query}`;
       };
-      const nodeRendererUrl = fileUrl(nodeRendererPath);
-      const styleUrls = [
-        paths.global?.css,
-        paths.project.css,
-        paths.personal.css,
-      ]
-        .filter((path): path is string => Boolean(path))
-        .map((path) => fileUrl(path, true));
+      const nodeRendererUrl = fileUrl(paths.renderer);
+      const styleUrls = paths.css.map((path) => fileUrl(path, true));
       return {
         backend,
         source,
         cbmBaseUrl:
           env.VITE_CBM_BASE ??
           (typeof location === "undefined" ? DEFAULT_CONFIG.cbmBaseUrl : location.origin),
-        project,
-        symbolEntry: env.VITE_SYMBOL_ENTRY ?? DEFAULT_CONFIG.symbolEntry,
+        project:
+          projectOverride ||
+          resolvedBackend.project ||
+          DEFAULT_CONFIG.project,
+        symbolEntry:
+          env.VITE_SYMBOL_ENTRY ??
+          resolvedBackend.symbolEntry ??
+          DEFAULT_CONFIG.symbolEntry,
         workspaceRoot,
-        configPath: env.VITE_CONFIG_PATH ?? paths.project.jsonc,
-        cssPath: env.VITE_CSS_PATH ?? paths.project.css,
-        nodeRendererPath,
-        globalConfigPath: paths.global?.jsonc ?? "",
-        globalCssPath: paths.global?.css ?? "",
-        globalRendererPath: paths.global?.renderer ?? "",
+        configPath: env.VITE_CONFIG_PATH ?? paths.jsonc,
+        cssPath: env.VITE_CSS_PATH ?? paths.workspaceCss,
+        nodeRendererPath: paths.renderer,
+        globalConfigPath: globalPaths?.jsonc ?? "",
+        globalCssPath: globalPaths?.css ?? "",
+        globalRendererPath: globalPaths?.renderer ?? "",
         styleUrls,
         nodeRendererUrl,
       } satisfies ExtensionConfig;

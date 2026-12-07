@@ -68,9 +68,9 @@ VS Code; the shared runtime format is `.mjs`.
 
 ## Host loading
 
-- **Web**: the browser host exposes the file through
-  `/api/file?path=code-graph.config.mjs` with a JavaScript MIME type. The
-  endpoint only permits `code-graph.config.*` files.
+- **Web**: the browser host exposes the effective renderer (hidden >
+  visible > global) through `/api/file?path=...` with a JavaScript MIME type.
+  The endpoint only permits `code-graph.config.*` files.
   `App.svelte` dynamically imports that URL and calls `renderNodeHtml`.
 - **VS Code**: the extension host turns the workspace file into a
   `vscode-webview-resource:` URI with

@@ -12,10 +12,10 @@ import {
   globalConfigRoot,
   loadOrCreateProjectConfig,
   loadProjectConfig,
-  nodeRendererPath,
   parseJsonc,
   projectConfigPaths,
   resolveNodeRendererPath,
+  resolveProjectConfig,
 } from "../src/lib/config";
 
 const root = "/tmp/code-graph-workspace";
@@ -36,10 +36,10 @@ describe("config JSONC", () => {
     ).toEqual({ backends: { cbm: { project: "gpen-js" } } });
   });
 
-  test("uses the canonical project and global paths", () => {
+  test("uses the canonical workspace and global paths", () => {
     expect(projectConfigPaths(`${root}/`)).toEqual({
-      team: `${root}/${TEAM_CONFIG_FILE}`,
-      personal: `${root}/${PERSONAL_CONFIG_FILE}`,
+      visible: `${root}/${TEAM_CONFIG_FILE}`,
+      hidden: `${root}/${PERSONAL_CONFIG_FILE}`,
     });
     expect(configPaths(root, globalRoot)).toEqual({
       global: {
@@ -47,12 +47,12 @@ describe("config JSONC", () => {
         css: `${globalRoot}/${CSS_CONFIG_FILE}`,
         renderer: `${globalRoot}/code-graph.config.mjs`,
       },
-      project: {
+      visible: {
         jsonc: `${root}/${TEAM_CONFIG_FILE}`,
         css: `${root}/${CSS_CONFIG_FILE}`,
         renderer: `${root}/code-graph.config.mjs`,
       },
-      personal: {
+      hidden: {
         jsonc: `${root}/${PERSONAL_CONFIG_FILE}`,
         css: `${root}/${PERSONAL_CSS_CONFIG_FILE}`,
         renderer: `${root}/${PERSONAL_RENDERER_FILE}`,
@@ -74,29 +74,50 @@ describe("config JSONC", () => {
       globalConfigRoot({ APPDATA: "C:/Users/me/AppData/Roaming" }, "win32"),
     ).toBe("C:/Users/me/AppData/Roaming/code-graph");
   });
-
-  test("uses the canonical code-graph.config.mjs renderer path", () => {
-    expect(nodeRendererPath(root)).toBe(`${root}/code-graph.config.mjs`);
-  });
 });
 
 describe("config layering", () => {
-  test("global < project < hidden project", async () => {
+  test("global < visible workspace", async () => {
     const loaded = await loadProjectConfig(
       root,
       files({
-        [`${globalRoot}/${TEAM_CONFIG_FILE}`]: `{ "project": "global", "symbolEntry": "global.main" }`,
-        [`${root}/${TEAM_CONFIG_FILE}`]: `{ "project": "team", "symbolEntry": "team.main" }`,
-        [`${root}/${PERSONAL_CONFIG_FILE}`]: `{ "symbolEntry": "personal.main" }`,
+        [`${globalRoot}/${TEAM_CONFIG_FILE}`]: `{ "backends": { "cbm": { "project": "global", "symbolEntry": "global.main" } } }`,
+        [`${root}/${TEAM_CONFIG_FILE}`]: `{ "backends": { "cbm": { "project": "team" } } }`,
       }),
       globalRoot,
     );
-    expect(loaded.config.project).toBe("team");
-    expect(loaded.config.symbolEntry).toBe("personal.main");
-    expect(loaded.sources.map((source) => source.layer)).toEqual([
-      "global",
-      "project",
-      "personal",
+    expect(backendConfig(loaded.config, "cbm")).toMatchObject({
+      project: "team",
+      symbolEntry: "global.main",
+    });
+    expect(loaded.sources).toEqual([
+      { path: `${globalRoot}/${TEAM_CONFIG_FILE}`, layer: "global", found: true },
+      { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "workspace", found: true },
+    ]);
+    expect(loaded.ignored).toEqual([]);
+  });
+
+  test("hidden workspace replaces visible workspace instead of merging", async () => {
+    const loaded = await loadProjectConfig(
+      root,
+      files({
+        [`${globalRoot}/${TEAM_CONFIG_FILE}`]: `{ "backends": { "cbm": { "project": "global" } } }`,
+        [`${root}/${TEAM_CONFIG_FILE}`]: `{ "backends": { "cbm": { "project": "team", "symbolEntry": "team.main" } } }`,
+        [`${root}/${PERSONAL_CONFIG_FILE}`]: `{ "backends": { "cbm": { "symbolEntry": "personal.main" } } }`,
+      }),
+      globalRoot,
+    );
+    expect(backendConfig(loaded.config, "cbm")).toMatchObject({
+      project: "global",
+      symbolEntry: "personal.main",
+    });
+    expect(loaded.sources).toEqual([
+      { path: `${globalRoot}/${TEAM_CONFIG_FILE}`, layer: "global", found: true },
+      { path: `${root}/${PERSONAL_CONFIG_FILE}`, layer: "workspace", found: true },
+    ]);
+    expect(loaded.ignored).toEqual([`${root}/${TEAM_CONFIG_FILE}`]);
+    expect(loaded.warnings).toEqual([
+      `ignoring ${root}/${TEAM_CONFIG_FILE} because ${root}/${PERSONAL_CONFIG_FILE} exists`,
     ]);
   });
 
@@ -104,15 +125,16 @@ describe("config layering", () => {
     const loaded = await loadProjectConfig(
       root,
       files({
-        [`${root}/${TEAM_CONFIG_FILE}`]: `{
+        [`${globalRoot}/${TEAM_CONFIG_FILE}`]: `{
           "backends": { "cbm": { "project": "team", "symbolEntry": "team.main" } },
           "list": [1, 2]
         }`,
-        [`${root}/${PERSONAL_CONFIG_FILE}`]: `{
+        [`${root}/${TEAM_CONFIG_FILE}`]: `{
           "backends": { "cbm": { "symbolEntry": null } },
           "list": [3]
         }`,
       }),
+      globalRoot,
     );
     expect(loaded.config.backends?.cbm).toEqual({
       project: "team",
@@ -121,19 +143,18 @@ describe("config layering", () => {
     expect((loaded.config as Record<string, unknown>).list).toEqual([3]);
   });
 
-  test("resolves backend-specific values before top-level fallbacks", async () => {
+  test("keeps backend sections independent", async () => {
     const loaded = await loadProjectConfig(
       root,
       files({
         [`${root}/${TEAM_CONFIG_FILE}`]: `{
-          "symbolEntry": "top.main",
           "backends": { "scip": { "project": "scip-project", "symbolEntry": "scip.main" } }
         }`,
       }),
     );
     expect(backendConfig(loaded.config, "cbm")).toMatchObject({
       project: "",
-      symbolEntry: "top.main",
+      symbolEntry: "",
     });
     expect(backendConfig(loaded.config, "scip")).toMatchObject({
       project: "scip-project",
@@ -146,12 +167,14 @@ describe("config layering", () => {
     expect(loaded.config).toEqual({});
     expect(loaded.sources).toEqual([
       { path: `${globalRoot}/${TEAM_CONFIG_FILE}`, layer: "global", found: false },
-      { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "project", found: false },
-      { path: `${root}/${PERSONAL_CONFIG_FILE}`, layer: "personal", found: false },
+      { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "workspace", found: false },
     ]);
+    expect(loaded.warnings).toEqual([]);
   });
+});
 
-  test("uses the nearest existing canonical renderer by layer", async () => {
+describe("renderer, CSS and effective paths", () => {
+  test("uses hidden, visible, then global renderer", async () => {
     await expect(
       resolveNodeRendererPath(
         root,
@@ -163,6 +186,7 @@ describe("config layering", () => {
         globalRoot,
       ),
     ).resolves.toBe(`${root}/${PERSONAL_RENDERER_FILE}`);
+
     await expect(
       resolveNodeRendererPath(
         root,
@@ -172,22 +196,34 @@ describe("config layering", () => {
     ).resolves.toBe(`${globalRoot}/code-graph.config.mjs`);
   });
 
-  test("a project renderer beats a global renderer", async () => {
-    await expect(
-      resolveNodeRendererPath(
-        root,
-        files({
-          [`${globalRoot}/code-graph.config.mjs`]: "global",
-          [`${root}/code-graph.config.mjs`]: "project",
-        }),
-        globalRoot,
-      ),
-    ).resolves.toBe(`${root}/code-graph.config.mjs`);
+  test("resolves CSS and renderer with one workspace decision", async () => {
+    const loaded = await resolveProjectConfig(
+      root,
+      files({
+        [`${globalRoot}/${CSS_CONFIG_FILE}`]: "global",
+        [`${root}/${CSS_CONFIG_FILE}`]: "visible",
+        [`${root}/${PERSONAL_CSS_CONFIG_FILE}`]: "hidden",
+        [`${globalRoot}/code-graph.config.mjs`]: "global",
+        [`${root}/code-graph.config.mjs`]: "visible",
+        [`${root}/${PERSONAL_RENDERER_FILE}`]: "hidden",
+      }),
+      globalRoot,
+    );
+    expect(loaded.paths.workspaceCss).toBe(`${root}/${PERSONAL_CSS_CONFIG_FILE}`);
+    expect(loaded.paths.css).toEqual([
+      `${globalRoot}/${CSS_CONFIG_FILE}`,
+      `${root}/${PERSONAL_CSS_CONFIG_FILE}`,
+    ]);
+    expect(loaded.paths.renderer).toBe(`${root}/${PERSONAL_RENDERER_FILE}`);
+    expect(loaded.ignored).toEqual([
+      `${root}/${CSS_CONFIG_FILE}`,
+      `${root}/code-graph.config.mjs`,
+    ]);
   });
 });
 
 describe("project config creation", () => {
-  test("creates the project config, CSS and renderer when nothing exists", async () => {
+  test("creates visible workspace config when nothing exists", async () => {
     const written: Record<string, string> = {};
     const io = {
       readFile: (path: string) => written[path] ?? null,
@@ -206,18 +242,42 @@ describe("project config creation", () => {
     expect(written[`${root}/code-graph.config.mjs`]).toContain("renderNodeHtml");
     expect(loaded.sources).toEqual([
       { path: `${globalRoot}/${TEAM_CONFIG_FILE}`, layer: "global", found: false },
-      { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "project", found: true },
-      { path: `${root}/${PERSONAL_CONFIG_FILE}`, layer: "personal", found: false },
+      { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "workspace", found: true },
     ]);
+    expect(loaded.paths.jsonc).toBe(`${root}/${TEAM_CONFIG_FILE}`);
   });
 
-  test("adds a missing renderer without rewriting existing config", async () => {
+  test("still creates a workspace config when only global exists", async () => {
+    const written: Record<string, string> = {
+      [`${globalRoot}/${TEAM_CONFIG_FILE}`]: `{ "project": "global" }`,
+    };
+    const loaded = await loadOrCreateProjectConfig(
+      root,
+      {
+        readFile: (path) => written[path] ?? null,
+        writeFile: (path: string, content: string) => {
+          written[path] = content;
+        },
+      },
+      globalRoot,
+    );
+    expect(Object.keys(written)).toContain(`${root}/${TEAM_CONFIG_FILE}`);
+    expect(loaded.sources.at(-1)).toEqual({
+      path: `${root}/${TEAM_CONFIG_FILE}`,
+      layer: "workspace",
+      found: true,
+    });
+  });
+
+  test("does not create visible config when hidden exists", async () => {
     const written: string[] = [];
     const loaded = await loadOrCreateProjectConfig(
       root,
       {
         readFile: (path) =>
-          path.endsWith(PERSONAL_CONFIG_FILE) ? `{ "project": "personal" }` : null,
+          path === `${root}/${PERSONAL_CONFIG_FILE}`
+            ? `{ "backends": { "cbm": { "project": "personal" } } }`
+            : null,
         writeFile: (path: string) => {
           written.push(path);
         },
@@ -226,7 +286,8 @@ describe("project config creation", () => {
     );
 
     expect(written).toEqual([`${root}/code-graph.config.mjs`]);
-    expect(loaded.config.project).toBe("personal");
+    expect(backendConfig(loaded.config, "cbm").project).toBe("personal");
+    expect(loaded.paths.jsonc).toBe(`${root}/${PERSONAL_CONFIG_FILE}`);
   });
 
   test("uses defaults when the project config cannot be created", async () => {
@@ -241,5 +302,6 @@ describe("project config creation", () => {
       globalRoot,
     );
     expect(loaded.config).toEqual({});
+    expect(loaded.paths.jsonc).toBe(`${root}/${TEAM_CONFIG_FILE}`);
   });
 });

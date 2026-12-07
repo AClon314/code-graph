@@ -15,7 +15,6 @@ describe("persisted UI state", () => {
     const state = createGraphUiState();
     state.setup.source = "cbm";
     state.setup.backend = "scip";
-    state.setup.project = "p";
     state.setup.path = "p//src/a.ts#Fn";
     state.current.view.depth = 3;
     state.current.view.layout = "force";
@@ -34,7 +33,7 @@ describe("persisted UI state", () => {
   test("invalid fields fall back instead of breaking startup", () => {
     const parsed = parseUiState({
       version: 1,
-      setup: { source: "wat", backend: "nope", project: 7, path: null },
+      setup: { source: "wat", backend: "nope", path: null },
       view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
@@ -55,7 +54,6 @@ describe("persisted UI state", () => {
       version: 1,
       source: "cbm",
       backend: "scip",
-      project: "p",
       path: "p//src/a.ts#Fn",
       view: {
         depth: 2,
@@ -77,7 +75,7 @@ describe("persisted UI state", () => {
     });
     expect(state.setup.source).toBe("cbm");
     expect(state.setup.backend).toBe("scip");
-    expect(state.setup.project).toBe("p");
+    expect(state.setup.project).toBe("demo");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");
     expect(state.current.view.projection).toBe("file");
@@ -90,7 +88,7 @@ describe("persisted UI state", () => {
   test("migrates the old focusOnly boolean to a view mode", () => {
     const parsed = parseUiState({
       version: 1,
-      setup: { source: "computed", backend: "cbm", project: "p", path: "p//a.ts#A" },
+      setup: { source: "computed", backend: "cbm", path: "p//a.ts#A" },
       view: { focusOnly: true },
       ui: {},
     });

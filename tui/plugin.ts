@@ -347,7 +347,7 @@ function setPanelContent(
 function openConfigFile(panel: PanelState, kind: "config" | "renderer"): void {
   const path =
     kind === "config"
-      ? projectConfigPaths(panel.root).team
+      ? projectConfigPaths(panel.root).visible
       : panel.rendererPath || nodeRendererPath(panel.root);
   if (kind === "renderer") {
     try {

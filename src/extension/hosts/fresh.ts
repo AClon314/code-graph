@@ -6,7 +6,12 @@ import {
 } from "../api";
 import { requestCbm } from "../../lib/cbm-request";
 import { NODE_RENDERER_FILE } from "../../lib/node-renderer";
-import { CSS_CONFIG_FILE, TEAM_CONFIG_FILE } from "../../lib/config";
+import {
+  CSS_CONFIG_FILE,
+  TEAM_CONFIG_FILE,
+  backendConfig,
+  resolveProjectConfig,
+} from "../../lib/config";
 
 interface FreshEditor {
   openFile(path: string, line: number, column: number): void;
@@ -38,21 +43,57 @@ type FreshGlobals = {
 export function createExtensionApi(): ExtensionApi {
   let cache: Record<string, unknown> | null = null;
   const memory = new Map<string, unknown>();
+  const warned = new Set<string>();
+  const readFile = (path: string): string | null => {
+    try {
+      return getEditor().readFile?.(path) ?? null;
+    } catch {
+      return null;
+    }
+  };
   return {
     runtime: "fresh",
     async getConfig(requestedBackend?: ExtensionConfig["backend"]) {
       const globals = globalThis as unknown as FreshGlobals;
-      const nodeRendererPath = NODE_RENDERER_FILE;
+      const root = globals.CODE_NAV_ROOT ?? "";
+      const globalConfig = globals.CODE_NAV_GLOBAL_CONFIG ?? "";
+      const globalRoot = globalConfig.replace(/[\\/][^\\/]*$/, "");
+      const resolvedConfig = root
+        ? await resolveProjectConfig(root, readFile, globalRoot || undefined)
+        : null;
+      const backend =
+        requestedBackend ??
+        globals.CODE_NAV_BACKEND ??
+        resolvedConfig?.config.defaults?.backend ??
+        DEFAULT_CONFIG.backend;
+      for (const warning of resolvedConfig?.warnings ?? []) {
+        if (warned.has(warning)) continue;
+        warned.add(warning);
+        console.warn(`[code-graph] ${warning}`);
+      }
+      const resolvedBackend = resolvedConfig
+        ? backendConfig(resolvedConfig.config, backend)
+        : null;
+      const paths = resolvedConfig?.paths;
       return {
-        backend: requestedBackend ?? globals.CODE_NAV_BACKEND ?? DEFAULT_CONFIG.backend,
-        source: globals.CODE_NAV_SOURCE ?? DEFAULT_CONFIG.source,
+        backend,
+        source:
+          globals.CODE_NAV_SOURCE ??
+          resolvedConfig?.config.defaults?.source ??
+          DEFAULT_CONFIG.source,
         cbmBaseUrl: cbmBase(),
-        project: globals.CODE_NAV_PROJECT ?? DEFAULT_CONFIG.project,
-        symbolEntry: globals.CODE_NAV_SYMBOL_ENTRY ?? DEFAULT_CONFIG.symbolEntry,
-        workspaceRoot: globals.CODE_NAV_ROOT ?? "",
-        configPath: globals.CODE_NAV_CONFIG ?? TEAM_CONFIG_FILE,
-        cssPath: CSS_CONFIG_FILE,
-        nodeRendererPath,
+        project:
+          resolvedBackend?.project ||
+          globals.CODE_NAV_PROJECT ||
+          DEFAULT_CONFIG.project,
+        symbolEntry:
+          resolvedBackend?.symbolEntry ||
+          globals.CODE_NAV_SYMBOL_ENTRY ||
+          DEFAULT_CONFIG.symbolEntry,
+        workspaceRoot: root,
+        configPath: globals.CODE_NAV_CONFIG ?? paths?.jsonc ?? TEAM_CONFIG_FILE,
+        cssPath: paths?.workspaceCss ?? CSS_CONFIG_FILE,
+        nodeRendererPath: paths?.renderer ?? NODE_RENDERER_FILE,
         globalConfigPath: globals.CODE_NAV_GLOBAL_CONFIG ?? "",
         globalCssPath: globals.CODE_NAV_GLOBAL_CSS ?? "",
         globalRendererPath: globals.CODE_NAV_GLOBAL_RENDERER ?? "",

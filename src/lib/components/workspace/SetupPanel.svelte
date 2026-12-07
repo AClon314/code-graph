@@ -185,8 +185,9 @@
             {/if}
           </div>
           <span class="hint">
-            Global &lt; Project &lt; .code-graph.config.*. Symlink the global files
-            to hidden project files to override the team config completely.
+            Global &lt; Workspace. Inside a workspace, `.code-graph.config.*`
+            replaces `code-graph.config.*` when both exist; the visible file is
+            ignored with a console warning.
           </span>
         </div>
       {/if}

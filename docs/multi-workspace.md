@@ -153,8 +153,10 @@ The editor workspace root is **not** a cbm project name. A mapping is required:
 
 1. **Explicit setting** (simplest): extend `codeGraph` configuration with
    `codeGraph.projects: [{ root, project }]`, or a JSON map.
-2. **Workspace metadata**: a `.code-graph.config.jsonc` next to the root, so both
-   VS Code and Fresh read the same file.
+2. **Workspace metadata**: the visible `code-graph.config.jsonc` next to the
+   root, so both VS Code and Fresh read the same tracked file. The hidden
+   `.code-graph.config.jsonc` is a personal full replacement, not a third
+   merged layer.
 3. **cbm introspection**: query cbm's project list and match by path/name.
 4. **Heuristic**: folder basename equals cbm project name; acceptable only as a
    fallback with a visible warning.

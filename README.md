@@ -104,8 +104,9 @@ qualified names and `#id` remain accepted. See
 - Background click clears selection; a drag beyond 4 px is panning, not a click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
-- Double-click a node opens its source location. Click an edge to highlight it;
-  a node or background click clears the edge highlight.
+- Double-click a node opens its source location. Click an edge to highlight it
+  and reveal a missing endpoint without changing zoom; a node or background
+  click clears the edge highlight.
 - The `{MD}` button opens **forAI**: raw Markdown, rendered preview, or JSON.
   Selecting a node does not open it; if open, selection refreshes it.
 - Text selection is native: `Ctrl/Cmd+C` is not intercepted while text is
@@ -145,27 +146,28 @@ dismissed without hiding the console error.
 
 ## Configuration
 
-Configuration is layered, lowest to highest:
+Configuration has two levels, lowest to highest:
 
 ```text
 $XDG_CONFIG_HOME/code-graph/code-graph.config.{jsonc,css,mjs}
-code-graph.config.{jsonc,css,mjs}
-.code-graph.config.{jsonc,css,mjs}
+code-graph.config.{jsonc,css,mjs}  OR  .code-graph.config.{jsonc,css,mjs}
 ```
 
-Precedence is `global < project < .code-graph.config.*`. JSONC is deep-merged,
-stylesheets are separate `<link>`s in order, and the nearest existing renderer
-wins. The per-file `priority` and project-level `backend` keys are ignored;
-backend is chosen in Setup/CLI.
+The visible and hidden workspace files are alternatives at the same level, not
+extra layers. When both exist, only `.code-graph.config.*` is used and a
+console warning names the ignored visible file. JSONC deep-merges global with
+that one workspace file; CSS loads global plus the chosen workspace file; the
+renderer uses hidden > visible > global.
 
 ```jsonc
 // code-graph.config.jsonc
 {
+  "version": 1,
+  "defaults": { "backend": "cbm", "source": "cbm" },
   "backends": {
-    "cbm": { "project": "gpen-js" },
+    "cbm": { "project": "gpen-js", "symbolEntry": "" },
     "scip": { "project": "gpen-js-scip" }
-  },
-  "symbolEntry": ""
+  }
 }
 ```
 

@@ -34,7 +34,7 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
   文件读写/重启 cbm 走 code-graph 的 Vite Node 中间件。
 - `/rpc` 只读；删除项目走 `DELETE /api/project`。cbm HTTP 接口保持与
   upstream 一致，非 cbm 能力放 code-graph 自己的 Node 服务。
-- 配置优先级：`软件自带 < Global Config < Project Config < .code-graph.config.*`。
+- 配置优先级：`内置默认 < Global Config < Workspace Config`。Workspace 内 `.code-graph.config.*` 存在时替代可见文件；两者同时存在只使用隐藏文件并输出 warning。JSONC 不再做可见/隐藏合并。
   CSS 用独立 `<link>` 走原生 cascade；JSONC 深合并；MJS 取每层首个存在的文件。
 - 主题只用 `--cg-*` / `--vscode-*` / `--code-graph-*` token；
   不在组件里硬编码颜色、圆角、字号、边宽。

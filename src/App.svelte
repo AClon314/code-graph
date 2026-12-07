@@ -513,7 +513,7 @@
         applyConfigStyles(config.styleUrls);
         nodeRender = await loadNodeHtmlRenderer(config.nodeRendererUrl);
         if (disposed) return;
-        if (!stored?.project && config.project) codeGraph.setup.project = config.project;
+        if (config.project) codeGraph.setup.project = config.project;
         if (!stored?.path && config.symbolEntry) codeGraph.setup.entry = config.symbolEntry;
       } catch (cause) {
         console.error("[code-graph] config load failed", cause);
@@ -525,7 +525,7 @@
       if (disposed) return;
       const urlPath = typeof window === "undefined" ? null : parseGraphPath(window.location.search);
       if (codeGraph.setup.source === "cbm") {
-        await loadProjects(!urlPath && !stored?.path && !stored?.project);
+        await loadProjects(!urlPath && !stored?.path);
       }
       if (disposed) return;
       if (stored?.path) applyGlobalPathToState(codeGraph, stored.path);

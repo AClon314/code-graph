@@ -4,30 +4,36 @@
  *
  * Layer order (lowest to highest):
  *   global config dir        `$XDG_CONFIG_HOME/code-graph/` (Linux default)
- *   project config           `<workspace>/code-graph.config.*`
- *   project hidden config    `<workspace>/.code-graph.config.*`
+ *   workspace config         `<workspace>/code-graph.config.*`
+ *                            or `<workspace>/.code-graph.config.*`
  *
- * JSONC files are deep-merged at runtime; CSS layers are loaded as separate
- * stylesheet links in the same order (browser cascade); the node renderer uses
- * the highest layer that supplies an existing module. The result is never
- * written back. When no JSONC exists, the project config, CSS and default
- * renderer are created.
+ * The visible and hidden workspace files are alternatives at the same level:
+ * when both exist only the hidden file is read. JSONC merges global + that one
+ * workspace file; CSS loads global + the chosen workspace file; the renderer
+ * uses hidden > visible > global. The result is never written back. When no
+ * workspace JSONC exists, the visible config, CSS and default renderer are
+ * created.
  */
 
 import { DEFAULT_NODE_RENDERER, NODE_RENDERER_FILE } from "./node-renderer";
 
 export type ConfigBackend = "cbm" | "scip";
-export type ConfigLayer = "global" | "project" | "personal";
+export type ConfigLayer = "global" | "workspace";
 
 export interface BackendConfig {
   project?: string;
   symbolEntry?: string;
 }
 
+export interface DefaultsConfig {
+  backend?: ConfigBackend;
+  source?: "computed" | "cbm";
+}
+
 export interface ProjectConfig {
-  /** Fallback project for both backends. */
-  project?: string;
-  symbolEntry?: string;
+  /** Schema version for future migrations; absent means v1. */
+  version?: number;
+  defaults?: DefaultsConfig;
   backends?: Partial<Record<ConfigBackend, BackendConfig>>;
 }
 
@@ -40,6 +46,23 @@ export interface ConfigSource {
 export interface LoadedProjectConfig {
   config: ProjectConfig;
   sources: ConfigSource[];
+  /** Files that exist but lost the visible/hidden workspace decision. */
+  ignored: string[];
+  /** Human-readable diagnostics; hosts decide where to log them. */
+  warnings: string[];
+}
+
+export interface ResolvedProjectConfig extends LoadedProjectConfig {
+  paths: {
+    /** Effective workspace JSONC (hidden when present, otherwise visible). */
+    jsonc: string;
+    /** Existing stylesheets in cascade order: global, then workspace. */
+    css: string[];
+    /** Effective workspace CSS path; may not exist yet. */
+    workspaceCss: string;
+    /** Effective renderer (hidden > visible > global). */
+    renderer: string;
+  };
 }
 
 export interface ConfigPathSet {
@@ -50,8 +73,8 @@ export interface ConfigPathSet {
 
 export interface ConfigPaths {
   global: ConfigPathSet | null;
-  project: ConfigPathSet;
-  personal: ConfigPathSet;
+  visible: ConfigPathSet;
+  hidden: ConfigPathSet;
 }
 
 export const CONFIG_BASENAME = "code-graph.config";
@@ -63,6 +86,11 @@ export const PERSONAL_RENDERER_FILE = `.${CONFIG_BASENAME}.mjs`;
 export const GLOBAL_CONFIG_DIR_NAME = "code-graph";
 
 export const TEAM_CONFIG_TEMPLATE = `{
+  "version": 1,
+  "defaults": {
+    "backend": "cbm",
+    "source": "cbm"
+  },
   "backends": {
     // "cbm": { "project": "my-cbm-project" },
     // "scip": { "project": "my-scip-project" }
@@ -103,7 +131,7 @@ function pathSet(root: string): ConfigPathSet {
   };
 }
 
-function personalPathSet(root: string): ConfigPathSet {
+function hiddenPathSet(root: string): ConfigPathSet {
   return {
     jsonc: joinPath(root, PERSONAL_CONFIG_FILE),
     css: joinPath(root, PERSONAL_CSS_CONFIG_FILE),
@@ -128,19 +156,19 @@ export function globalConfigRoot(
   return joinPath(base, GLOBAL_CONFIG_DIR_NAME);
 }
 
-/** Canonical paths for all three config layers. */
+/** Canonical global + workspace paths. */
 export function configPaths(root: string, globalRoot?: string): ConfigPaths {
   return {
     global: globalRoot ? pathSet(globalRoot) : null,
-    project: pathSet(root),
-    personal: personalPathSet(root),
+    visible: pathSet(root),
+    hidden: hiddenPathSet(root),
   };
 }
 
 /** Project-only paths, kept for callers that only need the workspace pair. */
-export function projectConfigPaths(root: string): { team: string; personal: string } {
+export function projectConfigPaths(root: string): { visible: string; hidden: string } {
   const paths = configPaths(root);
-  return { team: paths.project.jsonc, personal: paths.personal.jsonc };
+  return { visible: paths.visible.jsonc, hidden: paths.hidden.jsonc };
 }
 
 /** Absolute path of the canonical renderer for a workspace. */
@@ -148,7 +176,7 @@ export function nodeRendererPath(root: string): string {
   return joinPath(root, NODE_RENDERER_FILE);
 }
 
-/** Pick the highest existing layer that supplies `code-graph.config.mjs`. */
+/** Pick the effective renderer: hidden > visible > global. */
 export async function resolveNodeRendererPath(
   root: string,
   readFile: (path: string) => string | null | Promise<string | null>,
@@ -156,8 +184,8 @@ export async function resolveNodeRendererPath(
 ): Promise<string> {
   const paths = configPaths(root, globalRoot);
   const candidates = [
-    paths.personal.renderer,
-    paths.project.renderer,
+    paths.hidden.renderer,
+    paths.visible.renderer,
     paths.global?.renderer,
   ].filter((path): path is string => Boolean(path));
 
@@ -169,48 +197,143 @@ export async function resolveNodeRendererPath(
       // An unreadable candidate behaves like a missing one.
     }
   }
-  return paths.project.renderer;
+  return paths.visible.renderer;
 }
 
-/** Load and merge all JSONC layers. Missing files are reported in `sources`. */
+function isNonEmpty(text: string | null): text is string {
+  return text !== null && text.trim() !== "";
+}
+
+function addIgnored(
+  ignored: string[],
+  warnings: string[],
+  ignoredPath: string,
+  selectedPath: string,
+): void {
+  if (!ignored.includes(ignoredPath)) ignored.push(ignoredPath);
+  const warning = `ignoring ${ignoredPath} because ${selectedPath} exists`;
+  if (!warnings.includes(warning)) warnings.push(warning);
+}
+
+async function readText(
+  readFile: (path: string) => string | null | Promise<string | null>,
+  path: string | undefined,
+): Promise<string | null> {
+  if (!path) return null;
+  try {
+    return await readFile(path);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load global + one workspace JSONC layer.
+ *
+ * The visible `code-graph.config.jsonc` and hidden `.code-graph.config.jsonc`
+ * are alternatives at the same level, not two layers: when both exist only
+ * the hidden file is read. There is no cross-file merge between them.
+ */
 export async function loadProjectConfig(
   root: string,
   readFile: (path: string) => string | null | Promise<string | null>,
   globalRoot?: string,
 ): Promise<LoadedProjectConfig> {
   const paths = configPaths(root, globalRoot);
-  const layers: Array<{ path: string; layer: ConfigLayer }> = [
-    ...(paths.global ? [{ path: paths.global.jsonc, layer: "global" as const }] : []),
-    { path: paths.project.jsonc, layer: "project" },
-    { path: paths.personal.jsonc, layer: "personal" },
-  ];
   const sources: ConfigSource[] = [];
+  const ignored: string[] = [];
+  const warnings: string[] = [];
   let merged: ProjectConfig = {};
 
-  for (const entry of layers) {
-    let text: string | null;
-    try {
-      text = await readFile(entry.path);
-    } catch (cause) {
-      throw new ProjectConfigError(entry.path, "cannot read config", cause);
-    }
-    if (text === null || text.trim() === "") {
-      sources.push({ path: entry.path, layer: entry.layer, found: false });
-      continue;
-    }
+  const parse = async (path: string, text: string): Promise<ProjectConfig> => {
     let parsed: unknown;
     try {
       parsed = parseJsonc(text);
     } catch (cause) {
-      throw new ProjectConfigError(entry.path, "invalid JSONC", cause);
+      throw new ProjectConfigError(path, "invalid JSONC", cause);
     }
     if (!isRecord(parsed)) {
-      throw new ProjectConfigError(entry.path, "top-level value must be an object");
+      throw new ProjectConfigError(path, "top-level value must be an object");
     }
-    sources.push({ path: entry.path, layer: entry.layer, found: true });
-    merged = mergeValue(merged, parsed) as ProjectConfig;
+    return parsed as ProjectConfig;
+  };
+
+  if (paths.global) {
+    const text = await readText(readFile, paths.global.jsonc);
+    sources.push({ path: paths.global.jsonc, layer: "global", found: isNonEmpty(text) });
+    if (isNonEmpty(text)) merged = mergeValue(merged, await parse(paths.global.jsonc, text)) as ProjectConfig;
   }
-  return { config: merged, sources };
+
+  const visible = await readText(readFile, paths.visible.jsonc);
+  const hidden = await readText(readFile, paths.hidden.jsonc);
+  const useHidden = isNonEmpty(hidden);
+  const useVisible = !useHidden && isNonEmpty(visible);
+  const workspacePath = useHidden ? paths.hidden.jsonc : paths.visible.jsonc;
+
+  if (useHidden && isNonEmpty(visible)) {
+    addIgnored(ignored, warnings, paths.visible.jsonc, paths.hidden.jsonc);
+  }
+  sources.push({
+    path: workspacePath,
+    layer: "workspace",
+    found: useHidden || useVisible,
+  });
+
+  if (useHidden) {
+    merged = mergeValue(merged, await parse(paths.hidden.jsonc, hidden)) as ProjectConfig;
+  } else if (useVisible) {
+    merged = mergeValue(merged, await parse(paths.visible.jsonc, visible)) as ProjectConfig;
+  }
+
+  return { config: merged, sources, ignored, warnings };
+}
+
+/** Resolve JSONC, CSS and renderer together with one workspace decision per file type. */
+export async function resolveProjectConfig(
+  root: string,
+  readFile: (path: string) => string | null | Promise<string | null>,
+  globalRoot?: string,
+): Promise<ResolvedProjectConfig> {
+  const loaded = await loadProjectConfig(root, readFile, globalRoot);
+  const paths = configPaths(root, globalRoot);
+  const ignored = [...loaded.ignored];
+  const warnings = [...loaded.warnings];
+  const css: string[] = [];
+
+  const globalCss = await readText(readFile, paths.global?.css);
+  if (globalCss !== null) css.push(paths.global!.css);
+
+  const visibleCss = await readText(readFile, paths.visible.css);
+  const hiddenCss = await readText(readFile, paths.hidden.css);
+  const useHiddenCss = hiddenCss !== null;
+  const workspaceCss = useHiddenCss ? paths.hidden.css : paths.visible.css;
+  if (useHiddenCss && visibleCss !== null) {
+    addIgnored(ignored, warnings, paths.visible.css, paths.hidden.css);
+  }
+  if (useHiddenCss) css.push(paths.hidden.css);
+  else if (visibleCss !== null) css.push(paths.visible.css);
+
+  const renderer = await resolveNodeRendererPath(root, readFile, globalRoot);
+  const hiddenRenderer = await readText(readFile, paths.hidden.renderer);
+  const visibleRenderer = await readText(readFile, paths.visible.renderer);
+  if (isNonEmpty(hiddenRenderer) && isNonEmpty(visibleRenderer)) {
+    addIgnored(ignored, warnings, paths.visible.renderer, paths.hidden.renderer);
+  }
+
+  const workspaceSource = loaded.sources.find(
+    (source) => source.layer === "workspace" && source.found,
+  );
+  return {
+    ...loaded,
+    ignored,
+    warnings,
+    paths: {
+      jsonc: workspaceSource?.path ?? paths.visible.jsonc,
+      css,
+      workspaceCss,
+      renderer,
+    },
+  };
 }
 
 /** Read/merge all layers, creating project defaults only when no JSONC exists. */
@@ -224,24 +347,28 @@ export async function loadOrCreateProjectConfig(
     ) => void | boolean | Promise<void | boolean>;
   },
   globalRoot?: string,
-): Promise<LoadedProjectConfig> {
+): Promise<ResolvedProjectConfig> {
   const loaded = await loadProjectConfig(root, io.readFile, globalRoot);
-  if (loaded.sources.some((source) => source.found)) {
+  const hasWorkspace = loaded.sources.some(
+    (source) => source.layer === "workspace" && source.found,
+  );
+  if (hasWorkspace) {
     await ensureNodeRenderer(root, loaded, io, globalRoot);
-    return loaded;
+    return resolveProjectConfig(root, io.readFile, globalRoot);
   }
 
   try {
     const paths = configPaths(root, globalRoot);
-    await io.writeFile(paths.project.jsonc, TEAM_CONFIG_TEMPLATE);
-    await io.writeFile(paths.project.css, CSS_CONFIG_TEMPLATE);
+    await io.writeFile(paths.visible.jsonc, TEAM_CONFIG_TEMPLATE);
+    await io.writeFile(paths.visible.css, CSS_CONFIG_TEMPLATE);
   } catch {
     // Read-only or trusted-mode restrictions: use defaults rather than
     // failing the whole graph panel.
-    return loaded;
+    await ensureNodeRenderer(root, loaded, io, globalRoot);
+    return resolveProjectConfig(root, io.readFile, globalRoot);
   }
   await ensureNodeRenderer(root, loaded, io, globalRoot);
-  return loadProjectConfig(root, io.readFile, globalRoot);
+  return resolveProjectConfig(root, io.readFile, globalRoot);
 }
 
 async function ensureNodeRenderer(
@@ -270,8 +397,8 @@ export function backendConfig(
   const section = config.backends?.[backend] ?? {};
   return {
     ...section,
-    project: section.project ?? config.project ?? "",
-    symbolEntry: section.symbolEntry ?? config.symbolEntry ?? "",
+    project: section.project ?? "",
+    symbolEntry: section.symbolEntry ?? "",
   };
 }
 

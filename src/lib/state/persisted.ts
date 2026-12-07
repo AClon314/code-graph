@@ -20,7 +20,6 @@ export interface PersistedUiState {
   version: 1;
   source: SourceKind;
   backend: GraphBackend;
-  project: string;
   path: string;
   view: {
     depth: number | null;
@@ -88,7 +87,6 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
     version: UI_STATE_VERSION,
     source: state.setup.source,
     backend: state.setup.backend,
-    project: state.setup.project,
     path: state.setup.path,
     view: {
       depth: state.current.view.depth,
@@ -120,7 +118,6 @@ export function parseUiState(value: unknown): PersistedUiState | null {
     version: UI_STATE_VERSION,
     source: oneOf(setup.source, SOURCES, "computed"),
     backend: oneOf(setup.backend, BACKENDS, "cbm"),
-    project: text(setup.project, ""),
     path: text(setup.path, ""),
     view: {
       depth: depth(view.depth, null),
@@ -150,8 +147,6 @@ export function parseUiState(value: unknown): PersistedUiState | null {
 export function restoreUiState(state: GraphUiState, stored: PersistedUiState): void {
   state.setup.source = stored.source;
   state.setup.backend = stored.backend;
-  if (stored.project) state.setup.project = stored.project;
-  state.setup.refProject = state.setup.project;
   state.current.view.mode = stored.view.mode;
   state.current.view.focusArmed = stored.view.mode === "focus";
   state.current.view.lockAnchorId = undefined;

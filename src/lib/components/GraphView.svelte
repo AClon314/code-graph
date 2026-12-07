@@ -23,6 +23,7 @@
   import {
     boundsForNodes,
     centerOnNode,
+    edgeRevealTarget,
     fitRect,
     panBy,
     zoomAt,
@@ -407,14 +408,32 @@
     );
   }
 
-  function onEdgeClick(event: MouseEvent, edge: { id: string }): void {
+  function onEdgeClick(event: MouseEvent, edge: { id: string; source: string; target: string }): void {
     event.preventDefault();
     event.stopPropagation();
+    if (!svgEl) return;
     if (dragged) {
       dragged = false;
       return;
     }
     selectedEdgeId = edge.id;
+
+    // Keep the original reveal behavior: if one endpoint is off-screen,
+    // centre it without changing the zoom level.
+    const source = layout?.nodes.find((node) => node.id === edge.source);
+    const target = layout?.nodes.find((node) => node.id === edge.target);
+    if (!source || !target) return;
+    const viewport = {
+      width: svgEl.clientWidth || 800,
+      height: svgEl.clientHeight || 500,
+    };
+    const reveal = edgeRevealTarget(source, target, zoomTransform(svgEl), viewport);
+    if (!reveal) return;
+    const focusId = reveal === "source" ? edge.source : edge.target;
+    const focus = nodeById.get(focusId);
+    if (!focus) return;
+    focusNode(focusId);
+    onselect(focus);
   }
 
   /** Return a full-graph, unzoomed SVG clone for copy or download. */

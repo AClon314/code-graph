@@ -3,6 +3,8 @@ import { CSS_CONFIG_TEMPLATE, TEAM_CONFIG_TEMPLATE } from "./config";
 import { DEFAULT_NODE_RENDERER } from "./node-renderer";
 
 export const JSON_CONFIG_TEMPLATE = `{
+  "version": 1,
+  "defaults": { "backend": "cbm", "source": "cbm" },
   "backends": {}
 }
 `;

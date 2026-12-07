@@ -67,10 +67,19 @@ tree-sitter 逐文件语法扫描
 - [x] LOD / 文件聚合两个实验分支（`../graph-ui-lod`、`../graph-ui-agg`）
 - [x] 文件级聚合验证：`218 nodes / 549 edges`，比 1,442 符号节点更适合默认全仓库视图
 - [x] 移除重复的画布面包屑与底部 camera island（Fit / Centre / Zoom）；path bar 已承担位置显示，导航回到底栏/操作栏
+- [x] 配置层收敛为 `built-in < global < workspace`；workspace 内隐藏文件替代可见文件并返回 warning；Browser/Fresh 也读取 JSONC；启动时 config project 不再被旧 UI storage 覆盖
 
 ---
 
 ## 2. P0 — 数据与契约（先做，不先做 UI）
+
+### P0.5 — 配置重构（进行中）
+
+- [ ] 删除 runtime storage 中仍属于持久配置的字段；只保留 session/UI 状态
+- [ ] 统一 schema：`defaults / backends / graph / symbols / platform`，删掉 VS Code settings 与 JSONC 的同义字段
+- [ ] `view` 拆成 `granularity` + `treeBy`，默认 `symbol + none`；`module` 等后端提供真实 module path
+- [ ] symbol filter：已知 kind + `other`，未知默认可见；在投影前过滤
+- [ ] Setup 显示 effective / ignored 配置路径，而不只显示可见路径
 
 目标：让 UI 有“文件/文件夹”实体和带 kind 的文件级边。
 

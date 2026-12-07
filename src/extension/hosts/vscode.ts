@@ -16,7 +16,6 @@ import {
   globalConfigRoot,
   loadOrCreateProjectConfig,
   projectConfigPaths,
-  resolveNodeRendererPath,
   type ProjectConfig,
 } from "../../lib/config";
 import { NODE_RENDERER_FILE } from "../../lib/node-renderer";
@@ -33,6 +32,7 @@ interface EndpointEntry {
 
 let endpoint: EndpointEntry | null = null;
 let activeWebview: vscode.WebviewPanel | null = null;
+const warnedConfig = new Set<string>();
 
 /** The panel currently hosting the graph; used to turn workspace files into webview URLs. */
 export function setActiveGraphWebview(panel: vscode.WebviewPanel | null): void {
@@ -60,13 +60,19 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
   return {
     runtime: "vscode",
     async getConfig(requestedBackend?: GraphBackend) {
-      const activeBackend = requestedBackend ?? backend;
       const configuration = vscode.workspace.getConfiguration("codeGraph");
       const fallbackProject = configuration.get<string>(
         "project",
         DEFAULT_CONFIG.project,
       );
       const projectConfig = await readProjectConfig();
+      const activeBackend =
+        requestedBackend ?? projectConfig.config.defaults?.backend ?? backend;
+      for (const warning of projectConfig.warnings) {
+        if (warnedConfig.has(warning)) continue;
+        warnedConfig.add(warning);
+        console.warn(`[code-graph] ${warning}`);
+      }
       const resolved = backendConfig(projectConfig.config, activeBackend);
       const configuredSource = configuration.get<string>("source", "cbm");
       const source: ExtensionConfig["source"] =
@@ -165,6 +171,8 @@ interface HostProjectConfig {
   globalRendererPath: string;
   styleUrls: string[];
   nodeRendererUrl: string;
+  warnings: string[];
+  ignored: string[];
 }
 
 async function readProjectConfig(): Promise<HostProjectConfig> {
@@ -172,7 +180,7 @@ async function readProjectConfig(): Promise<HostProjectConfig> {
   if (!folder) {
     return {
       config: {},
-      configPath: projectConfigPaths("").team.replace(/^\//, ""),
+      configPath: projectConfigPaths("").visible.replace(/^\//, ""),
       cssPath: CSS_CONFIG_FILE,
       nodeRendererPath: NODE_RENDERER_FILE,
       globalConfigPath: "",
@@ -180,6 +188,8 @@ async function readProjectConfig(): Promise<HostProjectConfig> {
       globalRendererPath: "",
       styleUrls: [],
       nodeRendererUrl: "",
+      warnings: [],
+      ignored: [],
     };
   }
   const root = folder.uri.fsPath;
@@ -217,27 +227,27 @@ async function readProjectConfig(): Promise<HostProjectConfig> {
     globalRoot,
   );
   const paths = configPaths(root, globalRoot);
-  const renderer = await resolveNodeRendererPath(root, readFile, globalRoot);
   const webview = activeWebview?.webview;
   const rendererUri = webview
-    ? webview.asWebviewUri(vscode.Uri.file(renderer)).toString()
+    ? webview.asWebviewUri(vscode.Uri.file(loaded.paths.renderer)).toString()
     : "";
   const styleUrls: string[] = [];
-  for (const path of [paths.global?.css, paths.project.css, paths.personal.css]) {
-    if (!path || !webview) continue;
-    if ((await readFile(path)) === null) continue;
+  for (const path of loaded.paths.css) {
+    if (!webview) continue;
     styleUrls.push(webview.asWebviewUri(vscode.Uri.file(path)).toString());
   }
   return {
     config: loaded.config,
-    configPath: relative(paths.project.jsonc),
-    cssPath: relative(paths.project.css),
-    nodeRendererPath: relative(renderer),
+    configPath: relative(loaded.paths.jsonc),
+    cssPath: relative(loaded.paths.workspaceCss),
+    nodeRendererPath: relative(loaded.paths.renderer),
     globalConfigPath: paths.global?.jsonc ?? "",
     globalCssPath: paths.global?.css ?? "",
     globalRendererPath: paths.global?.renderer ?? "",
     styleUrls,
     nodeRendererUrl: rendererUri,
+    warnings: loaded.warnings,
+    ignored: loaded.ignored,
   };
 }
 
