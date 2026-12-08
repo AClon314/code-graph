@@ -5,6 +5,7 @@ import {
   groupEdgePaths,
   MAX_SVG_EDGE_BATCH_EDGES,
   nearestEdge,
+  partitionEdges,
 } from "../src/lib/graph/edge-layer";
 import type { LaidOutEdge } from "../src/lib/graph/layout";
 
@@ -30,6 +31,22 @@ const edges: LaidOutEdge[] = [
 ];
 
 describe("edge layer", () => {
+  test("keeps selected/related edges individual and batches the rest", () => {
+    const related = {
+      activeId: "a",
+      nodes: new Set(["a", "b"]),
+      edges: new Set(["a-b"]),
+      directNodes: new Set(["b"]),
+      directEdges: new Set(["a-b"]),
+      pathNodes: new Set<string>(),
+      pathEdges: new Set<string>(),
+      directRoles: new Map(),
+    };
+    const parts = partitionEdges(edges, related, "a-c");
+    expect(parts.individual.map((edge) => edge.id)).toEqual(["a-b", "a-c"]);
+    expect(parts.batch.map((edge) => edge.id)).toEqual(["b-c"]);
+  });
+
   test("groups edges by kind while keeping every path", () => {
     const groups = groupEdgePaths(edges, (id) => (id === "b-c" ? "IMPORTS" : "CALLS"));
     expect(groups.map((group) => [group.kind, group.count])).toEqual([

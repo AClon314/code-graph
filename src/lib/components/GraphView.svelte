@@ -20,7 +20,7 @@
     nodeRelationshipClass,
     selectionRelation,
   } from "../graph/selection";
-  import { nearestEdge } from "../graph/edge-layer";
+  import { edgeBatchMode, nearestEdge, partitionEdges } from "../graph/edge-layer";
   import {
     boundsForNodes,
     centerOnNode,
@@ -32,6 +32,7 @@
   import { collapseFileGraph } from "../graph/collapse";
   import { shortQualifiedName } from "../graph/node-label";
   import { kindClass } from "../graph/markup";
+  import CanvasEdgeLayer from "./CanvasEdgeLayer.svelte";
   import EdgeLayer from "./EdgeLayer.svelte";
   import {
     buildNodeRenderContext,
@@ -155,6 +156,10 @@
     if (!culled) return layout.edges;
     return layout.edges.filter((edge) => edgeIntersectsViewport(edge));
   });
+  const edgePartition = $derived(partitionEdges(visibleEdges, related, selectedEdgeId));
+  const canvasMode = $derived(
+    edgeBatchMode(visibleEdges.length) === "canvas" && exportDepth === 0,
+  );
   const visibleFolders = $derived.by(() => {
     const folders = layout?.folders ?? [];
     if (!culled) return folders;
@@ -456,15 +461,13 @@
   /** Return a full-graph, unzoomed SVG clone for copy or download. */
   export async function snapshotSvg(): Promise<SVGSVGElement | null> {
     if (!svgEl) return null;
-    const expanded = culled;
-    if (expanded) {
-      exportDepth += 1;
-      await tick();
-    }
+    // Force the DOM renderer for one tick so Canvas-only edges are included.
+    exportDepth += 1;
+    await tick();
     try {
       return cloneSnapshot();
     } finally {
-      if (expanded) exportDepth = Math.max(0, exportDepth - 1);
+      exportDepth = Math.max(0, exportDepth - 1);
     }
   }
 
@@ -524,6 +527,13 @@
 </script>
 
 <div class="graph-board">
+  {#if canvasMode}
+    <CanvasEdgeLayer
+      edges={edgePartition.batch}
+      {transform}
+      dimmed={Boolean(related)}
+    />
+  {/if}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <svg
@@ -675,7 +685,9 @@
         {/if}
 
         <EdgeLayer
-          edges={visibleEdges}
+          edges={edgePartition.individual}
+          batchEdges={edgePartition.batch}
+          {canvasMode}
           {edgeById}
           selection={related}
           {selectedEdgeId}

@@ -1,3 +1,4 @@
+import type { SelectionRelation } from "./selection";
 import type { LaidOutEdge } from "./layout";
 
 export interface EdgeBatch {
@@ -10,6 +11,32 @@ export interface EdgeBatch {
 }
 
 export const MAX_SVG_EDGE_BATCH_EDGES = 2000;
+
+export interface EdgePartition {
+  individual: LaidOutEdge[];
+  batch: LaidOutEdge[];
+}
+
+/** Selected, direct and path edges stay individual; the rest can be batched. */
+export function partitionEdges(
+  edges: LaidOutEdge[],
+  selection: SelectionRelation | null,
+  selectedEdgeId: string,
+): EdgePartition {
+  if (!selection) {
+    return {
+      individual: edges.filter((edge) => edge.id === selectedEdgeId),
+      batch: edges.filter((edge) => edge.id !== selectedEdgeId),
+    };
+  }
+  const individual: LaidOutEdge[] = [];
+  const batch: LaidOutEdge[] = [];
+  for (const edge of edges) {
+    if (selection.edges.has(edge.id) || edge.id === selectedEdgeId) individual.push(edge);
+    else batch.push(edge);
+  }
+  return { individual, batch };
+}
 
 function pathFor(edge: LaidOutEdge): string {
   if (edge.points.length === 0) return "";
