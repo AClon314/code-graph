@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount } from "svelte";
   import { pointer, select } from "d3-selection";
   import {
     zoom,
@@ -21,6 +21,7 @@
     selectionRelation,
   } from "../graph/selection";
   import { edgeBatchMode, nearestEdge, partitionEdges } from "../graph/edge-layer";
+  import { renderGraphLayoutSvg } from "../graph/svg";
   import {
     boundsForNodes,
     centerOnNode,
@@ -93,8 +94,6 @@
   let dragged = false;
   let fitCycle = $state<{ id: string; stage: 1 | 2 }>({ id: "", stage: 1 });
   let viewportSize = $state({ width: 800, height: 500 });
-  /** Export must include the whole graph, never only the culled viewport. */
-  let exportDepth = $state(0);
   let selectedEdgeId = $state("");
 
   const markerId = "orchgraph-arrow";
@@ -145,7 +144,7 @@
   const graphTitle = $derived(
     displayData.repository ? "repository" : displayData.root || "all entries",
   );
-  const culled = $derived(Boolean(layout && displayData.nodes.length > 600 && exportDepth === 0));
+  const culled = $derived(Boolean(layout && displayData.nodes.length > 600));
   const visibleNodes = $derived.by(() => {
     if (!layout) return [];
     if (!culled) return layout.nodes;
@@ -157,9 +156,7 @@
     return layout.edges.filter((edge) => edgeIntersectsViewport(edge));
   });
   const edgePartition = $derived(partitionEdges(visibleEdges, related, selectedEdgeId));
-  const canvasMode = $derived(
-    edgeBatchMode(visibleEdges.length) === "canvas" && exportDepth === 0,
-  );
+  const canvasMode = $derived(edgeBatchMode(visibleEdges.length) === "canvas");
   const visibleFolders = $derived.by(() => {
     const folders = layout?.folders ?? [];
     if (!culled) return folders;
@@ -458,36 +455,22 @@
     );
   }
 
-  /** Return a full-graph, unzoomed SVG clone for copy or download. */
-  export async function snapshotSvg(): Promise<SVGSVGElement | null> {
-    if (!svgEl) return null;
-    // Force the DOM renderer for one tick so Canvas-only edges are included.
-    exportDepth += 1;
-    await tick();
-    try {
-      return cloneSnapshot();
-    } finally {
-      exportDepth = Math.max(0, exportDepth - 1);
-    }
-  }
-
-  function cloneSnapshot(): SVGSVGElement | null {
-    if (!svgEl) return null;
-    const clone = svgEl.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
-    clone.querySelector(".graph-viewport")?.removeAttribute("transform");
-
-    if (layout) {
-      const width = Math.max(Math.ceil(layout.width), 1);
-      const height = Math.max(Math.ceil(layout.height), 1);
-      clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      clone.setAttribute("width", String(width));
-      clone.setAttribute("height", String(height));
-      clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    }
-
-    return clone;
+  /** Return a full-graph, unzoomed SVG snapshot for copy or download. */
+  export function snapshotSvg(): SVGSVGElement | null {
+    if (!layout) return null;
+    const markup = renderGraphLayoutSvg(displayData, layout, {
+      project: projectName,
+      selection: related,
+      selectedId,
+      selectedEdgeId,
+      nodeHtml: nodeRender
+        ? (node) => nodeRender(buildNodeRenderContext(node, displayData, projectName))
+        : undefined,
+      includeStyle: false,
+    });
+    const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
+    const root = parsed.documentElement;
+    return root?.nodeName.toLowerCase() === "svg" ? (root as unknown as SVGSVGElement) : null;
   }
 
   function onPointerDown(event: PointerEvent): void {

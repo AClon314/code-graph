@@ -142,7 +142,7 @@ tree-sitter 逐文件语法扫描
 - [ ] `CardLayer`：HTML 文件卡片池，`content-visibility`，只保留可见 + 预取；放在 snapshot 解耦之后，先只对标准节点启用，custom renderer 继续走 foreignObject。
 - [x] `EdgeLayer`（SVG 批次）：按 kind 合并为每 kind 一条 path；选中/直系/路径边保留单条 polyline；边命中改为图坐标 `nearestEdge`，不再为每条边生成透明 hit path。当前 3,368 条边 → 4 条批次 path + 4 条箭头 path。
 - [x] `EdgeLayer`（大图）：>2,000 条时切 Canvas2D；Canvas 画批次边 + 手工箭头，缩放/平移重绘，导出时临时切回 SVG 批次。
-- [ ] SVG snapshot 与实时图层解耦：复用已有的 `lib/graph/svg.ts` `renderGraphSvg`（纯数据渲染）和 `svg-export.ts` 主题序列化，补 folder/compound、custom renderer、direction/algorithm；复制和下载不再 clone 实时 DOM。标准节点用 `<rect> + <text>`，只有 custom renderer 才用 `foreignObject`。CardLayer / Canvas2D 不参与导出。
+- [x] SVG snapshot 与实时图层解耦：`renderGraphLayoutSvg()` 直接消费当前 layout，补 folder/compound、custom renderer、selection/direct markers；`GraphView.snapshotSvg()` 用纯 markup + DOMParser，不再 clone 实时 DOM。标准节点 `<rect> + <text>`，只有 custom renderer 用 `foreignObject`；e2e 验证下载 SVG。
 - [x] `tree.ts` 文件夹分组，`layout.ts` 改 compound：
   - `elk.direction: RIGHT`
   - `elk.hierarchyHandling: INCLUDE_CHILDREN`
