@@ -247,7 +247,7 @@ describe("project config creation", () => {
       `${root}/code-graph.config.mjs`,
     ]);
     expect(written[`${root}/${CSS_CONFIG_FILE}`]).toBe(CSS_CONFIG_TEMPLATE);
-    expect(written[`${root}/code-graph.config.mjs`]).toContain("renderNodeHtml");
+    expect(written[`${root}/code-graph.config.mjs`]).toContain("renderNodeText");
     expect(loaded.sources).toEqual([
       { path: `${globalRoot}/${TEAM_CONFIG_FILE}`, layer: "global", found: false },
       { path: `${root}/${TEAM_CONFIG_FILE}`, layer: "workspace", found: true },

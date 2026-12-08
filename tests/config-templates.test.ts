@@ -11,7 +11,8 @@ describe("config file templates", () => {
     expect(configTemplateForPath("/repo/code-graph.config.jsonc")).toBe(TEAM_CONFIG_TEMPLATE);
     expect(configTemplateForPath("/repo/.code-graph.config.json")).toBe(JSON_CONFIG_TEMPLATE);
     expect(configTemplateForPath("CODE-GRAPH.CONFIG.CSS")).toBe(CSS_CONFIG_TEMPLATE);
-    expect(configTemplateForPath("/repo/code-graph.config.mjs")).toContain("renderNodeHtml");
+    expect(configTemplateForPath("/repo/code-graph.config.mjs")).toContain("renderNodeText");
+    expect(configTemplateForPath("/repo/code-graph.config.mjs")).not.toContain("renderNodeHtml");
     expect(configTemplateForPath("/repo/.code-graph.config.js")).toContain("renderNodeText");
   });
 

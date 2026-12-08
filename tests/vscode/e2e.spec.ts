@@ -44,7 +44,7 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
 
   await expect(app.getByRole("button", { name: "Code Graph setup" })).toBeVisible();
 
-  await expect(app.locator(".code-graph-node-html .node-card").first()).toBeVisible({
+  await expect(app.locator(".code-graph-card").first()).toBeVisible({
     timeout: 30_000,
   });
   const firstNode = app.getByRole("button", { name: /useAlias/ }).first();

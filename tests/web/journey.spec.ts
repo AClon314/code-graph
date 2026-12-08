@@ -132,7 +132,7 @@ test("input route opens the node renderer editor", async ({ page }, testInfo) =>
     const file = fileURLToPath(new URL("../../code-graph.config.mjs", import.meta.url));
     await page.goto(`/input?path=${file}&theme=dark`);
     await expect(page.getByRole("heading", { name: "code-graph.config.mjs" })).toBeVisible();
-    await expect(page.locator(".cm-content")).toContainText("renderNodeHtml");
+    await expect(page.locator(".cm-content")).toContainText("renderNodeText");
     await expect(page.locator("link[data-code-graph-config]")).toHaveCount(2);
   });
 

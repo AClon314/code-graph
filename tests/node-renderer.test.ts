@@ -42,11 +42,9 @@ describe("node renderer context", () => {
 
   test("runs both exported functions from the workspace module", async () => {
     const module = (await import(`../${NODE_RENDERER_FILE}?test=${Date.now()}`)) as {
-      renderNodeHtml: (context: ReturnType<typeof buildNodeRenderContext>) => string;
       renderNodeText: (context: ReturnType<typeof buildNodeRenderContext>) => string;
     };
     const context = buildNodeRenderContext(data.nodes[0]!, data, "demo");
-    expect(module.renderNodeHtml(context)).toContain("node-card");
     expect(module.renderNodeText(context)).toBe("main\nsrc/main.ts:3");
   });
 
@@ -56,7 +54,7 @@ describe("node renderer context", () => {
       "utf8",
     );
     expect(actual).toBe(DEFAULT_NODE_RENDERER);
-    expect(actual).toContain("export function renderNodeHtml");
+    expect(actual).not.toContain("export function renderNodeHtml");
     expect(actual).toContain("export function renderNodeText");
     expect(actual).toContain("@typedef {Object} NodeRenderContext");
   });

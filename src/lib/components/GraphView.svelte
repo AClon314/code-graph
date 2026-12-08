@@ -31,10 +31,10 @@
     zoomAt,
   } from "../graph/camera";
   import { collapseFileGraph } from "../graph/collapse";
-  import { shortQualifiedName } from "../graph/node-label";
   import { kindClass } from "../graph/markup";
   import CanvasEdgeLayer from "./CanvasEdgeLayer.svelte";
   import EdgeLayer from "./EdgeLayer.svelte";
+  import NodeCardLayer from "./NodeCardLayer.svelte";
   import {
     buildNodeRenderContext,
     type NodeHtmlRenderer,
@@ -150,6 +150,12 @@
     if (!culled) return layout.nodes;
     return layout.nodes.filter((node) => nodeIntersectsViewport(node));
   });
+  const visibleCards = $derived.by(() =>
+    visibleNodes.flatMap((positioned) => {
+      const node = nodeById.get(positioned.id);
+      return node && node.kind !== "folder" ? [{ positioned, node }] : [];
+    }),
+  );
   const visibleEdges = $derived.by(() => {
     if (!layout) return [];
     if (!culled) return layout.edges;
@@ -250,6 +256,8 @@
     updateViewport();
     const behavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.08, 4])
+      // d3's default is 0px: one pixel of hand jitter suppresses the click.
+      .clickDistance(4)
       .extent(() => {
         // clientWidth/Height are local CSS px; getBoundingClientRect would
         // include the host's DPI zoom and make fit() over-shrink the graph.
@@ -260,7 +268,20 @@
       })
       .on("zoom", (event) => {
         transform = event.transform;
-        if (event.sourceEvent) userAdjusted = true;
+        if (event.sourceEvent) {
+          userAdjusted = true;
+          // d3 zoom emits for every mousemove; only a gesture beyond the same
+          // 4px threshold as `onPointerMove` should suppress the click.
+          const source = event.sourceEvent as MouseEvent;
+          if (
+            pointerStart &&
+            typeof source.clientX === "number" &&
+            (source.type === "mousemove" || source.type === "pointermove") &&
+            Math.hypot(source.clientX - pointerStart.x, source.clientY - pointerStart.y) > 4
+          ) {
+            dragged = true;
+          }
+        }
       });
 
     zoomBehavior = behavior;
@@ -488,11 +509,25 @@
 
   function onPointerUp(): void {
     pointerStart = null;
+    // d3 suppresses the click after a real drag. Clear the marker after the
+    // click phase so the next keyboard activation is not swallowed.
+    requestAnimationFrame(() => {
+      dragged = false;
+    });
+  }
+
+  function activateNode(node: GraphViewNode): void {
+    if (dragged) {
+      dragged = false;
+      return;
+    }
+    selectedEdgeId = "";
+    onselect(node);
   }
 
   function onBackgroundClick(event: MouseEvent): void {
     const target = event.target;
-    if (target instanceof Element && target.closest(".orchgraph-node")) return;
+    if (target instanceof Element && target.closest(".code-graph-node")) return;
     if (dragged) {
       dragged = false;
       return;
@@ -582,18 +617,6 @@
       >
         <circle class="orchgraph-edge-dot" cx="4" cy="4" r="3" />
       </marker>
-      {#if layout}
-        {#each visibleNodes as positioned, index (positioned.id)}
-          <clipPath id={`orchgraph-clip-${index}`}>
-            <rect
-              x={positioned.x + 9}
-              y={positioned.y}
-              width={Math.max(positioned.width - 18, 1)}
-              height={positioned.height}
-            />
-          </clipPath>
-        {/each}
-      {/if}
     </defs>
 
     {#if layout}
@@ -677,13 +700,11 @@
           {markerId}
         />
 
-        <g class="orchgraph-nodes code-graph-nodes">
-          {#each visibleNodes as positioned, index (positioned.id)}
-            {@const node = nodeById.get(positioned.id)}
-            {#if node && node.kind !== "folder"}
+        {#if nodeRender}
+          <g class="orchgraph-nodes code-graph-nodes">
+            {#each visibleCards as { positioned, node } (node.id)}
               {@const selected = selectedId === node.id}
               {@const hit = searchHits.has(node.id)}
-              {@const subtitle = shortQualifiedName(node.qualifiedName, projectName)}
               {@const relation = related ? nodeRelation(node.id, related) : null}
               {@const directRole = relation === "direct" ? related?.directRoles.get(node.id) : undefined}
               <g
@@ -700,12 +721,7 @@
                 aria-label={`${node.name}, ${node.label}, ${node.qualifiedName}`}
                 onclick={(event) => {
                   event.stopPropagation();
-                  if (dragged) {
-                    dragged = false;
-                    return;
-                  }
-                  selectedEdgeId = "";
-                  onselect(node);
+                  activateNode(node);
                 }}
                 ondblclick={(event) => {
                   event.preventDefault();
@@ -739,42 +755,39 @@
                   height={positioned.height}
                   rx="10"
                 />
-                {#if nodeRender}
-                  <foreignObject
-                    class="code-graph-node-foreign"
-                    x={positioned.x}
-                    y={positioned.y}
-                    width={positioned.width}
-                    height={positioned.height}
-                  >
-                    <div xmlns="http://www.w3.org/1999/xhtml" class="code-graph-node-html">
-                      {@html nodeRender(buildNodeRenderContext(node, displayData, projectName))}
-                    </div>
-                  </foreignObject>
-                {:else}
-                  <text
-                    class="orchgraph-node-kind code-graph-node-kind"
-                    x={positioned.x + positioned.width - 10}
-                    y={positioned.y + 17}
-                    text-anchor="end"
-                  >{node.label}</text>
-                  <g clip-path={`url(#orchgraph-clip-${index})`}>
-                    <text
-                      class="orchgraph-node-label code-graph-node-label"
-                      x={positioned.x + 12}
-                      y={positioned.y + 33}
-                    >{node.name}</text>
-                    <text
-                      class="orchgraph-node-detail code-graph-node-detail"
-                      x={positioned.x + 12}
-                      y={positioned.y + 51}
-                    >{subtitle}</text>
-                  </g>
-                {/if}
+                <foreignObject
+                  class="code-graph-node-foreign"
+                  x={positioned.x}
+                  y={positioned.y}
+                  width={positioned.width}
+                  height={positioned.height}
+                >
+                  <div xmlns="http://www.w3.org/1999/xhtml" class="code-graph-node-html">
+                    {@html nodeRender(buildNodeRenderContext(node, displayData, projectName))}
+                  </div>
+                </foreignObject>
               </g>
-            {/if}
-          {/each}
-        </g>
+            {/each}
+          </g>
+        {:else}
+          <foreignObject
+            class="code-graph-node-layer-foreign"
+            x="0"
+            y="0"
+            width={layout.width}
+            height={layout.height}
+          >
+            <NodeCardLayer
+              cards={visibleCards}
+              selection={related}
+              {selectedId}
+              {searchHits}
+              project={projectName}
+              onactivate={activateNode}
+              onjump={(node) => onjump?.(node)}
+            />
+          </foreignObject>
+        {/if}
       </g>
     {/if}
   </svg>

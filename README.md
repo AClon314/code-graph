@@ -195,17 +195,18 @@ creating never creates missing parent folders. `/api/file` only allows
 
 ## Node renderer
 
-`code-graph.config.mjs` is one fixed module with two named exports:
+`code-graph.config.mjs` is one fixed module. The generated default exports the
+Fresh/TUI text renderer only:
 
 ```js
-export function renderNodeHtml(context) { /* web + VS Code */ }
 export function renderNodeText(context) { /* Fresh/TUI */ }
 ```
 
-No default export, no `node.renderer` field. Put other dynamic helpers in the
-same module under named exports/namespaces. The returned HTML is placed inside
-an SVG `foreignObject`; the card border/selection/pointer handling stay in the
-graph shell. See [`docs/node-renderer.md`](docs/node-renderer.md).
+Web and VS Code use the built-in HTML card layer by default. A workspace can
+opt into custom node HTML by also exporting `renderNodeHtml(context)`; that
+output is placed inside an SVG `foreignObject`, while card border, selection
+and pointer handling stay in the graph shell. No default export, no
+`node.renderer` field. See [`docs/node-renderer.md`](docs/node-renderer.md).
 
 ## CLI
 

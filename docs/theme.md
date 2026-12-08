@@ -89,10 +89,13 @@ The SVG renderer emits stable hooks in addition to the legacy
 Prefer overriding the `--cg-*` variables above. Related nodes/edges stay at
 full opacity; `.is-unrelated` uses `--cg-unrelated-opacity`. The active node
 uses `--cg-active-bg` / `--cg-active-fg`; direct nodes use the inverted
-`--cg-direct-bg` / `--cg-direct-fg` pair. Direct edges use `--cg-selection` and
-`--cg-edge-direct-width`; a manually selected edge uses the same colour with a
-dashed marching-ants animation. The selected glow is a separate rect behind
-`.code-graph-node-card`, so it never covers the node text or border.
+`--cg-direct-bg` / `--cg-direct-fg` pair. Standard HTML cards expose the card
+surface as `.code-graph-card`/`.code-graph-node-card`; use
+`--cg-selection-glow`, `--cg-selection-glow-opacity` and
+`--cg-selection-glow-blur` for the active glow. Direct edges use
+`--cg-selection` and `--cg-edge-direct-width`; a manually selected edge uses
+the same colour with a dashed marching-ants animation. Custom `foreignObject`
+cards keep the separate `.code-graph-node-card` rect/glow.
 
 Components consume the compatibility aliases `--bg`, `--panel`, `--text`,
 `--graph-bg`, etc., which are bound to `--cg-*` in `src/app.css`. Change the

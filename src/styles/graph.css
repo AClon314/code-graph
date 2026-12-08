@@ -87,6 +87,120 @@
   pointer-events: none;
 }
 
+/* Standard nodes are one HTML layer inside the zoomed SVG. Keeping it here
+   (rather than a screen-space overlay) means pan/zoom and focus order stay in
+   sync with the edges without a second transform path. */
+.code-graph-node-layer-foreign {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.code-graph-card-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.code-graph-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  align-items: stretch;
+  margin: 0;
+  padding: 0.4125lh 0.6ch;
+  overflow: hidden;
+  border: 1px solid var(--node-line);
+  border-radius: var(--cg-node-radius, 10px);
+  background: var(--node-bg);
+  color: var(--text);
+  font-family: var(--font-code);
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  content-visibility: auto;
+  contain-intrinsic-size: 180px 64px;
+  transition: border-color 80ms ease, box-shadow 80ms ease;
+}
+
+.code-graph-card:hover {
+  border-color: var(--cg-selection, var(--accent));
+}
+
+.code-graph-card:focus-visible {
+  outline: 2px solid var(--cg-selection, var(--accent));
+  outline-offset: 2px;
+}
+
+.code-graph-card.is-selected {
+  border-color: var(--cg-active-fg, #ffffff);
+  background: var(--cg-active-bg, var(--cg-selection, var(--accent)));
+  color: var(--cg-active-fg, #ffffff);
+  box-shadow: 0 0 var(--cg-selection-glow-blur, 7px)
+    color-mix(in srgb, var(--cg-selection-glow, var(--cg-selection, var(--accent))) 55%, transparent);
+}
+
+.code-graph-card.is-direct {
+  border-color: var(--cg-direct-fg, #ffffff);
+  background: var(--cg-direct-bg, #111111);
+  color: var(--cg-direct-fg, #ffffff);
+}
+
+.code-graph-card.is-search-hit {
+  border-color: var(--hit);
+  box-shadow: inset 0 0 0 1px var(--hit);
+}
+
+.code-graph-card-kind {
+  position: absolute;
+  top: 0.35lh;
+  right: 0.6ch;
+  overflow: hidden;
+  max-width: 45%;
+  color: var(--muted);
+  font-size: var(--cg-node-kind-size, 10px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.code-graph-card-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--cg-node-label-size, 15px);
+  font-weight: 600;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-graph-card-path {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--cg-node-detail-size, 9.5px);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-graph-card.is-selected .code-graph-card-kind,
+.code-graph-card.is-selected .code-graph-card-name,
+.code-graph-card.is-selected .code-graph-card-path {
+  color: var(--cg-active-fg, #ffffff);
+}
+
+.code-graph-card.is-direct .code-graph-card-kind,
+.code-graph-card.is-direct .code-graph-card-name,
+.code-graph-card.is-direct .code-graph-card-path {
+  color: var(--cg-direct-fg, #ffffff);
+}
+
 .graph-svg {
   position: relative;
   z-index: 1;
