@@ -343,8 +343,8 @@
   }
 
   :global(.path-action) {
-    min-width: var(--cg-touch-target, 3lh);
-    min-height: var(--cg-touch-target, 3lh);
+    min-width: var(--cg-touch-target);
+    min-height: var(--cg-touch-target);
     padding: 0 0.2625ch;    border: 0;
     border-left: 1px solid var(--vscode-input-border, var(--cg-line));
     background: transparent;

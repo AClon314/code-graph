@@ -836,7 +836,7 @@
     display: flex;
     align-items: stretch;
     min-width: 0;
-    min-height: var(--cg-touch-target, 3lh);
+    min-height: var(--cg-touch-target);
     overflow: hidden;
     border: 1px solid var(--vscode-input-border, var(--cg-line));
     border-radius: 0.25rem;
@@ -859,7 +859,7 @@
     flex: 1;
     width: 100%;
     min-width: 0;
-    min-height: var(--cg-touch-target, 3lh);
+    min-height: var(--cg-touch-target);
     padding: 0.3375lh 0.5625ch;    overflow-x: auto;
     white-space: nowrap;
     border: 0;
@@ -899,7 +899,7 @@
   .chevron {
     display: grid;
     place-items: center;
-    width: var(--cg-touch-target, 3lh);
+    width: var(--cg-touch-target);
     padding: 0;    border: 0;
     border-left: 1px solid var(--vscode-input-border, var(--cg-line));
     background: transparent;

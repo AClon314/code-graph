@@ -15,14 +15,12 @@
     type LayoutAlgorithm,
   } from "../graph/layout";
   import {
-    edgeDirection,
-    edgeRelation,
-    edgeRelationshipClass,
     focusSubgraph,
     nodeRelation,
     nodeRelationshipClass,
     selectionRelation,
   } from "../graph/selection";
+  import { nearestEdge } from "../graph/edge-layer";
   import {
     boundsForNodes,
     centerOnNode,
@@ -33,7 +31,8 @@
   } from "../graph/camera";
   import { collapseFileGraph } from "../graph/collapse";
   import { shortQualifiedName } from "../graph/node-label";
-  import { kindClass, pointList } from "../graph/markup";
+  import { kindClass } from "../graph/markup";
+  import EdgeLayer from "./EdgeLayer.svelte";
   import {
     buildNodeRenderContext,
     type NodeHtmlRenderer,
@@ -442,6 +441,18 @@
     onselect(focus);
   }
 
+  function edgeAtPointer(event: MouseEvent): ReturnType<typeof nearestEdge> {
+    if (!svgEl) return null;
+    const [x, y] = pointer(event, svgEl);
+    const current = zoomTransform(svgEl);
+    const [graphX, graphY] = current.invert([x, y]);
+    return nearestEdge(
+      visibleEdges,
+      { x: graphX, y: graphY },
+      14 / Math.max(current.k, 0.08),
+    );
+  }
+
   /** Return a full-graph, unzoomed SVG clone for copy or download. */
   export async function snapshotSvg(): Promise<SVGSVGElement | null> {
     if (!svgEl) return null;
@@ -498,6 +509,11 @@
     if (target instanceof Element && target.closest(".orchgraph-node")) return;
     if (dragged) {
       dragged = false;
+      return;
+    }
+    const edge = edgeAtPointer(event);
+    if (edge) {
+      onEdgeClick(event, edge);
       return;
     }
     selectedEdgeId = "";
@@ -658,39 +674,13 @@
           </g>
         {/if}
 
-        <g class="orchgraph-edges code-graph-edges">
-          {#each visibleEdges as edge (edge.id)}
-            {@const edgeData = edgeById.get(edge.id)}
-            {@const relation = related ? edgeRelation(edge.id, related) : null}
-            {@const direction = relation === "direct" ? edgeDirection(edge, selectedId) : undefined}
-            {@const directEdge = relation === "direct"}
-            <polyline
-              class={`orchgraph-edge code-graph-edge${edge.id === selectedEdgeId ? " is-selected" : ""}${edgeData && related ? ` ${edgeRelationshipClass(edge, related)}` : ""}`}
-              data-edge-id={edge.id}
-              data-source={edge.source}
-              data-target={edge.target}
-              data-related={related ? related.edges.has(edge.id) : undefined}
-              data-relation={relation ?? undefined}
-              data-direction={direction}
-              points={pointList(edge.points)}
-              marker-start={directEdge ? `url(#${markerId}-dot)` : undefined}
-              marker-end={`url(#${
-                edge.id === selectedEdgeId
-                  ? `${markerId}-selected`
-                  : directEdge
-                    ? `${markerId}-direct`
-                    : markerId
-              })`}
-            />
-            <polyline
-              class="code-graph-edge-hit"
-              data-edge-id={edge.id}
-              points={pointList(edge.points)}
-              aria-hidden="true"
-              onclick={(event) => onEdgeClick(event, edge)}
-            />
-          {/each}
-        </g>
+        <EdgeLayer
+          edges={visibleEdges}
+          {edgeById}
+          selection={related}
+          {selectedEdgeId}
+          {markerId}
+        />
 
         <g class="orchgraph-nodes code-graph-nodes">
           {#each visibleNodes as positioned, index (positioned.id)}

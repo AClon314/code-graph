@@ -155,6 +155,20 @@
   white-space: nowrap;
 }
 
+.code-graph-edge-batch {
+  pointer-events: none;
+}
+
+.code-graph-edge-arrows {
+  fill: var(--edge);
+  pointer-events: none;
+}
+
+.graph-svg.has-selection .code-graph-edge-batch.is-unrelated,
+.graph-svg.has-selection .code-graph-edge-arrows.is-unrelated {
+  opacity: var(--cg-edge-unrelated-opacity, 0.13);
+}
+
 .orchgraph-edge {
   fill: none;
   stroke: var(--edge);
@@ -184,18 +198,6 @@
   opacity: 1;
   stroke: var(--cg-selection, var(--accent));
   stroke-width: var(--cg-edge-strong-width, 2.5px);
-}
-
-/* Invisible, wider stroke so an edge is easy to click without changing its
-   visual weight. The nodes stay above this hit layer. */
-.code-graph-edge-hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 14;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: stroke;
-  cursor: pointer;
 }
 
 .orchgraph-node {

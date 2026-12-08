@@ -121,7 +121,7 @@ h3 {
 
 .brand-pill {
   flex: none;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   padding: 0.135lh 0.675ch;  border: 1px solid var(--cg-brand-pill-border, var(--text));
   border-radius: 999px;
   background: var(--cg-brand-pill-bg, transparent);
@@ -174,7 +174,7 @@ h3 {
   min-width: 0;
   align-items: stretch;
   overflow: hidden;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   border: 1px solid var(--cg-control-border, color-mix(in srgb, var(--cg-muted) 55%, transparent));
   border-radius: 999px;
   background: transparent;
@@ -197,7 +197,7 @@ h3 {
 
 .mode-select {
   max-width: 11ch;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   padding: 0.15lh 0.4875ch 0.15lh 0.3375ch;  border: 0;
   border-left: 1px solid var(--cg-control-border, color-mix(in srgb, var(--cg-muted) 55%, transparent));
   border-radius: 0;
@@ -268,7 +268,7 @@ h3 {
 }
 
 .icon-tool {
-  min-width: var(--cg-touch-target, 3lh);
+  min-width: var(--cg-touch-target);
   padding-inline: 0.3375ch;  font-size: 0.9rem;
   line-height: 1.2;
 }
@@ -298,8 +298,8 @@ h3 {
 
 .search-step {
   flex: none;
-  min-width: var(--cg-touch-target, 3lh);
-  min-height: var(--cg-touch-target, 3lh);
+  min-width: var(--cg-touch-target);
+  min-height: var(--cg-touch-target);
   padding-inline: 0;  font-size: 1rem;
   line-height: 1.1;
 }
@@ -308,7 +308,7 @@ h3 {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   padding: 0.225lh 0.6ch;  border: 1px solid var(--vscode-input-border, var(--line));
   border-radius: 0.35rem;
   background: var(--vscode-input-background, var(--panel));
@@ -329,7 +329,7 @@ h3 {
 /* ---- controls ---------------------------------------------------------- */
 
 .vscode-button {
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   border: 1px solid var(--vscode-button-border, transparent);
   border-radius: 0.35rem;
   padding: 0.2625lh 0.6ch;  background: var(--vscode-button-background, #0e639c);
@@ -368,15 +368,15 @@ h3 {
 }
 
 .tool-button {
-  min-width: var(--cg-touch-target, 3lh);
+  min-width: var(--cg-touch-target);
   padding: 0.2625lh 0.525ch;  font-size: 0.78rem;
 }
 
 .icon-button {
   display: grid;
   flex: none;
-  width: var(--cg-touch-target, 3lh);
-  height: var(--cg-touch-target, 3lh);
+  width: var(--cg-touch-target);
+  height: var(--cg-touch-target);
   place-items: center;
   padding: 0;  border: 0;
   border-radius: 0.25rem;
@@ -397,7 +397,7 @@ h3 {
 .view-control select,
 .view-control input[type="number"] {
   min-width: 10ch;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   padding: 0.15lh 0.3375ch;  border: 1px solid var(--vscode-dropdown-border, var(--line));
   border-radius: 0.25rem;
   background: var(--vscode-dropdown-background, var(--panel));
@@ -503,7 +503,7 @@ h3 {
 
 .segmented-button {
   min-width: 6ch;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   padding: 0.2625lh 0.525ch;  border: 0;
   border-right: 1px solid var(--vscode-input-border, var(--line));
   background: transparent;
@@ -631,7 +631,7 @@ h3 {
   position: absolute;
   top: 1ch;
   left: 50%;
-  z-index: 4;
+  z-index: 30;
   display: grid;
   gap: 0.3lh;  width: min(64ch, calc(100% - 2ch));
   transform: translateX(-50%);
@@ -657,8 +657,8 @@ h3 {
 
 .alert-close {
   flex: none;
-  width: var(--cg-touch-target, 3lh);
-  height: var(--cg-touch-target, 3lh);
+  width: var(--cg-touch-target);
+  height: var(--cg-touch-target);
   padding: 0;  border: 0;
   border-radius: 0.25rem;
   background: transparent;
@@ -691,12 +691,9 @@ h3 {
 
 .status-left {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.525ch;  min-width: 0;
-}
-
-.status-left {
-  flex: 1 1 auto;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -763,13 +760,9 @@ h3 {
 .status-message {
   max-width: 24ch;
   overflow: hidden;
-  color: var(--text);
+  color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.status-message {
-  color: var(--muted);
 }
 
 .status-error {
@@ -798,7 +791,7 @@ h3 {
 .toggle-control {
   display: inline-flex;
   align-items: center;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
 }
 
 .toggle-control input[type="checkbox"] {
@@ -858,7 +851,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 0.5ch;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   white-space: nowrap;
 }
 
@@ -911,7 +904,7 @@ h3 {
 .link {
   display: flex;
   align-items: center;
-  min-height: var(--cg-touch-target, 3lh);
+  min-height: var(--cg-touch-target);
   margin: 0;  padding: 0.075lh 0.15ch;  border: 0;
   border-radius: 0.25rem;
   background: transparent;
@@ -989,10 +982,10 @@ h3 {
     padding-inline: 0.6ch;  }
 
   .bar-actions .tool-button {
-    min-height: var(--cg-touch-target, 3lh);
+    min-height: var(--cg-touch-target);
   }
 
-  .mode-select {
+  .view-control .mode-select {
     max-width: 9ch;
   }
 
@@ -1058,7 +1051,7 @@ h3 {
 }
 
 .config-icon {
-  min-width: var(--cg-touch-target, 3lh);
+  min-width: var(--cg-touch-target);
   padding-inline: 0.3ch;  font-size: 1rem;
 }
 
@@ -1097,8 +1090,8 @@ h3 {
   place-items: center;
   width: min(12ch, 34vw);
   height: min(12lh, 34vh);
-  min-width: var(--cg-touch-target, 3lh);
-  min-height: var(--cg-touch-target, 3lh);
+  min-width: var(--cg-touch-target);
+  min-height: var(--cg-touch-target);
   border: 2px dashed var(--cg-control-border, var(--line));
   border-radius: 1rem;
   background: transparent;
