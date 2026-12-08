@@ -118,27 +118,18 @@
   opacity: 1;
 }
 
-.graph-svg.has-selection .code-graph-node.is-path {
-  opacity: var(--cg-path-opacity, 0.52);
-}
-
 .graph-svg.has-selection .code-graph-node.is-unrelated {
   opacity: var(--cg-unrelated-opacity, 0.2);
 }
 
 .graph-svg.has-selection .code-graph-edge.is-direct {
   opacity: 1;
-  stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
+  stroke: var(--cg-selection, var(--accent));
   stroke-width: var(--cg-edge-direct-width, 2.2px);
 }
 
-.graph-svg.has-selection .code-graph-edge.is-path {
-  opacity: var(--cg-edge-path-opacity, 0.45);
-  stroke-width: var(--cg-edge-path-width, 1.2px);
-}
-
 .graph-svg.has-selection .code-graph-edge.is-unrelated {
-  opacity: var(--cg-edge-unrelated-opacity, 0.13);
+  opacity: var(--cg-unrelated-opacity, 0.2);
 }
 
 .code-graph-node,
@@ -178,7 +169,7 @@
 
 .graph-svg.has-selection .code-graph-edge-batch.is-unrelated,
 .graph-svg.has-selection .code-graph-edge-arrows.is-unrelated {
-  opacity: var(--cg-edge-unrelated-opacity, 0.13);
+  opacity: var(--cg-unrelated-opacity, 0.2);
 }
 
 .orchgraph-edge {
@@ -194,26 +185,31 @@
   fill: var(--edge);
 }
 
-.orchgraph-arrow.is-selected {
-  fill: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
-}
-
+.orchgraph-arrow.is-selected,
 .orchgraph-arrow.is-direct {
-  fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
+  fill: var(--cg-selection, var(--accent));
 }
 
 .orchgraph-edge-dot {
-  fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
+  fill: var(--cg-selection, var(--accent));
 }
 
-/* Edge selection is a separate visual mode from node selection. Keep it
-   legible even when the selected node dims unrelated edges. */
+@keyframes code-graph-marching {
+  to { stroke-dashoffset: -18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-graph-edge.is-selected { animation: none; }
+}
+
+/* Manual edge activation uses marching ants, not a second colour. */
 .graph-svg.has-selection .code-graph-edge.is-selected,
 .graph-svg .code-graph-edge.is-selected {
   opacity: 1;
-  stroke: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
-  stroke-width: var(--cg-edge-selected-width, 3.4px);
-  filter: drop-shadow(0 0 3px var(--cg-edge-selected-glow, transparent));
+  stroke: var(--cg-selection, var(--accent));
+  stroke-width: var(--cg-edge-strong-width, 2.5px);
+  stroke-dasharray: 6 4;
+  animation: code-graph-marching 0.8s linear infinite;
 }
 
 .orchgraph-node {
@@ -223,14 +219,6 @@
 
 /* Stable third-party hooks: `code-graph-node-card` and
    `code-graph-node-glow`; legacy `orchgraph-*` classes remain aliases. */
-.code-graph-node-direct-ring {
-  fill: none;
-  stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
-  stroke-width: var(--cg-node-direct-ring-width, 1.2px);
-  opacity: var(--cg-direct-ring-opacity, 0.55);
-  pointer-events: none;
-}
-
 .orchgraph-node .code-graph-node-card {
   fill: var(--node-bg);
   stroke: var(--node-line);
@@ -294,8 +282,50 @@
 }
 
 .orchgraph-node.is-selected .code-graph-node-card {
-  stroke: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
+  fill: var(--cg-active-bg, var(--cg-selection, var(--accent)));
+  stroke: var(--cg-selection, var(--accent));
   stroke-width: var(--cg-edge-strong-width, 2.5px);
+}
+
+.orchgraph-node.is-selected .orchgraph-node-kind,
+.orchgraph-node.is-selected .orchgraph-node-label,
+.orchgraph-node.is-selected .orchgraph-node-detail {
+  fill: var(--cg-active-fg, #ffffff);
+}
+
+.orchgraph-node.is-selected .code-graph-node-html,
+.orchgraph-node.is-selected .code-graph-node-html .node-card-kind,
+.orchgraph-node.is-selected .code-graph-node-html .node-card-name,
+.orchgraph-node.is-selected .code-graph-node-html .node-card-path {
+  color: var(--cg-active-fg, #ffffff);
+}
+
+.orchgraph-node.is-selected .code-graph-node-html .node-card {
+  background: var(--cg-active-bg, var(--cg-selection, var(--accent)));
+  border-color: var(--cg-active-fg, #ffffff);
+}
+
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-card {
+  fill: var(--cg-direct-bg, #111111);
+  stroke: var(--cg-direct-fg, #ffffff);
+}
+
+.graph-svg.has-selection .code-graph-node.is-direct .orchgraph-node-kind,
+.graph-svg.has-selection .code-graph-node.is-direct .orchgraph-node-label,
+.graph-svg.has-selection .code-graph-node.is-direct .orchgraph-node-detail {
+  fill: var(--cg-direct-fg, #ffffff);
+}
+
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-html,
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-html .node-card-kind,
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-html .node-card-name,
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-html .node-card-path {
+  color: var(--cg-direct-fg, #ffffff);
+}
+
+.graph-svg.has-selection .code-graph-node.is-direct .code-graph-node-html .node-card {
+  background: var(--cg-direct-bg, #111111);
+  border-color: var(--cg-direct-fg, #ffffff);
 }
 
 /* ---- code-graph.config.mjs (foreignObject) -------------------------- */

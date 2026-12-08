@@ -48,11 +48,9 @@ export const GRAPH_SVG_RULES = `
 .has-search-hits .code-graph-node:not(.is-search-hit) { opacity: var(--cg-search-dim-opacity, .35); }
 .code-graph-edge { fill: none; stroke: var(--edge, #888888); stroke-width: var(--cg-edge-width, 1.5px); stroke-linecap: round; stroke-linejoin: round; }
 .orchgraph-arrow { fill: var(--edge, #888888); }
-.orchgraph-arrow.is-selected { fill: var(--cg-selection-primary, var(--cg-selection, var(--accent, #176b5a))); }
-.orchgraph-arrow.is-direct { fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent, #176b5a))); }
-.orchgraph-edge-dot { fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent, #176b5a))); }
+.orchgraph-arrow.is-selected, .orchgraph-arrow.is-direct { fill: var(--cg-selection, var(--accent, #176b5a)); }
+.orchgraph-edge-dot { fill: var(--cg-selection, var(--accent, #176b5a)); }
 .code-graph-node-card { fill: var(--node-bg, #ffffff); stroke: var(--node-line, #999999); stroke-width: 1.25; rx: var(--cg-node-radius, 10px); }
-.code-graph-node-direct-ring { fill: none; stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent, #176b5a))); stroke-width: var(--cg-node-direct-ring-width, 1.2px); opacity: var(--cg-direct-ring-opacity, .55); }
 .code-graph-node-glow { fill: var(--cg-selection-glow, var(--cg-selection, var(--accent, #176b5a))); opacity: var(--cg-selection-glow-opacity, .55); filter: blur(var(--cg-selection-glow-blur, 7px)); }
 .code-graph-node-kind { fill: var(--muted, #666666); font: 600 var(--cg-node-kind-size, 10px) var(--font-code, ui-monospace, monospace); letter-spacing: .04em; text-transform: uppercase; }
 .code-graph-node-label { fill: var(--text, #111111); font: 600 var(--cg-node-label-size, 15px) var(--font-code, ui-monospace, monospace); }
@@ -61,12 +59,19 @@ export const GRAPH_SVG_RULES = `
 .orchgraph-edge-label { fill: var(--muted, #666666); font: var(--cg-edge-label-size, 11px) var(--font-code, ui-monospace, monospace); text-anchor: middle; }
 .code-graph-node.is-search-hit .code-graph-node-card { stroke: var(--hit, #c98a00); stroke-width: 2; }
 .code-graph-node.is-selected .code-graph-node-card { stroke: var(--cg-selection, var(--accent, #176b5a)); stroke-width: var(--cg-edge-strong-width, 2.5px); }
-.code-graph-node.is-path { opacity: var(--cg-path-opacity, .52); }
 .code-graph-node.is-unrelated { opacity: var(--cg-unrelated-opacity, .2); }
-.code-graph-edge.is-direct { stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent, #176b5a))); stroke-width: var(--cg-edge-direct-width, 2.2px); opacity: 1; }
-.code-graph-edge.is-path { opacity: var(--cg-edge-path-opacity, .45); stroke-width: var(--cg-edge-path-width, 1.2px); }
-.code-graph-edge.is-unrelated { opacity: var(--cg-edge-unrelated-opacity, .13); }
-.code-graph-edge.is-selected { stroke: var(--cg-selection-primary, var(--cg-selection, var(--accent, #176b5a))); stroke-width: var(--cg-edge-selected-width, 3.4px); opacity: 1; }
+.code-graph-node.is-selected .code-graph-node-card { fill: var(--cg-active-bg, var(--cg-selection, var(--accent, #176b5a))); }
+.code-graph-node.is-selected .code-graph-node-kind, .code-graph-node.is-selected .code-graph-node-label, .code-graph-node.is-selected .code-graph-node-detail { fill: var(--cg-active-fg, #ffffff); }
+.code-graph-node.is-direct .code-graph-node-card { fill: var(--cg-direct-bg, #111111); stroke: var(--cg-direct-fg, #ffffff); }
+.code-graph-node.is-direct .code-graph-node-kind, .code-graph-node.is-direct .code-graph-node-label, .code-graph-node.is-direct .code-graph-node-detail { fill: var(--cg-direct-fg, #ffffff); }
+.code-graph-edge.is-direct { stroke: var(--cg-selection, var(--accent, #176b5a)); stroke-width: var(--cg-edge-direct-width, 2.2px); opacity: 1; }
+.code-graph-edge.is-unrelated { opacity: var(--cg-unrelated-opacity, .2); }
+.code-graph-edge.is-selected { stroke: var(--cg-selection, var(--accent, #176b5a)); stroke-width: var(--cg-edge-strong-width, 2.5px); stroke-dasharray: 6 4; opacity: 1; }
+.code-graph-node-html { box-sizing: border-box; width: 100%; height: 100%; padding: 0.4125lh 0.6ch; overflow: hidden; color: var(--text, #111111); font-family: var(--font-code, ui-monospace, monospace); }
+.code-graph-node-html .node-card { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 0.075lh; }
+.code-graph-node-html .node-card-kind { position: absolute; top: 0; right: 0; color: var(--muted, #666666); font-size: var(--cg-node-kind-size, 10px); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.code-graph-node-html .node-card-name { overflow: hidden; color: var(--text, #111111); font-size: var(--cg-node-label-size, 15px); font-weight: 600; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.code-graph-node-html .node-card-path { overflow: hidden; color: var(--muted, #666666); font-size: var(--cg-node-detail-size, 9.5px); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .code-graph-folder-box { fill: color-mix(in srgb, var(--panel, #ffffff) 55%, transparent); stroke: var(--line, #d0d0d0); stroke-width: 1; stroke-dasharray: 5 4; }
 .code-graph-folder-label { fill: var(--muted, #666666); font: 600 var(--cg-folder-label-size, 12px) var(--font-code, ui-monospace, monospace); }
 .code-graph-folder-count { fill: var(--muted, #666666); font: var(--cg-node-detail-size, 11px) var(--font-code, ui-monospace, monospace); }
@@ -86,18 +91,12 @@ export const SVG_THEME_VARIABLE_NAMES = [
   "--hit",
   "--font-code",
   "--cg-selection",
-  "--cg-selection-primary",
-  "--cg-selection-secondary",
-  "--cg-path-opacity",
   "--cg-unrelated-opacity",
+  "--cg-active-bg",
+  "--cg-active-fg",
+  "--cg-direct-bg",
+  "--cg-direct-fg",
   "--cg-edge-direct-width",
-  "--cg-edge-selected-width",
-  "--cg-edge-selected-glow",
-  "--cg-edge-path-width",
-  "--cg-edge-path-opacity",
-  "--cg-edge-unrelated-opacity",
-  "--cg-node-direct-ring-width",
-  "--cg-direct-ring-opacity",
   "--cg-edge-strong-width",
 ] as const;
 
@@ -115,18 +114,12 @@ const SVG_THEME_VALUES: Record<(typeof SVG_THEME_VARIABLE_NAMES)[number], string
   "--hit": "#c98a00",
   "--font-code": "ui-monospace, monospace",
   "--cg-selection": "#176b5a",
-  "--cg-selection-primary": "#176b5a",
-  "--cg-selection-secondary": "#6b8f88",
-  "--cg-path-opacity": ".52",
   "--cg-unrelated-opacity": ".2",
+  "--cg-active-bg": "#176b5a",
+  "--cg-active-fg": "#ffffff",
+  "--cg-direct-bg": "#111111",
+  "--cg-direct-fg": "#ffffff",
   "--cg-edge-direct-width": "2.2px",
-  "--cg-edge-selected-width": "3.4px",
-  "--cg-edge-selected-glow": "#176b5a88",
-  "--cg-edge-path-width": "1.2px",
-  "--cg-edge-path-opacity": ".45",
-  "--cg-edge-unrelated-opacity": ".13",
-  "--cg-node-direct-ring-width": "1.2px",
-  "--cg-direct-ring-opacity": ".55",
   "--cg-edge-strong-width": "2.5px",
 };
 
@@ -195,7 +188,6 @@ function nodeMarkup(
   return `<g class="${classes}" data-node-id="${escapeXml(node.id)}" data-kind="${escapeXml(node.label)}"${relation ? ` data-relation="${relation}"` : ""}${relation === "active" || relation === "direct" || relation === "path" ? ` data-hop="${relation === "active" ? 0 : relation === "direct" ? 1 : 2}"` : ""}${directRole ? ` data-role="${directRole}"` : ""} role="button" aria-pressed="${selected}" aria-label="${escapeXml(`${node.name}, ${node.label}, ${node.qualifiedName}`)}">
 <title>${escapeXml(title)}</title>
 ${selected ? `<rect class="code-graph-node-glow" x="${positioned.x}" y="${positioned.y}" width="${positioned.width}" height="${positioned.height}" rx="10" aria-hidden="true"/>` : ""}
-${relation === "direct" ? `<rect class="code-graph-node-direct-ring" x="${positioned.x - 4}" y="${positioned.y - 4}" width="${positioned.width + 8}" height="${positioned.height + 8}" rx="12" aria-hidden="true"/>` : ""}
 <rect class="code-graph-node-card" x="${positioned.x}" y="${positioned.y}" width="${positioned.width}" height="${positioned.height}" rx="10"/>
 ${body}
 </g>`;

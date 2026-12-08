@@ -53,7 +53,7 @@
     context.lineWidth = cssNumber("--cg-edge-width", 1.5);
     context.lineCap = "round";
     context.lineJoin = "round";
-    context.globalAlpha = dimmed ? cssNumber("--cg-edge-unrelated-opacity", 0.13) : 1;
+    context.globalAlpha = dimmed ? cssNumber("--cg-unrelated-opacity", 0.2) : 1;
 
     for (const edge of edges) {
       if (edge.points.length < 2) continue;

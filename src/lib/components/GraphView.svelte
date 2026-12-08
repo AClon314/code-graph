@@ -731,17 +731,6 @@
                     aria-hidden="true"
                   />
                 {/if}
-                {#if relation === "direct"}
-                  <rect
-                    class="code-graph-node-direct-ring"
-                    x={positioned.x - 4}
-                    y={positioned.y - 4}
-                    width={positioned.width + 8}
-                    height={positioned.height + 8}
-                    rx="12"
-                    aria-hidden="true"
-                  />
-                {/if}
                 <rect
                   class="code-graph-node-card"
                   x={positioned.x}

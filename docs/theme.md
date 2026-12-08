@@ -61,7 +61,7 @@ the graph updates its own URL state.
 | Shell | `--cg-bg`, `--cg-panel`, `--cg-line` |
 | Content | `--cg-text`, `--cg-muted`, `--cg-accent` |
 | Graph | `--cg-graph-bg`, `--cg-node-bg`, `--cg-node-line`, `--cg-edge`, `--cg-hit` |
-| Selection | `--cg-selection`, `--cg-selection-primary`, `--cg-selection-secondary`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-path-opacity`, `--cg-unrelated-opacity`, `--cg-edge-direct-width`, `--cg-edge-selected-width`, `--cg-edge-selected-glow`, `--cg-edge-path-width`, `--cg-edge-path-opacity`, `--cg-edge-unrelated-opacity`, `--cg-node-direct-ring-width`, `--cg-direct-ring-opacity` |
+| Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-unrelated-opacity`, `--cg-active-bg`, `--cg-active-fg`, `--cg-direct-bg`, `--cg-direct-fg`, `--cg-edge-direct-width` |
 | Feedback | `--cg-flash-ok-bg`, `--cg-flash-ok-border`, `--cg-flash-ok-glow`, `--cg-flash-error-bg`, `--cg-flash-error-border`, `--cg-flash-error-glow` |
 | Graph geometry | `--cg-node-radius`, `--cg-node-label-size`, `--cg-node-detail-size`, `--cg-edge-width`, `--cg-edge-strong-width` |
 
@@ -86,14 +86,13 @@ The SVG renderer emits stable hooks in addition to the legacy
 .is-related (compatibility: active + direct + path)
 ```
 
-Prefer overriding the `--cg-*` variables above. `.is-active` and `.is-direct`
-stay at full opacity; `.is-path` uses `--cg-path-opacity`; `.is-unrelated` uses
-`--cg-unrelated-opacity`. Direct edges use the **secondary** selection colour,
-`--cg-edge-direct-width` and a secondary `marker-start` dot; manually selected
-edges use the **primary** selection colour, `--cg-edge-selected-width` and a
-short glow. The selected glow is a separate rect behind
-`.code-graph-node-card`, and direct nodes get a separate ring behind the card,
-so neither covers the node text or border.
+Prefer overriding the `--cg-*` variables above. Related nodes/edges stay at
+full opacity; `.is-unrelated` uses `--cg-unrelated-opacity`. The active node
+uses `--cg-active-bg` / `--cg-active-fg`; direct nodes use the inverted
+`--cg-direct-bg` / `--cg-direct-fg` pair. Direct edges use `--cg-selection` and
+`--cg-edge-direct-width`; a manually selected edge uses the same colour with a
+dashed marching-ants animation. The selected glow is a separate rect behind
+`.code-graph-node-card`, so it never covers the node text or border.
 
 Components consume the compatibility aliases `--bg`, `--panel`, `--text`,
 `--graph-bg`, etc., which are bound to `--cg-*` in `src/app.css`. Change the

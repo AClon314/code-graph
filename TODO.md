@@ -11,8 +11,10 @@
   dependency、`granularity × treeBy`、symbol kind filter 已完成。
 - **配置**：`built-in < global < workspace`；workspace 隐藏配置替代可见配置；
   `graph` / `symbols.hide` / `ui` 写回 JSONC；Setup 显示 effective/ignored。
-- **画布**：ELK compound、folder 容器、full/focus/lock、direct/path/unrelated
-  三层高亮、EdgeLayer SVG 批次、>2,000 边 Canvas2D、nearest-edge 命中。
+- **画布**：ELK compound、folder 容器、full/focus/lock、EdgeLayer SVG 批次、
+  >2,000 边 Canvas2D、nearest-edge 命中。选择态只用两个 opacity 层：相关
+  全亮、无关变淡；active 用强调色底 + 自适应文字，direct 用反色卡，path
+  保持普通卡，手动 edge 用单强调色虚线 marching ants。
 - **导出**：`renderGraphLayoutSvg()` 纯数据 snapshot，支持 folder/custom renderer/
   selection；GraphView 不再 clone 实时 DOM。
 - **路径/搜索**：`?path=` 单一状态、全局符号路径、path-bar 模糊补全、跳转源码。
