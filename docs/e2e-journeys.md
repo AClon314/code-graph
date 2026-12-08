@@ -17,6 +17,7 @@ not pin internal states such as `lock pending`.
 | J6 | Path completion is usable on every viewport | Type/chevron completion over the dock and status bar: list is visible, hit-testable, and reopens after Escape | `tests/web/pathbar.spec.ts` |
 | J7 | Discover file/folder views from the overview | First open → find `nodes` and `treeBy` controls → switch to files/folders: file cards and collapsible folders appear | design review; light assertion that the controls exist in the overview state |
 | J8 | Hide symbol noise, then find it again | Open filter → hide a kind → graph shrinks → restore → graph returns; reload keeps the hidden set | `tests/web/filter.spec.ts`, persistence matrix in `preferences.spec.ts` |
+| J9 | A large graph stays responsive | 216 nodes → HTML cards; 1587 nodes → one LOD path per relation; click a compact node → it becomes active | `tests/card/budget.spec.ts` |
 
 ## Rules for new tests
 
@@ -36,6 +37,8 @@ not pin internal states such as `lock pending`.
 
 - J3 has no hard budget yet; full repository and local restore should be
   measured in the same session.
+- J9 checks card/LOD shape and interaction, but not the 216-card <400ms
+  first-paint target; use the performance reporter for that measurement.
 - J5 has no network-backed e2e counter for "same path = no reload".
 - J7 discovery is deliberately not scripted beyond a weak presence check.
 - `lock` is runtime-only; a refresh restores `focus` without the anchor. This

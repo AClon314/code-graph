@@ -33,6 +33,8 @@
   240 卡，硬上限 400；超过 400 切换 LOD path（每种 relation 一条 SVG path）。
 - [x] 保持 zoom/pan、选中/直连 ring、搜索命中、键盘 `Enter`/空格、双击跳转。
 - [x] 导出继续走 `renderGraphLayoutSvg()`，绝不能依赖 HTML overlay。
+- [x] 216/1587 节点确定性 fixture：`tests/card/budget.spec.ts`（独立 mock cbm
+  repository，不依赖 daemon）；216 卡走 HTML，1587 走 LOD 且可点选。
 - [ ] 验收：216 卡首帧 <400ms；平移 60fps；缩放时文字不糊；卡片可 Tab 聚焦。
 
 当前第一刀已落地：标准卡片在 SVG 内的一层 HTML `foreignObject` 中，随同一
@@ -41,7 +43,8 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 `foreignObject`。`NodeCardLayer.svelte`、`tests/web/card-layer.spec.ts` 和
 `tests/web/custom-renderer.spec.ts` 覆盖标准/自定义两条分支、键盘、wheel、拖动
 和拖动不误选。`tests/card-layer.test.ts` 覆盖视口/预取预算、LOD path 和命中；
-下一步补 216 卡 fixture 和首帧预算。
+`tests/card/budget.spec.ts` 用独立 mock repository 固定 216/1587 两种规模。
+下一步只剩首帧/平移性能测量与 LOD 的可访问性收口。
 
 ### 1.2 Edges / Selection 控制面
 
