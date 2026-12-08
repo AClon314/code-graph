@@ -35,7 +35,8 @@
 - [x] 导出继续走 `renderGraphLayoutSvg()`，绝不能依赖 HTML overlay。
 - [x] 216/1587 节点确定性 fixture：`tests/card/budget.spec.ts`（独立 mock cbm
   repository，不依赖 daemon）；216 卡走 HTML，1587 走 LOD 且可点选。
-- [ ] 验收：216 卡首帧 <400ms；平移 60fps；缩放时文字不糊；卡片可 Tab 聚焦。
+- [ ] 验收：216 卡首帧 <400ms（production preview + 216 fixture 实测 373ms
+  到出现首张卡）；平移 60fps 未测；缩放文字清晰、卡片 Tab 已覆盖。
 
 当前第一刀已落地：标准卡片在 SVG 内的一层 HTML `foreignObject` 中，随同一
 transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.mjs` 不再
