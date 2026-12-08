@@ -128,8 +128,8 @@
 
 .graph-svg.has-selection .code-graph-edge.is-direct {
   opacity: 1;
-  stroke: var(--cg-selection, var(--accent));
-  stroke-width: var(--cg-edge-direct-width, 2.6px);
+  stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
+  stroke-width: var(--cg-edge-direct-width, 2.2px);
 }
 
 .graph-svg.has-selection .code-graph-edge.is-path {
@@ -194,13 +194,16 @@
   fill: var(--edge);
 }
 
-.orchgraph-arrow.is-selected,
+.orchgraph-arrow.is-selected {
+  fill: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
+}
+
 .orchgraph-arrow.is-direct {
-  fill: var(--cg-selection, var(--accent));
+  fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
 }
 
 .orchgraph-edge-dot {
-  fill: var(--cg-selection, var(--accent));
+  fill: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
 }
 
 /* Edge selection is a separate visual mode from node selection. Keep it
@@ -208,8 +211,9 @@
 .graph-svg.has-selection .code-graph-edge.is-selected,
 .graph-svg .code-graph-edge.is-selected {
   opacity: 1;
-  stroke: var(--cg-selection, var(--accent));
-  stroke-width: var(--cg-edge-strong-width, 2.5px);
+  stroke: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
+  stroke-width: var(--cg-edge-selected-width, 3.4px);
+  filter: drop-shadow(0 0 3px var(--cg-edge-selected-glow, transparent));
 }
 
 .orchgraph-node {
@@ -221,7 +225,7 @@
    `code-graph-node-glow`; legacy `orchgraph-*` classes remain aliases. */
 .code-graph-node-direct-ring {
   fill: none;
-  stroke: var(--cg-selection, var(--accent));
+  stroke: var(--cg-selection-secondary, var(--cg-selection, var(--accent)));
   stroke-width: var(--cg-node-direct-ring-width, 1.2px);
   opacity: var(--cg-direct-ring-opacity, 0.55);
   pointer-events: none;
@@ -290,7 +294,7 @@
 }
 
 .orchgraph-node.is-selected .code-graph-node-card {
-  stroke: var(--cg-selection, var(--accent));
+  stroke: var(--cg-selection-primary, var(--cg-selection, var(--accent)));
   stroke-width: var(--cg-edge-strong-width, 2.5px);
 }
 

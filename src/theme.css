@@ -58,12 +58,16 @@
   --cg-edge: var(--vscode-editorLineNumber-foreground, light-dark(#999999, #8b949e));
   --cg-hit: var(--vscode-editorWarning-foreground, light-dark(#bf8803, #ffc857));
   --cg-selection: var(--vscode-focusBorder, light-dark(#0e639c, #4d9fff));
-  --cg-selection-glow: var(--cg-selection);
+  --cg-selection-primary: var(--cg-selection);
+  --cg-selection-secondary: color-mix(in srgb, var(--cg-selection) 55%, var(--cg-edge));
+  --cg-selection-glow: var(--cg-selection-primary);
   --cg-selection-glow-opacity: 0.55;
   --cg-selection-glow-blur: 7px;
   --cg-path-opacity: 0.52;
   --cg-unrelated-opacity: 0.2;
-  --cg-edge-direct-width: 2.6px;
+  --cg-edge-direct-width: 2.2px;
+  --cg-edge-selected-width: 3.4px;
+  --cg-edge-selected-glow: color-mix(in srgb, var(--cg-selection-primary) 55%, transparent);
   --cg-edge-path-width: 1.2px;
   --cg-edge-path-opacity: 0.45;
   --cg-edge-unrelated-opacity: 0.13;
