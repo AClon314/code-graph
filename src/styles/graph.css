@@ -102,6 +102,39 @@
   pointer-events: none;
 }
 
+/* Low zoom / very large graphs keep node coverage with one path per relation
+   instead of thousands of card buttons. Hit testing still uses the exact node
+   rectangles in GraphView. */
+.code-graph-lod-nodes {
+  pointer-events: none;
+}
+
+.code-graph-lod-node {
+  fill: var(--node-bg);
+  stroke: var(--node-line);
+  stroke-width: var(--cg-node-lod-line-width, 1.5px);
+}
+
+.code-graph-lod-node.is-active {
+  fill: var(--cg-active-bg, var(--cg-selection, var(--accent)));
+  stroke: var(--cg-active-fg, #ffffff);
+}
+
+.code-graph-lod-node.is-direct {
+  fill: var(--cg-direct-bg, #111111);
+  stroke: var(--cg-direct-fg, #ffffff);
+}
+
+.code-graph-lod-node.is-unrelated {
+  opacity: var(--cg-unrelated-opacity, 0.2);
+}
+
+.code-graph-lod-node.is-search-hit {
+  fill: none;
+  stroke: var(--hit);
+  stroke-width: var(--cg-search-hit-width, 3px);
+}
+
 .code-graph-card {
   position: absolute;
   display: flex;

@@ -61,7 +61,7 @@ the graph updates its own URL state.
 | Shell | `--cg-bg`, `--cg-panel`, `--cg-line` |
 | Content | `--cg-text`, `--cg-muted`, `--cg-accent` |
 | Graph | `--cg-graph-bg`, `--cg-node-bg`, `--cg-node-line`, `--cg-edge`, `--cg-hit` |
-| Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-unrelated-opacity`, `--cg-active-bg`, `--cg-active-fg`, `--cg-direct-bg`, `--cg-direct-fg`, `--cg-edge-direct-width` |
+| Selection | `--cg-selection`, `--cg-selection-glow`, `--cg-selection-glow-opacity`, `--cg-selection-glow-blur`, `--cg-unrelated-opacity`, `--cg-node-lod-line-width`, `--cg-search-hit-width`, `--cg-active-bg`, `--cg-active-fg`, `--cg-direct-bg`, `--cg-direct-fg`, `--cg-edge-direct-width` |
 | Feedback | `--cg-flash-ok-bg`, `--cg-flash-ok-border`, `--cg-flash-ok-glow`, `--cg-flash-error-bg`, `--cg-flash-error-border`, `--cg-flash-error-glow` |
 | Graph geometry | `--cg-node-radius`, `--cg-node-label-size`, `--cg-node-detail-size`, `--cg-edge-width`, `--cg-edge-strong-width` |
 
@@ -96,6 +96,10 @@ surface as `.code-graph-card`/`.code-graph-node-card`; use
 `--cg-selection` and `--cg-edge-direct-width`; a manually selected edge uses
 the same colour with a dashed marching-ants animation. Custom `foreignObject`
 cards keep the separate `.code-graph-node-card` rect/glow.
+
+When the viewport holds more than 400 cards, the node layer switches to
+`.code-graph-lod-nodes`: one SVG path per relation plus one search-hit path.
+Cards reappear as soon as zooming brings the viewport under the hard cap.
 
 Components consume the compatibility aliases `--bg`, `--panel`, `--text`,
 `--graph-bg`, etc., which are bound to `--cg-*` in `src/app.css`. Change the

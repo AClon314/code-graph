@@ -21,6 +21,12 @@
     selectionRelation,
   } from "../graph/selection";
   import { edgeBatchMode, nearestEdge, partitionEdges } from "../graph/edge-layer";
+  import {
+    CARD_HARD_LIMIT,
+    budgetCards,
+    nearestNode,
+    visibleCardCount,
+  } from "../graph/card-layer";
   import { renderGraphLayoutSvg } from "../graph/svg";
   import {
     boundsForNodes,
@@ -35,6 +41,7 @@
   import CanvasEdgeLayer from "./CanvasEdgeLayer.svelte";
   import EdgeLayer from "./EdgeLayer.svelte";
   import NodeCardLayer from "./NodeCardLayer.svelte";
+  import NodeLodLayer from "./NodeLodLayer.svelte";
   import {
     buildNodeRenderContext,
     type NodeHtmlRenderer,
@@ -145,17 +152,31 @@
     displayData.repository ? "repository" : displayData.root || "all entries",
   );
   const culled = $derived(Boolean(layout && displayData.nodes.length > 600));
-  const visibleNodes = $derived.by(() => {
+  const cardCandidates = $derived.by(() => {
     if (!layout) return [];
-    if (!culled) return layout.nodes;
-    return layout.nodes.filter((node) => nodeIntersectsViewport(node));
-  });
-  const visibleCards = $derived.by(() =>
-    visibleNodes.flatMap((positioned) => {
+    return layout.nodes.filter((positioned) => {
       const node = nodeById.get(positioned.id);
-      return node && node.kind !== "folder" ? [{ positioned, node }] : [];
-    }),
+      return node && node.kind !== "folder";
+    });
+  });
+  const cardLod = $derived(
+    Boolean(layout) &&
+      visibleCardCount(cardCandidates, transform, viewportSize) > CARD_HARD_LIMIT,
   );
+  const lodNodes = $derived.by(() =>
+    cardLod ? cardCandidates.filter((node) => nodeIntersectsViewport(node)) : [],
+  );
+  const visibleCards = $derived.by(() => {
+    if (!layout || cardLod) return [];
+    const visible = budgetCards(cardCandidates, transform, viewportSize, {
+      selection: related,
+      selectedId,
+    });
+    return visible.flatMap((positioned) => {
+      const node = nodeById.get(positioned.id);
+      return node ? [{ positioned, node }] : [];
+    });
+  });
   const visibleEdges = $derived.by(() => {
     if (!layout) return [];
     if (!culled) return layout.edges;
@@ -525,9 +546,29 @@
     onselect(node);
   }
 
+  function nodeAtPointer(event: MouseEvent): GraphViewNode | null {
+    if (!svgEl || !cardLod) return null;
+    const [x, y] = pointer(event, svgEl);
+    const current = zoomTransform(svgEl);
+    const [graphX, graphY] = current.invert([x, y]);
+    const hit = nearestNode(
+      lodNodes,
+      { x: graphX, y: graphY },
+      14 / Math.max(current.k, 0.08),
+    );
+    return hit ? nodeById.get(hit.id) ?? null : null;
+  }
+
   function onBackgroundClick(event: MouseEvent): void {
     const target = event.target;
     if (target instanceof Element && target.closest(".code-graph-node")) return;
+    if (cardLod) {
+      const node = nodeAtPointer(event);
+      if (node) {
+        activateNode(node);
+        return;
+      }
+    }
     if (dragged) {
       dragged = false;
       return;
@@ -769,6 +810,8 @@
               </g>
             {/each}
           </g>
+        {:else if cardLod}
+          <NodeLodLayer nodes={lodNodes} selection={related} {searchHits} />
         {:else}
           <foreignObject
             class="code-graph-node-layer-foreign"
