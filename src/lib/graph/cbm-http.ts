@@ -6,6 +6,7 @@ import type {
   SymbolNode,
 } from "./types";
 import type { FetchLike } from "../cbm-endpoint";
+import type { GraphSourceOptions } from "./types";
 
 export interface CbmHttpOptions {
   /** cbm HTTP base; empty means same-origin (Vite dev proxy). */
@@ -69,11 +70,15 @@ export class CbmHttpSource implements GraphSource {
     this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
   }
 
-  async symbol(project: string, ref: string): Promise<SymbolBundle> {
+  async symbol(
+    project: string,
+    ref: string,
+    options: GraphSourceOptions = {},
+  ): Promise<SymbolBundle> {
     const params: Record<string, string> = { project };
     if (ref.startsWith("#")) params.id = ref.slice(1);
     else params.qn = ref;
-    const json = await this.get<CbmSymbol>("/api/symbol", params);
+    const json = await this.get<CbmSymbol>("/api/symbol", params, options.signal);
     if (!json.node) throw new Error(`cbm: symbol not found: ${ref}`);
     return {
       node: mapNode(json.node),
@@ -82,8 +87,15 @@ export class CbmHttpSource implements GraphSource {
     };
   }
 
-  async repository(project: string): Promise<GraphViewData> {
-    const json = await this.get<CbmRepository>("/api/repository-map", { project });
+  async repository(
+    project: string,
+    options: GraphSourceOptions = {},
+  ): Promise<GraphViewData> {
+    const json = await this.get<CbmRepository>(
+      "/api/repository-map",
+      { project },
+      options.signal,
+    );
     const nodes = (json.nodes ?? []).flatMap((node) => {
       if (node.id === undefined) return [];
       return [{
@@ -116,20 +128,26 @@ export class CbmHttpSource implements GraphSource {
     };
   }
 
-  private async get<T>(path: string, params: Record<string, string>): Promise<T> {
+  private async get<T>(
+    path: string,
+    params: Record<string, string>,
+    signal?: AbortSignal,
+  ): Promise<T> {
     const base = this.baseUrl || (typeof location === "undefined" ? "" : location.origin);
     if (!base) throw new Error("CbmHttpSource requires baseUrl outside a browser");
     const url = new URL(path, base);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (signal?.aborted) throw abortError();
       let response: Response;
       try {
         response = await this.fetchImpl(url.toString(), {
           headers: { accept: "application/json" },
+          signal,
         });
       } catch (cause) {
-        if (attempt === 1) throw cause;
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        if (signal?.aborted || attempt === 1) throw cause;
+        await sleep(120, signal);
         continue;
       }
       if (response.ok) return (await response.json()) as T;
@@ -138,10 +156,34 @@ export class CbmHttpSource implements GraphSource {
       // A single immediate retry recovers from the common transient 5xx
       // while cbm finishes a background index refresh. 4xx is final.
       if (response.status < 500 || attempt === 1) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 120));
+      await sleep(120, signal);
     }
     throw new Error(`cbm ${path}: request failed`);
   }
+}
+
+function abortError(): Error {
+  const error = new Error("cbm request aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError());
+      return;
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function mapNode(node: CbmNode): SymbolNode {

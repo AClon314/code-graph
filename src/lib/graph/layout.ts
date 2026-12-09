@@ -1,7 +1,7 @@
-import ELK from "elkjs/lib/elk.bundled.js";
-import ELKApi from "elkjs/lib/elk-api.js";
-import type { ElkExtendedEdge, ElkNode, ElkPoint } from "elkjs/lib/elk-api.js";
+import ELK from "@openedges/elk-layout";
+import ElkJs from "elkjs/lib/elk.bundled.js";
 
+import type { ElkExtendedEdge, ElkNode, ElkPoint, LayoutEngine } from "./elk-types";
 import type { GraphViewData } from "./types";
 
 export interface LaidOutNode {
@@ -76,15 +76,9 @@ function layoutOptions(
   };
 }
 
-/**
- * Create the browser-safe ELK instance. elkjs' bundled fake worker exports its
- * Worker constructor only when `self` is not visible (or when `document` is
- * present). Node/Bun expose `self` without `document`, so briefly hide it while
- * requiring the bundled worker. The returned fake worker uses setTimeout.
- */
 export interface LayoutRunOptions {
   signal?: AbortSignal;
-  /** Browser URL for elkjs' real Web Worker; Node/TUI omit it. */
+  /** Browser URL for the bundled ELK Web Worker; Node/TUI omit it. */
   workerUrl?: string;
 }
 
@@ -94,20 +88,20 @@ function abortError(): Error {
   return error;
 }
 
-/** elkjs' bundled fake worker has a no-op terminate path that can throw. */
-function terminateElk(elk: InstanceType<typeof ELK>): void {
+/** The Rust ELK port's direct mode has no worker to terminate. */
+function terminateElk(elk: LayoutEngine): void {
   try {
     elk.terminateWorker();
   } catch {
-    // No real worker (tests / unsupported host): nothing to terminate.
+    // No real worker (Node/direct fallback): nothing to terminate.
   }
 }
 
-let pooledWorkerElk: InstanceType<typeof ELK> | null = null;
+let pooledWorkerElk: LayoutEngine | null = null;
 let pooledWorkerUrl = "";
 
 /** Reuse one browser worker across layouts so CDP/perf tooling sees a stable target. */
-function pooledElk(workerUrl: string): InstanceType<typeof ELK> {
+function pooledElk(workerUrl: string): LayoutEngine {
   if (pooledWorkerElk && pooledWorkerUrl === workerUrl) return pooledWorkerElk;
   pooledWorkerElk = createElk(workerUrl);
   pooledWorkerUrl = workerUrl;
@@ -121,29 +115,31 @@ function resetPooledElk(): void {
   if (elk) terminateElk(elk);
 }
 
-export function createElk(workerUrl?: string): InstanceType<typeof ELK> {
+function isVsCodeWebview(): boolean {
+  return (
+    typeof (globalThis as { acquireVsCodeApi?: unknown }).acquireVsCodeApi === "function"
+  );
+}
+
+export function createElk(workerUrl?: string): LayoutEngine {
+  // VS Code serves webview assets from a different origin; the Rust WASM
+  // browser entry resolves its asset relative to the webview and gets a 401.
+  // Keep the bundled JS engine for that host until an asWebviewUri-aware
+  // runner is wired in.
+  if (isVsCodeWebview()) return new ElkJs();
   if (workerUrl && typeof Worker !== "undefined") {
     try {
-      // Use elk-api directly: elk.bundled always replaces a supplied worker
-      // factory when workerUrl is present. This path gives us a real worker we
-      // can terminate on AbortSignal.
-      return new ELKApi({
+      // The package's browser entry uses the same worker protocol as elkjs.
+      // Vite bundles the custom worker entry (and its WASM asset).
+      return new ELK({
         workerUrl,
-        workerFactory: (url) => new Worker(url ?? workerUrl),
+        workerFactory: (url) => new Worker(url ?? workerUrl, { type: "module" }),
       });
     } catch (cause) {
       console.warn("[code-graph] ELK worker unavailable; falling back to main thread", cause);
     }
   }
-  const globalScope = globalThis as unknown as { self?: unknown };
-  const savedSelf = globalScope.self;
-  const hideSelf = typeof document === "undefined" && savedSelf !== undefined;
-  try {
-    if (hideSelf) globalScope.self = undefined;
-    return new ELK();
-  } finally {
-    if (hideSelf) globalScope.self = savedSelf;
-  }
+  return new ELK();
 }
 
 /**
@@ -281,7 +277,7 @@ export async function layoutGraphView(
 
 /** Run ELK without letting an aborted worker completion overwrite the caller. */
 function layoutWithElk(
-  elk: InstanceType<typeof ELK>,
+  elk: LayoutEngine,
   graph: ElkNode,
   signal?: AbortSignal,
   keepWorker = false,
@@ -602,6 +598,7 @@ async function layoutCompoundGraph(
     result = await layoutWithElk(elk, graph, options.signal, Boolean(options.workerUrl));
   } catch (cause) {
     if (options.signal?.aborted) throw cause;
+    console.warn("[code-graph] compound layout failed; using grid", cause);
     // Keep the canvas usable when a host cannot start ELK's worker; the flat
     // grid is less pretty but still preserves every file card.
     return gridLayout(data.nodes, data.edges);

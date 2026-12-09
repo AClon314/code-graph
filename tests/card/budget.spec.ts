@@ -42,6 +42,9 @@ async function openFixture(page: import("@playwright/test").Page, count: number)
 
 test("216 cards stay in the HTML card layer", async ({ page }) => {
   await openFixture(page, 216);
+  // The fixture is a long chain; layered layout is taller than the minimum
+  // zoom budget. Grid keeps all 216 cards inside the tested viewport.
+  await page.getByLabel("Layout algorithm").selectOption("grid");
   await expect(page.locator(".code-graph-card")).toHaveCount(216);
   await expect(page.locator(".code-graph-lod-node")).toHaveCount(0);
   await expect(page.locator(".code-graph-card").first()).toBeVisible();

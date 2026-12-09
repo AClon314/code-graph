@@ -84,6 +84,9 @@ test("a card click tolerates small pointer jitter", async ({ page }, testInfo) =
   const issues = watchPage(page, testInfo);
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
+  // Card keys exist in the grid frame too; wait for the worker layout before
+  // measuring screen coordinates.
+  await expect(page.locator(".graph-stage")).toHaveAttribute("aria-busy", "false");
 
   const card = page.locator('.code-graph-card[data-relation="direct"]').first();
   const id = await card.getAttribute("data-node-id");

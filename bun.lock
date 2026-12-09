@@ -13,6 +13,7 @@
         "@codemirror/lang-json": "^6.0.2",
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.43.15",
+        "@openedges/elk-layout": "0.12.6",
         "commander": "^15.1.0",
         "d3-selection": "^3.0.1",
         "d3-zoom": "^3.0.1",
@@ -199,6 +200,20 @@
     "@microsoft/tui-test-linux-x64-musl": ["@microsoft/tui-test-linux-x64-musl@0.1.1", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-VeSWaERhRwSYFpvEwSerYQ28UYu7g0ZaM5m30XGFIdZUwaZfEVanh+f5si+046PsorKtrPNA3jzglUC4GOU8jw=="],
 
     "@microsoft/tui-test-win32-x64-msvc": ["@microsoft/tui-test-win32-x64-msvc@0.1.1", "", { "os": "win32", "cpu": "x64" }, "sha512-TfKzP136m7W9DWZLCt86A1ucVPRhgQROgsBYAgE7mulAHPDGSdUO4JVow2tcKWF0PWTsiezB8s12LFPZs1zUpA=="],
+
+    "@openedges/elk-layout": ["@openedges/elk-layout@0.12.6", "", { "optionalDependencies": { "@openedges/elk-layout-darwin-arm64": "0.12.6", "@openedges/elk-layout-darwin-x64": "0.12.6", "@openedges/elk-layout-linux-arm64-gnu": "0.12.6", "@openedges/elk-layout-linux-x64-gnu": "0.12.6", "@openedges/elk-layout-linux-x64-musl": "0.12.6", "@openedges/elk-layout-win32-x64-msvc": "0.12.6" } }, "sha512-A3oUNO/A7OsiAKzePviVqkCEWrYY4WTc+pqdo1elEb+3rZ/F5vQNi+qI9ZAL8iolp4jwFdeJlFs9sPpxWAV0aQ=="],
+
+    "@openedges/elk-layout-darwin-arm64": ["@openedges/elk-layout-darwin-arm64@0.12.6", "", { "os": "darwin", "cpu": "arm64" }, "sha512-IHwi57XjUCZk/ifx+rtnjc4+gO8nx6OnraMQLY7lofexqcWumwAAWQtcxdfPMQ/v5X2N5XIgr1XWXGI/qfKpCA=="],
+
+    "@openedges/elk-layout-darwin-x64": ["@openedges/elk-layout-darwin-x64@0.12.6", "", { "os": "darwin", "cpu": "x64" }, "sha512-LG658tanGMhpROFW6ZZZ4NibzqwlB2V/DuGmcQ1oi+7QVK7wl2Xeh8JpDkvGkUVdxLV/UI78/xQ4UHQk8phuLg=="],
+
+    "@openedges/elk-layout-linux-arm64-gnu": ["@openedges/elk-layout-linux-arm64-gnu@0.12.6", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-1vyNPB4SpI1kE3UT6bvl/nwWewx+b5iDoCnP83AqUTQ4YaojAj2/SK0G7mOjfYZLMHn1TO4Ml5PP3Lraa+rhzw=="],
+
+    "@openedges/elk-layout-linux-x64-gnu": ["@openedges/elk-layout-linux-x64-gnu@0.12.6", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-hAtJLiL9O6KJbrH5BmHotdmrz86fXcB1kfoq5G0GMv3Bb1OSmcEkuACrkc5+fQEjmftgeLQrLf0U5hZrQ1IRDg=="],
+
+    "@openedges/elk-layout-linux-x64-musl": ["@openedges/elk-layout-linux-x64-musl@0.12.6", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-pHxX+Ay9jIVwwcQNuEb9LBG6JLO9JU2hfMVEhfSt/HAgzdG5izhy+B4XeyMkgftZwhnq7Q9c42Jan0LgcmNqhA=="],
+
+    "@openedges/elk-layout-win32-x64-msvc": ["@openedges/elk-layout-win32-x64-msvc@0.12.6", "", { "os": "win32", "cpu": "x64" }, "sha512-TXcuuTSXMqsF84X89NRVuXK/ix57sIjnYMzOW5LkmespssepUaMjeNZvySSau9PIUbtSTAgmrm4793774R4drw=="],
 
     "@oxlint/binding-android-arm-eabi": ["@oxlint/binding-android-arm-eabi@1.94.0", "", { "os": "android", "cpu": "arm" }, "sha512-730FKSBsKg/NawYnpI3gXRroXptOVqY32iYBPLUZaSx0vgYzOeiNtwojZL4gJdzo9wDvHUlstShmGRHrWcbRYg=="],
 

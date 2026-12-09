@@ -120,7 +120,8 @@ qualified names and `#id` remain accepted. See
 - D3 supports ELK **layered**, **force** and **grid**; depth is any positive
   integer, or empty for the full reachable graph (bounded by the 500-node
   safety budget). Full mode paints a grid first, then replaces it with the
-  selected ELK result from a cancellable Web Worker. See
+  selected ELK result from a cancellable Rust/WASM Web Worker. VS Code uses the
+  bundled JS fallback because its webview assets are cross-origin. See
   [`docs/layout-pipeline.md`](docs/layout-pipeline.md).
 - Full repository uses cbm `/api/repository-map`. Every returned semantic node
   and edge is rendered in `symbol`; `files` replaces them with file cards and

@@ -35,10 +35,6 @@ export function createGraphPanel(
   const styleUri = panel.webview.asWebviewUri(
     vscode.Uri.joinPath(root, "assets", "webview.css"),
   );
-  const workerUri = panel.webview.asWebviewUri(
-    vscode.Uri.joinPath(root, "assets", "elk-worker.min.js"),
-  );
-
   const csp = [
     "default-src 'none'",
     `img-src ${panel.webview.cspSource} data:`,
@@ -58,7 +54,6 @@ export function createGraphPanel(
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${csp}" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="code-graph-worker-url" content="${workerUri}" />
     <link rel="stylesheet" href="${styleUri}" />
     <title>${title}</title>
   </head>

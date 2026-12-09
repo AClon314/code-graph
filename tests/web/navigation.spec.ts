@@ -19,12 +19,17 @@ test("holding two orthogonal arrows pans diagonally", async ({ page }, testInfo)
 
   await page.keyboard.down("ArrowLeft");
   await page.keyboard.down("ArrowDown");
-  await page.waitForTimeout(100);
-  const after = translate(await page.locator("g.graph-viewport").getAttribute("transform"));
+  await page.waitForTimeout(80);
+  const moved = translate(await page.locator("g.graph-viewport").getAttribute("transform"));
+  await page.waitForTimeout(180);
+  const held = translate(await page.locator("g.graph-viewport").getAttribute("transform"));
   await page.keyboard.up("ArrowDown");
   await page.keyboard.up("ArrowLeft");
 
-  expect(after.x).toBeGreaterThan(before.x);
-  expect(after.y).toBeLessThan(before.y);
+  expect(moved.x).toBeGreaterThan(before.x);
+  expect(moved.y).toBeLessThan(before.y);
+  // A held key keeps moving without waiting for the OS key-repeat event.
+  expect(held.x).toBeGreaterThan(moved.x);
+  expect(held.y).toBeLessThan(moved.y);
   finishPageIssues(issues, testInfo);
 });

@@ -132,6 +132,8 @@
   let requestId = 0;
   let graphRequestId = 0;
   let detailRequestId = 0;
+  let graphAbort: AbortController | null = null;
+  let detailAbort: AbortController | null = null;
   /**
    * Deepest W/S branch visited. A/D and direct selection replace it; W/S keeps
    * it so climbing to an ancestor and descending again returns to that branch.
@@ -145,9 +147,10 @@
   let focusEpoch = $state(0);
   let copyFlash = $state(0);
   let fixBusy = $state(false);
-  /** Held arrow keys let diagonal panning use both axes even when only the
-   *  last key repeats. */
+  /** Held arrow keys drive a requestAnimationFrame pan loop. */
   const heldPanKeys = new Set<string>();
+  let panFrame = 0;
+  let panLast = 0;
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
@@ -253,8 +256,15 @@
     }
   }
 
+  function beginGraphSignal(): AbortSignal {
+    graphAbort?.abort();
+    graphAbort = new AbortController();
+    return graphAbort.signal;
+  }
+
   async function load(): Promise<void> {
     const id = ++requestId;
+    const signal = beginGraphSignal();
     progress.stop();
     codeGraph.current.load.symbol = true;
     codeGraph.current.status.error = "";
@@ -288,7 +298,7 @@
       codeGraph.current.detail.symbol = null;
       codeGraph.current.status.error = "";
       codeGraph.current.status.errorFix = null;
-      await loadOverview(id);
+      await loadOverview(id, signal);
       syncGraphUrl(codeGraph);
       return;
     }
@@ -297,11 +307,15 @@
 
     progress.begin("Loading symbol", null);
     const source = currentSource();
-    const symbolResult = await source.symbol(codeGraph.setup.project, codeGraph.setup.entry).then(
+    const symbolResult = await source.symbol(
+      codeGraph.setup.project,
+      codeGraph.setup.entry,
+      { signal },
+    ).then(
       (value) => ({ status: "fulfilled" as const, value }),
       (reason: unknown) => ({ status: "rejected" as const, reason }),
     );
-    if (id !== requestId) return;
+    if (signal.aborted || id !== requestId) return;
 
     const problems: string[] = [];
 
@@ -323,7 +337,7 @@
     codeGraph.current.status.error = problems.join("\n");
 
     if (symbolResult.status === "fulfilled") {
-      await loadGraph(source, codeGraph.setup.entry, id, symbolResult.value);
+      await loadGraph(source, codeGraph.setup.entry, id, symbolResult.value, signal);
     } else {
       progress.stop();
       graphRequestId += 1;
@@ -334,7 +348,7 @@
     syncGraphUrl(codeGraph);
   }
 
-  async function loadOverview(request: number): Promise<void> {
+  async function loadOverview(request: number, signal?: AbortSignal): Promise<void> {
     const id = ++graphRequestId;
     if (codeGraph.current.view.granularity !== "file") setPathToWorkspaceRoot(codeGraph);
     codeGraph.current.load.graph = true;
@@ -352,18 +366,19 @@
       let repository: GraphViewData | null = null;
       if (source.repository) {
         try {
-          repository = await source.repository(codeGraph.setup.project);
+          repository = await source.repository(codeGraph.setup.project, { signal });
         } catch (cause) {
+          if (signal?.aborted) return;
           console.warn("[code-graph] repository map unavailable", cause);
         }
       }
-      if (id !== graphRequestId || request !== requestId) return;
+      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
       if (repository && repository.nodes.length > 0) {
         setLoadedGraph(repository);
         return;
       }
       await loadRoots();
-      if (id !== graphRequestId || request !== requestId) return;
+      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
       const roots = codeGraph.setup.roots;
       if (roots.length === 0) {
         codeGraph.current.status.graphError =
@@ -426,6 +441,7 @@
     root: string,
     request: number,
     rootBundle?: SymbolBundle,
+    signal?: AbortSignal,
   ): Promise<void> {
     const id = ++graphRequestId;
     codeGraph.current.load.graph = true;
@@ -443,8 +459,9 @@
         rootBundle,
         knownTotal: progress.knownTotal(key),
         onProgress: (update) => progress.update(update, key),
+        signal,
       });
-      if (id !== graphRequestId || request !== requestId) return;
+      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
       setLoadedGraph(next);
       if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
         const rootNode = next.nodes[0];
@@ -457,7 +474,7 @@
       const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     } catch (cause) {
-      if (id !== graphRequestId || request !== requestId) return;
+      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
       codeGraph.current.status.graphError = errorMessage(cause);
       codeGraph.current.status.graphFix = fixFor(cause, codeGraph.setup.backend);
       console.error("[code-graph] graph load failed", cause);
@@ -482,9 +499,10 @@
   ): Promise<void> {
     const root = options.root ?? codeGraph.setup.entry;
     if (!root.trim()) {
-      await loadOverview(requestId);
+      await loadOverview(requestId, beginGraphSignal());
       return;
     }
+    const signal = beginGraphSignal();
     const depth = options.unbounded ? null : codeGraph.current.view.depth;
     const direction = options.direction ?? codeGraph.current.view.direction;
     const id = ++graphRequestId;
@@ -511,8 +529,9 @@
         rootBundle,
         knownTotal: progress.knownTotal(key),
         onProgress: (update) => progress.update(update, key),
+        signal,
       });
-      if (id !== graphRequestId) return;
+      if (signal.aborted || id !== graphRequestId) return;
       setLoadedGraph(next);
       if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
         const rootNode = next.nodes[0];
@@ -525,7 +544,7 @@
       const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     } catch (cause) {
-      if (id !== graphRequestId) return;
+      if (signal.aborted || id !== graphRequestId) return;
       clearLoadedGraph();
       codeGraph.current.status.graphError = errorMessage(cause);
       codeGraph.current.status.graphFix = fixFor(cause, codeGraph.setup.backend);
@@ -585,11 +604,14 @@
     window.addEventListener("blur", clearHeldPanKeys);
     return () => {
       disposed = true;
+      graphAbort?.abort();
+      detailAbort?.abort();
       progress.stop();
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onGlobalKeydown);
       window.removeEventListener("keyup", onGlobalKeyup);
       window.removeEventListener("blur", clearHeldPanKeys);
+      stopPanLoop();
     };
   });
 
@@ -837,6 +859,7 @@
 
   function clearSelection(): void {
     if (!codeGraph.current.selection.id && !codeGraph.current.selection.node) return;
+    detailAbort?.abort();
     navigationPath = [];
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
@@ -889,6 +912,7 @@
     codeGraph.current.detail.loading = false;
     if (node.kind === "file" || node.kind === "folder") {
       detailRequestId += 1;
+      detailAbort?.abort();
       return;
     }
     codeGraph.current.detail.loading = true;
@@ -899,12 +923,18 @@
     codeGraph.current.status.export = "";
 
     const id = ++detailRequestId;
+    detailAbort?.abort();
+    detailAbort = new AbortController();
     try {
-      const bundle = await currentSource().symbol(codeGraph.setup.project, node.qualifiedName || node.id);
-      if (id !== detailRequestId) return;
+      const bundle = await currentSource().symbol(
+        codeGraph.setup.project,
+        node.qualifiedName || node.id,
+        { signal: detailAbort.signal },
+      );
+      if (detailAbort.signal.aborted || id !== detailRequestId) return;
       codeGraph.current.detail.symbol = bundle;
     } catch (cause) {
-      if (id !== detailRequestId) return;
+      if (detailAbort.signal.aborted || id !== detailRequestId) return;
       console.error("[code-graph] symbol detail failed", cause);
       codeGraph.current.detail.symbol = null;
       codeGraph.current.detail.error = `Could not load symbol details: ${errorMessage(cause)}`;
@@ -977,8 +1007,14 @@
     if (!action) return;
     event.preventDefault();
 
-    const step = 80;
-    if (isPanAction(action)) heldPanKeys.add(event.key);
+    if (isPanAction(action)) {
+      heldPanKeys.add(event.key);
+      // A tap still moves once; holding is driven by the animation loop below.
+      if (!event.repeat) panHeld(80);
+      startPanLoop();
+      return;
+    }
+
     switch (action) {
       case "search":
         void openSearch();
@@ -994,12 +1030,6 @@
         break;
       case "fit":
         graphView?.fit();
-        break;
-      case "pan-up":
-      case "pan-down":
-      case "pan-left":
-      case "pan-right":
-        panHeld(step);
         break;
       case "zoom-in":
         graphView?.zoomBy?.(1.2);
@@ -1046,23 +1076,49 @@
     );
   }
 
+  const PAN_SPEED = 480; // screen pixels per second
   /** Pan by the currently held arrow axes, so ←+↓ moves diagonally. */
-  function panHeld(step: number): void {
+  function panHeld(distance: number): void {
     const dx =
-      (heldPanKeys.has("ArrowLeft") ? step : 0) +
-      (heldPanKeys.has("ArrowRight") ? -step : 0);
+      (heldPanKeys.has("ArrowLeft") ? distance : 0) +
+      (heldPanKeys.has("ArrowRight") ? -distance : 0);
     const dy =
-      (heldPanKeys.has("ArrowUp") ? step : 0) +
-      (heldPanKeys.has("ArrowDown") ? -step : 0);
+      (heldPanKeys.has("ArrowUp") ? distance : 0) +
+      (heldPanKeys.has("ArrowDown") ? -distance : 0);
     if (dx !== 0 || dy !== 0) graphView?.panScreen?.(dx, dy);
   }
 
+  function startPanLoop(): void {
+    if (panFrame || typeof requestAnimationFrame !== "function") return;
+    panLast = performance.now();
+    const tick = (now: number): void => {
+      if (heldPanKeys.size === 0) {
+        panFrame = 0;
+        return;
+      }
+      // Cap a background-tab gap so returning to the tab does not teleport.
+      const dt = Math.min((now - panLast) / 1000, 0.05);
+      panLast = now;
+      panHeld(PAN_SPEED * dt);
+      panFrame = requestAnimationFrame(tick);
+    };
+    panFrame = requestAnimationFrame(tick);
+  }
+
+  function stopPanLoop(): void {
+    if (panFrame) cancelAnimationFrame(panFrame);
+    panFrame = 0;
+  }
+
   function onGlobalKeyup(event: KeyboardEvent): void {
-    if (event.key.startsWith("Arrow")) heldPanKeys.delete(event.key);
+    if (!event.key.startsWith("Arrow")) return;
+    heldPanKeys.delete(event.key);
+    if (heldPanKeys.size === 0) stopPanLoop();
   }
 
   function clearHeldPanKeys(): void {
     heldPanKeys.clear();
+    stopPanLoop();
   }
 
   function navigateGraph(direction: "callers" | "callees" | "sibling", offset = 1): void {

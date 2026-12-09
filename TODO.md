@@ -29,20 +29,21 @@
 
 - [x] `grid` 加入 layout 下拉框末尾；默认仍为 `layered`。
 - [x] full 模式先画 grid，再用 AbortSignal + ELK Web Worker 异步替换。
-- [x] 浏览器使用真实 `elk-worker.min.js`；Node/TUI 保持 bundled fake worker。
-- [x] CSP 增加 `worker-src`；VSCode webview 同步。
-- [ ] cbm 请求 / graph load 全部接入 AbortSignal（当前 request-id 只丢弃结果）。
+- [x] 浏览器使用 `@openedges` WASM module worker；Node/TUI 使用其 native/WASM direct。
+- [x] CSP 保留 `worker-src`；VSCode webview 暂用 `elkjs` fallback。
+- [x] cbm 请求 / graph load 接入 AbortSignal：请求、BFS 重试与详情加载都可中断；
+  `request-id` 继续作为结果正确性守卫。
 - [x] ELK WASM/SIMD benchmark（2026-12-09，真实 1587 节点 fixture）：
   - `elkjs@0.12.2`：与 0.10.2 输出逐字节相同，性能约持平。
   - `kieler/elkjs#376`：自建 WASM，约 2.6x；仍是 draft/unpublished，不引入。
   - `@openedges/elk-layout`：WASM 约 40x、native 约 45x；layered/force 输出与
     elkjs 几何一致。浏览器 WASM ~5.6MB，需 `wasm-unsafe-eval` + SIMD + 许可证审查。
-  - 结论：暂不替换默认；详情见 [`docs/layout-benchmark.md`](docs/layout-benchmark.md)。
-- [ ] 若全量布局仍达不到体验目标，再把 `@openedges` WASM 作为
-  `LayoutRunner` 原型接入；不要重写业务层，也不手写 Zig 引擎。
-- [ ] 若 VS Code 全量布局成为瓶颈，再做 extension host `worker_threads` 适配：
-  webview 不能跨源直接 `Worker`，CSP 也不允许 `blob:`；保持
-  `layoutGraphView` / `LayoutRunner` 作为 job 边界，不要抽象 Worker 构造函数。
+  - 结论：standalone web / Node/TUI 已接入；详情见
+    [`docs/layout-benchmark.md`](docs/layout-benchmark.md)。
+- [x] Web 构建仍有 main/WASM 双份 asset，后续去重。
+- [ ] 若 VSCode 全量布局成为瓶颈，加 `asWebviewUri` WASM adapter 或
+  extension host `worker_threads` runner；webview 不能跨源直接 `Worker`，
+  CSP 也不允许 `blob:`；保持 `layoutGraphView` / `LayoutRunner` 作为 job 边界。
 
 当前实现说明见 [`docs/layout-pipeline.md`](docs/layout-pipeline.md)。
 

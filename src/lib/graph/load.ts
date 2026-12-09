@@ -17,6 +17,7 @@ export interface LoadGraphOptions {
   depth?: NeighborhoodDepth;
   direction?: NeighborhoodDirection;
   maxNodes?: number;
+  signal?: AbortSignal;
 }
 
 /** Load a fixture or a live cbm neighborhood through one entry point. */
@@ -29,6 +30,7 @@ export async function loadGraphView(options: LoadGraphOptions): Promise<GraphVie
     depth: options.depth,
     direction: options.direction,
     maxNodes: options.maxNodes,
+    signal: options.signal,
   });
 }
 

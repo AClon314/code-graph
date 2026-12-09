@@ -263,3 +263,33 @@ test("bundleFromGraph reconstructs root connections without a request", async ()
   expect(bundle?.callers.map((row) => row.qualifiedName)).toEqual(["b"]);
   expect(bundle?.callees.map((row) => row.qualifiedName)).toEqual(["c"]);
 });
+
+test("aborting a neighborhood load stops before the next fetch", async () => {
+  const source = new FakeSource(graph());
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    loadNeighborhood(source, "p", "a", {
+      depth: 2,
+      direction: "both",
+      signal: controller.signal,
+    }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(source.calls).toEqual([]);
+});
+
+test("aborting during BFS stops walking the queue", async () => {
+  const source = new FakeSource(graph());
+  const controller = new AbortController();
+  await expect(
+    loadNeighborhood(source, "p", "a", {
+      depth: 2,
+      direction: "both",
+      signal: controller.signal,
+      onProgress: (progress) => {
+        if (progress.phase === "neighbors") controller.abort();
+      },
+    }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(source.calls).toEqual(["a"]);
+});

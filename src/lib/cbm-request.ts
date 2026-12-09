@@ -28,6 +28,8 @@ export interface CbmHttpResponse {
 export interface CbmRequestOptions {
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  /** Caller cancellation, e.g. a superseded graph load. */
+  signal?: AbortSignal;
 }
 
 /** Build and validate a cbm URL, then apply the request query parameters. */
@@ -64,17 +66,27 @@ export async function requestCbm(
   options: CbmRequestOptions = {},
 ): Promise<CbmHttpResponse> {
   const url = cbmRequestUrl(baseUrl, request);
+  if (options.signal?.aborted) {
+    const error = new Error("cbm request aborted");
+    error.name = "AbortError";
+    throw error;
+  }
   const method = request.method ?? "GET";
   if (method !== "GET" && method !== "POST" && method !== "DELETE") {
     throw new Error(`cbm proxy only accepts GET, POST, or DELETE, got ${String(method)}`);
   }
 
-  const controller =
-    options.timeoutMs === undefined ? undefined : new AbortController();
+  const controller = new AbortController();
+  let timedOut = false;
+  const onAbort = (): void => controller.abort();
+  options.signal?.addEventListener("abort", onAbort, { once: true });
   const timer =
-    controller === undefined
+    options.timeoutMs === undefined
       ? undefined
-      : setTimeout(() => controller.abort(), options.timeoutMs);
+      : setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, options.timeoutMs);
 
   try {
     const response = await (options.fetchImpl ?? fetch)(url, {
@@ -85,11 +97,12 @@ export async function requestCbm(
       },
       // GET/HEAD requests cannot carry a body in fetch().
       body: request.body,
-      signal: controller?.signal,
+      signal: controller.signal,
     });
     return { status: response.status, body: await response.text() };
   } catch (cause) {
-    if (controller?.signal.aborted) {
+    if (options.signal?.aborted) throw cause;
+    if (timedOut) {
       throw new Error(
         `cbm request timed out after ${options.timeoutMs}ms: ${url.pathname}`,
         { cause },
@@ -98,5 +111,6 @@ export async function requestCbm(
     throw cause;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
+    options.signal?.removeEventListener("abort", onAbort);
   }
 }

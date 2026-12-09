@@ -15,30 +15,40 @@ folder-container geometry, so showing a folder-less grid first would be a lie.
 
 ## CPU-bound work: a real Web Worker
 
-ELK runs in `elkjs/lib/elk-worker.min.js` through a browser `Worker`, not the
-bundled fake worker. `GraphView` owns an `AbortController` per layout request:
+ELK runs as a Rust/WASM layout through `@openedges/elk-layout`, not the GWT
+`elkjs` worker. `GraphView` owns an `AbortController` per layout request:
 
 ```text
 layout effect
   -> gridLayout() synchronously
   -> new AbortController()
   -> layoutGraphView(..., { signal, workerUrl })
-       -> Worker
+       -> Worker (custom elk-worker.openedges entry)
        -> abort => terminateWorker() + AbortError
 ```
 
-`elkjs`'s bundled entry always replaces a supplied `workerFactory` when
-`workerUrl` is present, so the browser path imports `elk-api.js` directly.
-Node/TUI tests omit `workerUrl` and use the bundled fake worker.
+Vite cannot publish the package's stock worker URL because its WASM asset is
+resolved relative to node_modules. `elk-worker.openedges.ts` imports the
+unoptimized WASM glue and `?url` asset, then speaks the same tiny `elk-api`
+worker protocol. Node/TUI omit `workerUrl` and use the package's native addon
+(or Node WASM fallback).
 
 This is multi-threading for CPU work. Async alone cannot interrupt a running
-JavaScript/ELK traversal; `AbortSignal` without a worker only ignores the final
-result.
+layout traversal; `AbortSignal` without a worker only ignores the final result.
 
-VS Code webviews serve extension assets from a different origin; classic Web
-Workers require same-origin scripts, so that host deliberately uses ELK's
-main-thread fallback (still with the grid-first/progressive contour). The
-standalone web host and browser host use the real worker.
+Runtime matrix:
+
+| Runtime | Layout |
+|---|---|
+| Standalone web / browser host | `@openedges` WASM in the module worker |
+| VS Code webview | `elkjs` bundled fallback in the webview (see below) |
+| Node/TUI render | `@openedges` native addon, WASM fallback |
+| Fresh plugin | no layout; it paints the frame produced by Bun/TUI |
+
+VS Code webviews serve extension assets from a different origin; a relative
+WASM URL becomes a 401. Until an `asWebviewUri`-aware WASM runner exists, that
+host deliberately uses the bundled JS engine (still with the grid-first /
+progressive contour). Standalone web uses the fast WASM worker.
 
 ## VS Code multi-threading
 
@@ -54,14 +64,17 @@ different mechanisms, not one API:
   plain JSON protocol with the extension host.
 - A web extension host is itself a WebWorker; spawning another worker from a
   remote extension is not generally supported.
+- Fresh's plugin sandbox is QuickJS: no Worker, no Node APIs, no DOM. It never
+  lays out a graph; `tui/render.ts` runs layout in the Bun process and hands the
+  plugin a finished frame. There is no Fresh multi-threading API to wrap.
 
 Do not wrap the two Worker constructors behind one factory: their URLs, CSP,
 lifecycle, transferable data and termination differ. Keep the operation-level
 boundary (`layoutGraphView` / a future `LayoutRunner` with `run` + `cancel`).
 That gives one business path while each host supplies a runner. Today the hosts
-are: real Web Worker for web, main-thread fallback for VS Code. Add an
-extension-host `worker_threads` runner only if profiling shows VS Code full-repo
-layout is a real bottleneck.
+are: Rust/WASM Web Worker for web, bundled JS fallback for VS Code. Add an
+extension-host `worker_threads` runner or a webview `asWebviewUri` WASM adapter
+only if profiling shows VS Code full-repo layout is a real bottleneck.
 
 ## I/O work: AbortSignal
 
@@ -79,5 +92,5 @@ the signal is the resource guard.
   not after every successful layout (terminating it creates a moving CDP target
   and defeats the worker warm-up).
 - Keep the provisional grid data-only; it must never leak into SVG export.
-- Future WebAssembly/SIMD path: evaluate `@openedges/elk-layout` (Rust/WASM
-  simd128) or the upstream `elkjs/wasm` work before hand-writing a Zig engine.
+- The measured Rust/WASM path is used for web and Node. Keep the `layoutGraphView`
+  job boundary; do not leak engine-specific constructors into UI code.

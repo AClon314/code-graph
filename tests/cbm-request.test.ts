@@ -79,3 +79,15 @@ describe("cbm request transport", () => {
     expect(calls[2]?.init?.body).toBeUndefined();
   });
 });
+
+test("requestCbm rejects with the caller's AbortSignal", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    requestCbm(
+      "http://cbm.test",
+      { path: "/api/symbol", query: { project: "p" } },
+      { signal: controller.signal, fetchImpl: fetch.bind(globalThis) },
+    ),
+  ).rejects.toMatchObject({ name: "AbortError" });
+});

@@ -23,6 +23,8 @@ export interface NeighborhoodOptions {
   onProgress?: (progress: NeighborhoodProgress) => void;
   /** Last completed total for the same query, used as a stable lower bound. */
   knownTotal?: number;
+  /** Cancel an in-flight BFS; aborted requests reject with AbortError. */
+  signal?: AbortSignal;
 }
 
 interface LoadedRecord {
@@ -66,7 +68,9 @@ export async function loadNeighborhood(
   const direction = options.direction ?? "both";
   const maxNodes = normalizeMaxNodes(options.maxNodes);
   const report = options.onProgress ?? (() => {});
+  const signal = options.signal;
 
+  throwIfAborted(signal);
   let rootBundle: SymbolBundle;
   if (options.rootBundle) {
     rootBundle = options.rootBundle;
@@ -75,8 +79,9 @@ export async function loadNeighborhood(
   } else {
     report({ phase: "root", fetched: 0, queued: 0, total: Math.max(1, options.knownTotal ?? 0) });
     try {
-      rootBundle = await source.symbol(project, root);
+      rootBundle = await source.symbol(project, root, { signal });
     } catch (cause) {
+      if (signal?.aborted) throw abortError();
       throw new Error(
         `Failed to load root symbol "${root}" in project "${project}": ${errorMessage(cause)}`,
         { cause },
@@ -100,6 +105,7 @@ export async function loadNeighborhood(
   queue.push(rootRecord);
 
   while (queue.length > 0) {
+    throwIfAborted(signal);
     const current = queue.shift()!;
     if (depth !== null && current.depth >= depth) continue;
 
@@ -127,8 +133,9 @@ export async function loadNeighborhood(
 
       let bundle: SymbolBundle;
       try {
-        bundle = await source.symbol(project, ref);
+        bundle = await source.symbol(project, ref, { signal });
       } catch {
+        if (signal?.aborted) throw abortError();
         // A missing caller/callee must not kill the rest of the graph.
         fetched += 1;
         total = Math.max(total, fetched + queue.length);
@@ -219,6 +226,16 @@ export async function loadNeighborhood(
       type,
     });
   }
+}
+
+function abortError(): Error {
+  const error = new Error("graph load aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortError();
 }
 
 function rootTotal(bundle: SymbolBundle, direction: NeighborhoodDirection): number {

@@ -102,7 +102,11 @@ Temporary, not committed:
 - `/tmp/elk-bench-elkjs-wasm/` — PR #376 build and comparison
 - `/tmp/elk-bench-force/` — force measurements and snapshots
 
-Decision: keep `elkjs@0.10.2` as the default. Prototype `@openedges` WASM behind
-a runner only if full-repo layout latency is still a real bottleneck after the
-worker/grid work; otherwise the 5.6 MB WASM and CSP/license changes are not
-justified.
+Decision after the benchmark: use `@openedges/elk-layout` for standalone web
+(module worker) and Node/TUI (native addon). Keep `elkjs` as the VS Code
+webview fallback because the package's relative WASM URL becomes a resource 401
+without an `asWebviewUri`-aware adapter. The web build currently emits both the
+worker WASM and the main-thread fallback asset; removing that duplicate is a
+follow-up. The 5.6 MB WASM, SIMD requirement, CSP/worker plumbing, and
+`EPL-2.0 OR GPL-3.0-or-later` license review remain accepted trade-offs for the
+measured speedup.

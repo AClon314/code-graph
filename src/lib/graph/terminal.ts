@@ -12,7 +12,7 @@
  * helpers it uses. Keep it in sync when upgrading orchgraph.
  */
 import stringWidth from "string-width";
-import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api.js";
+import type { ElkExtendedEdge, ElkNode } from "./elk-types";
 import { renderTerminalCanvas } from "orchgraph/terminal";
 import type {
   GraphDirection,

@@ -68,6 +68,7 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
+    "@openedges/elk-layout": "0.12.6",
     "commander": "^15.1.0",
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",

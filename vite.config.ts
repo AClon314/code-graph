@@ -239,9 +239,15 @@ export default defineConfig(({ mode }) => {
       __CODE_GRAPH_GLOBAL_CONFIG__: JSON.stringify(GLOBAL_CONFIG_ROOT),
     },
     resolve: {
-      alias: {
-        "#host": host,
-      },
+      alias: [
+        { find: "#host", replacement: host },
+        // Deep package files (worker, WASM glue/asset) are not in the package
+        // exports map. Resolve them to source so Vite can emit the WASM asset.
+        {
+          find: /^@openedges\/elk-layout\/(.*)$/,
+          replacement: `${resolve("node_modules/@openedges/elk-layout")}/$1`,
+        },
+      ],
     },
     server: {
       host: "0.0.0.0",
@@ -265,6 +271,11 @@ export default defineConfig(({ mode }) => {
         "/api": cbmProxy,
         "/rpc": cbmProxy,
       },
+    },
+    worker: {
+      // The Rust ELK worker dynamically imports its WASM glue, so it must be
+      // emitted as an ES module worker rather than the default IIFE bundle.
+      format: "es",
     },
     build: {
       outDir: standalone ? "out/dist/web" : "out/dist/webview",

@@ -41,10 +41,21 @@ export interface SymbolBundle {
   callees: SymbolConnection[];
 }
 
+export interface GraphSourceOptions {
+  signal?: AbortSignal;
+}
+
 export interface GraphSource {
-  symbol(project: string, ref: string): Promise<SymbolBundle>;
+  symbol(
+    project: string,
+    ref: string,
+    options?: GraphSourceOptions,
+  ): Promise<SymbolBundle>;
   /** Whole-project semantic map; used by the full repository view. */
-  repository?(project: string): Promise<GraphViewData>;
+  repository?(
+    project: string,
+    options?: GraphSourceOptions,
+  ): Promise<GraphViewData>;
 }
 
 /** File-level views and symbol neighborhoods share one renderer. */
