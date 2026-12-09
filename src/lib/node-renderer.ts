@@ -1,4 +1,4 @@
-import { shortFilePath, shortQualifiedName } from "./graph/node-label";
+import { shortFilePath, shortQualifiedName } from "./graph/node-subtitle";
 import type { GraphViewData, GraphViewNode } from "./graph/types";
 
 export const NODE_RENDERER_FILE = "code-graph.config.mjs";

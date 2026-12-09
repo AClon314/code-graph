@@ -16,7 +16,7 @@ Keep the backend, projection and presentation vocabularies separate.
 ## Code Graph
 
 - **Kind** — the normalized, lower-camel display vocabulary in
-  `src/lib/graph/symbol-kind.ts` (`function`, `class`, `route`, `other`, ...).
+  `src/lib/graph/node-kind.ts` (`function`, `class`, `route`, `other`, ...).
   It maps cbm labels and survives unknown labels as `other`.
 - **Projection kind** — `GraphViewNode.kind` (`symbol`, `file`, `folder`).
   File/folder cards are a UI projection; they are not the same axis as the

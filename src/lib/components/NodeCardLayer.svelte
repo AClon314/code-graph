@@ -1,6 +1,6 @@
 <script lang="ts">
   import { kindClass } from "../graph/markup";
-  import { shortQualifiedName } from "../graph/node-label";
+  import { shortQualifiedName } from "../graph/node-subtitle";
   import {
     nodeRelation,
     nodeRelationshipClass,

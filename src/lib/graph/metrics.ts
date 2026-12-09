@@ -5,7 +5,7 @@
  * nodes/edges, so an overlay should not wait for a new backend endpoint.
  * Metrics are candidates for review, not verdicts about code quality.
  */
-import { nodeLabelOf } from "./symbol-kind";
+import { nodeLabelOf } from "./node-kind";
 import type { GraphViewData, GraphViewNode } from "./types";
 
 export type MetricOverlay = "none" | "traffic" | "fragility" | "risk";

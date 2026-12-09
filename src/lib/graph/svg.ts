@@ -4,7 +4,7 @@ import {
   type LayoutAlgorithm,
   type LayoutDirection,
 } from "./layout";
-import { shortQualifiedName } from "./node-label";
+import { shortQualifiedName } from "./node-subtitle";
 import { kindClass, pointList } from "./markup";
 import {
   edgeDirection,

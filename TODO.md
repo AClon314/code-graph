@@ -122,6 +122,43 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 - 指标只在当前可见图计算；ring 不是唯一通道，卡片同时给数值/文字
 - 未做：LOD 的逐节点数值标签、阈值/图例配置、backend 指标合并
 
+
+### 1.2.1 自举审计（2026-12-09）
+
+用重新索引后的 cbm 图（2,906 nodes / 9,424 edges；1,011 functions / 1,671 CALLS）
+审计自身。以下只是 review 候选，不是质量判决。
+
+事实：
+
+- `src/App.svelte` 是最大热点：61 个函数、约 900 行函数体、跨 23 个文件发出 62 次
+  CALLS；文件仍约 1,490 行，超过 1,000 行软上限。
+- 跨文件 fan-in 最高的是 `src/lib/symbol-path.ts`（29 calls / 9 peers）、
+  `src/lib/config.ts`（25 / 6）、`src/lib/state/url-sync.ts`（15 / 1）。
+- 大函数：`terminal.renderCanvas` 210 行 / complexity 29；
+  `neighborhood.loadNeighborhood` 169 / 26；`layout.layoutCompoundGraph` 141 / 15；
+  `layout.layoutGraphView` 125 / 15；hosts 的 `createExtensionApi` 122–166 行。
+- SCC 只有 2 个：`config.parse ↔ parseJsonc`、`CodeInput.focus ↔ activate`。
+- TUI 的 `tui/plugin.ts` 789 行、59 个函数，但 TUI 仍是独立路径，暂不与 GUI 同批重构。
+
+本轮已做：
+
+- [x] 从 `App.svelte` 抽出 held-key camera loop 到
+  `src/lib/actions/viewport-input.ts`，提供注入式 scheduler 和 4 个单测；
+  `App.svelte` 函数体约 1,023 → 901 行。
+- [x] 命名与 vocabulary 对齐：`symbol-kind.ts` → `node-kind.ts`；
+  `node-label.ts` → `node-subtitle.ts`（前者是 cbm label 归一化，后者是卡片副标题，
+  不再和 UI 的 labels 控件/`node-label` CSS 混淆）。
+
+下一轮候选（按收益/风险排序）：
+
+- [ ] 从 `App.svelte` 拆出 load/reload/source/repository-cache orchestration，目标先到
+  ~1,000 行以内；保持 `loadGraph` job 边界不变，先加 characterization tests。
+- [ ] 拆 `terminal.renderCanvas` 的 node/edge/canvas 段落；TUI 输出 snapshot 必须逐字节
+  不变。
+- [ ] 评估 `layout.ts` 的 ELK pool / fallback / edge geometry 三段拆分。
+- [ ] `symbol-path` 与 `url-sync` 的 fan-in 高但语义稳定，优先补 characterization
+  tests，不为了降 fan-in 强行拆。
+
 ### 1.2 Edges / Selection 控制面
 
 - [ ] `EdgesPanel`：每种 kind 一行（布局勾选 / 仅隐藏 / count），hover 高亮，

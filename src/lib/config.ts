@@ -16,7 +16,7 @@
  */
 
 import { DEFAULT_NODE_RENDERER, NODE_RENDERER_FILE } from "./node-renderer";
-import { nodeLabelOf } from "./graph/symbol-kind";
+import { nodeLabelOf } from "./graph/node-kind";
 import type { GraphGranularity, GraphTreeBy } from "./graph/projection";
 import type { GraphRenderer, LayoutAlgorithm } from "./graph/url-state";
 import type { NeighborhoodDirection } from "./graph/neighborhood";

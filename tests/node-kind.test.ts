@@ -4,7 +4,7 @@ import {
   filterGraphByLabels,
   nodeLabelOf,
   nodeLabelsIn,
-} from "../src/lib/graph/symbol-kind";
+} from "../src/lib/graph/node-kind";
 import type { GraphViewData } from "../src/lib/graph/types";
 
 const DATA: GraphViewData = {
