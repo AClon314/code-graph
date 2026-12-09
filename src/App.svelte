@@ -151,6 +151,9 @@
   const heldPanKeys = new Set<string>();
   let panFrame = 0;
   let panLast = 0;
+  const heldZoomKeys = new Set<"in" | "out">();
+  let zoomFrame = 0;
+  let zoomLast = 0;
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
@@ -601,7 +604,7 @@
     window.addEventListener("popstate", onPopState);
     window.addEventListener("keydown", onGlobalKeydown);
     window.addEventListener("keyup", onGlobalKeyup);
-    window.addEventListener("blur", clearHeldPanKeys);
+    window.addEventListener("blur", clearHeldInput);
     return () => {
       disposed = true;
       graphAbort?.abort();
@@ -610,8 +613,9 @@
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onGlobalKeydown);
       window.removeEventListener("keyup", onGlobalKeyup);
-      window.removeEventListener("blur", clearHeldPanKeys);
+      window.removeEventListener("blur", clearHeldInput);
       stopPanLoop();
+      stopZoomLoop();
     };
   });
 
@@ -1014,6 +1018,12 @@
       startPanLoop();
       return;
     }
+    const zoom = zoomDirectionFor(action);
+    if (zoom) {
+      heldZoomKeys.add(zoom);
+      startZoomLoop();
+      return;
+    }
 
     switch (action) {
       case "search":
@@ -1030,12 +1040,6 @@
         break;
       case "fit":
         graphView?.fit();
-        break;
-      case "zoom-in":
-        graphView?.zoomBy?.(1.2);
-        break;
-      case "zoom-out":
-        graphView?.zoomBy?.(1 / 1.2);
         break;
       case "nav-callers":
         navigateGraph("callers");
@@ -1074,6 +1078,18 @@
       action === "pan-left" ||
       action === "pan-right"
     );
+  }
+
+  function zoomDirectionFor(action: string): "in" | "out" | null {
+    if (action === "zoom-in") return "in";
+    if (action === "zoom-out") return "out";
+    return null;
+  }
+
+  function zoomDirectionForKey(key: string): "in" | "out" | null {
+    if (key === "+" || key === "=") return "in";
+    if (key === "-" || key === "_") return "out";
+    return null;
   }
 
   const PAN_SPEED = 480; // screen pixels per second
@@ -1119,15 +1135,60 @@
     panLast = 0;
   }
 
-  function onGlobalKeyup(event: KeyboardEvent): void {
-    if (!event.key.startsWith("Arrow")) return;
-    heldPanKeys.delete(event.key);
-    if (heldPanKeys.size === 0) stopPanLoop();
+  const ZOOM_SPEED = 1.5; // exponential zoom factor per second
+  function zoomHeld(dt: number): void {
+    const direction =
+      (heldZoomKeys.has("in") ? 1 : 0) + (heldZoomKeys.has("out") ? -1 : 0);
+    if (direction === 0) return;
+    graphView?.zoomBy?.(Math.exp(direction * ZOOM_SPEED * dt));
   }
 
-  function clearHeldPanKeys(): void {
+  function startZoomLoop(): void {
+    if (zoomFrame || typeof requestAnimationFrame !== "function") return;
+    // Match pan: the first frame only establishes the clock.
+    zoomLast = 0;
+    const tick = (now: number): void => {
+      if (heldZoomKeys.size === 0) {
+        zoomFrame = 0;
+        zoomLast = 0;
+        return;
+      }
+      if (zoomLast === 0) {
+        zoomLast = now;
+        zoomFrame = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min((now - zoomLast) / 1000, 0.05);
+      zoomLast = now;
+      zoomHeld(dt);
+      zoomFrame = requestAnimationFrame(tick);
+    };
+    zoomFrame = requestAnimationFrame(tick);
+  }
+
+  function stopZoomLoop(): void {
+    if (zoomFrame) cancelAnimationFrame(zoomFrame);
+    zoomFrame = 0;
+    zoomLast = 0;
+  }
+
+  function onGlobalKeyup(event: KeyboardEvent): void {
+    if (event.key.startsWith("Arrow")) {
+      heldPanKeys.delete(event.key);
+      if (heldPanKeys.size === 0) stopPanLoop();
+      return;
+    }
+    const zoom = zoomDirectionForKey(event.key);
+    if (!zoom) return;
+    heldZoomKeys.delete(zoom);
+    if (heldZoomKeys.size === 0) stopZoomLoop();
+  }
+
+  function clearHeldInput(): void {
     heldPanKeys.clear();
+    heldZoomKeys.clear();
     stopPanLoop();
+    stopZoomLoop();
   }
 
   function navigateGraph(direction: "callers" | "callees" | "sibling", offset = 1): void {
