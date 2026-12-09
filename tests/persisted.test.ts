@@ -20,6 +20,8 @@ describe("persisted UI state", () => {
     state.current.view.layout = "force";
     state.current.ui.setupOpen = true;
     state.current.ui.copyMode = "markdown";
+    state.current.ui.mdPage = 2;
+    state.current.ui.mdPageSize = null;
 
     const snapshot = snapshotUiState(state);
     expect(snapshot.path).toBe("p//src/a.ts#Fn");
@@ -31,6 +33,8 @@ describe("persisted UI state", () => {
     expect(snapshot.view.collapsedFolders).toEqual([]);
     expect(snapshot.ui.setupOpen).toBe(true);
     expect(snapshot.ui.copyMode).toBe("markdown");
+    expect(snapshot.ui.mdPage).toBe(2);
+    expect(snapshot.ui.mdPageSize).toBeNull();
   });
 
   test("invalid fields fall back instead of breaking startup", () => {
@@ -73,9 +77,11 @@ describe("persisted UI state", () => {
         inspectorOpen: true,
         searchOpen: true,
         dotPrefix: true,
-        copyMode: "json",
+        copyMode: "markdown",
         saveMode: "svg",
         detailMode: "preview",
+        mdPage: 3,
+        mdPageSize: null,
       },
     });
     expect(state.setup.source).toBe("cbm");
@@ -90,6 +96,8 @@ describe("persisted UI state", () => {
     expect(state.current.view.overlay).toBe("fragility");
     expect(state.current.view.focusArmed).toBe(true);
     expect(state.current.ui.detailMode).toBe("preview");
+    expect(state.current.ui.mdPage).toBe(3);
+    expect(state.current.ui.mdPageSize).toBeNull();
   });
 
   test("migrates the old focusOnly boolean to a view mode", () => {

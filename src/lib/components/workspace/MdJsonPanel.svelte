@@ -1,13 +1,17 @@
 <script lang="ts">
-  import type { AiContext, DetailMode } from "../../ai-context";
+  import type { AiDocument, DetailMode } from "../../ai-context";
   import { renderMarkdown } from "../../markdown";
 
   interface Props {
-    context: AiContext | null;
+    context: AiDocument | null;
     mode: DetailMode;
     loading: boolean;
     error: string;
+    page: number;
+    pageSize: number | null;
     onmode: (mode: DetailMode) => void;
+    onpage: (page: number) => void;
+    onpagesize: (pageSize: number | null) => void;
     onclose: () => void;
     onopen: (symbolPath: string) => void;
   }
@@ -17,7 +21,11 @@
     mode,
     loading,
     error,
+    page,
+    pageSize,
     onmode,
+    onpage,
+    onpagesize,
     onclose,
     onopen,
   }: Props = $props();
@@ -27,6 +35,31 @@
     { value: "preview", label: "Preview" },
     { value: "json", label: "JSON" },
   ];
+
+  function updatePage(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const value = Math.floor(Number(input.value));
+    if (!Number.isFinite(value) || value < 1) {
+      input.value = String(page);
+      return;
+    }
+    onpage(value);
+  }
+
+  function updatePageSize(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const raw = input.value.trim();
+    if (!raw) {
+      onpagesize(null);
+      return;
+    }
+    const value = Math.floor(Number(raw));
+    if (!Number.isFinite(value) || value < 1) {
+      input.value = pageSize === null ? "" : String(pageSize);
+      return;
+    }
+    onpagesize(value);
+  }
 
   function previewLinks(node: HTMLElement): { destroy: () => void } {
     const handler = (event: MouseEvent) => {
@@ -44,7 +77,7 @@
   }
 </script>
 
-<aside class="edge-panel inspector-panel" aria-label="forAI">
+<aside class="edge-panel inspector-panel" aria-label="MDjson">
   <div class="inspector-body ai-body">
     {#if error}
       <p class="error compact">{error}</p>
@@ -64,15 +97,47 @@
       <p class="inspector-empty" role="status">Loading symbol context…</p>
     {:else}
       <p class="inspector-empty">
-        Select a node in the graph to build its global symbol path and call context.
+        No active node. Load a graph to rank its nodes, or select a node to build its
+        global symbol path and call context.
       </p>
     {/if}
+
   </div>
 
+  {#if context?.kind === "ranking"}
+    <div class="ai-pager" aria-label="MDjson pagination">
+      <label>
+        <span>page</span>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value={page}
+          disabled={pageSize === null}
+          aria-label="MDjson page"
+          oninput={updatePage}
+        />
+      </label>
+      <label>
+        <span>page size</span>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value={pageSize ?? ""}
+          placeholder="∞"
+          aria-label="MDjson page size"
+          oninput={updatePageSize}
+        />
+      </label>
+      <span class="ai-total">{context.total} nodes</span>
+    </div>
+  {/if}
+
   <div class="panel-head">
-    <h2 class="panel-title">forAI</h2>
+    <h2 class="panel-title">MDjson</h2>
     <div class="panel-head-actions">
-      <div class="ai-modes" role="group" aria-label="forAI format">
+      <div class="ai-modes" role="group" aria-label="MDjson format">
         {#each modes as item (item.value)}
           <button
             class="ai-tab"
@@ -83,14 +148,53 @@
           >{item.label}</button>
         {/each}
       </div>
-      <button class="icon-button" type="button" aria-label="Close forAI" onclick={onclose}>×</button>
+      <button class="icon-button" type="button" aria-label="Close MDjson" onclick={onclose}>×</button>
     </div>
   </div>
 </aside>
 
 <style>
   .ai-body {
-    gap: 0.45lh;  }
+    gap: 0.45lh;
+  }
+
+  .ai-pager {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45lh 1ch;
+    padding: 0.45lh 0.75ch;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.7rem;
+  }
+
+  .ai-pager label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5ch;
+  }
+
+  .ai-pager input {
+    width: 7ch;
+    padding: 0.15lh 0.35ch;
+    border: 1px solid var(--vscode-input-border, var(--line));
+    border-radius: 0.25rem;
+    background: var(--vscode-input-background, var(--bg));
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: 0.7rem;
+  }
+
+  .ai-pager input:disabled {
+    opacity: 0.55;
+  }
+
+  .ai-total {
+    margin-left: auto;
+    white-space: nowrap;
+  }
 
   .panel-head {
     align-items: center;
@@ -192,8 +296,11 @@
   .ai-preview :global(p) {
     margin: 0.225lh 0;  }
 
-  .ai-preview :global(ul) {
-    margin: 0.225lh 0;    padding-left: 1.5ch;  }
+  .ai-preview :global(ul),
+  .ai-preview :global(ol) {
+    margin: 0.225lh 0;
+    padding-left: 1.5ch;
+  }
 
   .ai-preview :global(li) {
     margin: 0.09lh 0;  }

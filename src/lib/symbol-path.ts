@@ -241,7 +241,7 @@ export class GlobalSymbolPath {
     }`;
   }
 
-  /** Location suffix used by the forAI panel and copy actions. */
+  /** Location suffix used by the MDjson panel and copy actions. */
   toLocation(line?: number, column?: number): string {
     const safeLine = positiveInteger(line);
     const safeColumn = positiveInteger(column);

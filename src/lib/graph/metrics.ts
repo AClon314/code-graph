@@ -111,6 +111,62 @@ export function metricFor(metrics: GraphMetrics, id: string): NodeMetric {
   return metrics.nodes.get(id) ?? EMPTY;
 }
 
+export interface RankedNode {
+  node: GraphViewNode;
+  metric: NodeMetric;
+}
+
+/** Sort nodes by the active overlay; `none` uses PageRank as a stable baseline. */
+export function rankNodesForOverlay(
+  data: GraphViewData,
+  overlay: MetricOverlay,
+  metrics = computeGraphMetrics(data),
+): RankedNode[] {
+  return data.nodes
+    .map((node) => ({ node, metric: metricFor(metrics, node.id) }))
+    .sort((left, right) => {
+      const byMetric = compareMetrics(overlay, left.metric, right.metric);
+      if (byMetric !== 0) return byMetric;
+      return left.node.qualifiedName.localeCompare(right.node.qualifiedName);
+    });
+}
+
+function compareMetrics(overlay: MetricOverlay, left: NodeMetric, right: NodeMetric): number {
+  switch (overlay) {
+    case "traffic":
+      return (
+        right.traffic - left.traffic || right.fanIn - left.fanIn || right.pageRank - left.pageRank
+      );
+    case "fragility":
+      return (
+        right.instability - left.instability ||
+        right.traffic - left.traffic ||
+        right.pageRank - left.pageRank
+      );
+    case "risk":
+      return (
+        Number(right.cycle) - Number(left.cycle) ||
+        Number(right.dead) - Number(left.dead) ||
+        right.traffic - left.traffic
+      );
+    default:
+      return right.pageRank - left.pageRank || right.traffic - left.traffic;
+  }
+}
+
+export function rankingLabel(metric: MetricOverlay): string {
+  switch (metric) {
+    case "traffic":
+      return "call traffic";
+    case "fragility":
+      return "instability";
+    case "risk":
+      return "cycles / dead";
+    default:
+      return "PageRank";
+  }
+}
+
 /** Quantize a non-negative value into five visual levels (0..4). */
 export function metricLevel(value: number, max: number): number {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
@@ -119,10 +175,14 @@ export function metricLevel(value: number, max: number): number {
 
 export function metricLabel(metric: MetricOverlay): string {
   switch (metric) {
-    case "traffic": return "call traffic";
-    case "fragility": return "instability";
-    case "risk": return "cycles / dead";
-    default: return "no metric";
+    case "traffic":
+      return "call traffic";
+    case "fragility":
+      return "instability";
+    case "risk":
+      return "cycles / dead";
+    default:
+      return "no metric";
   }
 }
 

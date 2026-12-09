@@ -27,7 +27,8 @@ Keep the backend, projection and presentation vocabularies separate.
   instability, cycles, dead-code candidates, ...). It decorates nodes/edges
   without removing them. Do not call an overlay a filter; reserve `filter` for
   predicates that change membership. The current modes are `traffic`,
-  `fragility` and `risk`; see `src/lib/graph/metrics.ts`.
+  `fragility` and `risk`; see `src/lib/graph/metrics.ts`. The **MDjson** panel
+  uses the same overlay to rank idle graphs; `none` ranks by PageRank.
 
 So `symbol`, `file`, `route`, `class` are not one taxonomy: `route` and
 `class` are cbm node labels, `file` can be either a projection kind or a cbm

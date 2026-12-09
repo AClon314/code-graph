@@ -1,6 +1,6 @@
 /** Copy-target resolution and the short success animation shared by toolbar/keys. */
-import type { AiContext, CopyMode } from "../ai-context";
-import { buildAiContext } from "../ai-context";
+import type { AiDocument, AiRankingOptions, CopyMode } from "../ai-context";
+import { buildAiContext, buildRankingContext } from "../ai-context";
 import { bundleFromGraph } from "../graph/neighborhood";
 import type { GraphViewData, GraphViewNode, SymbolBundle } from "../graph/types";
 import type { GraphViewHandle } from "../graph/view-handle";
@@ -10,28 +10,28 @@ import { copyToolbar } from "./toolbar";
 
 export interface CopyTarget {
   row: JumpRow | null;
-  context: AiContext | null;
+  context: AiDocument | null;
 }
 
-/** Use the selection, or the graph root when nothing is selected. */
+/** Use the selection, or rank the graph when no node is active. */
 export function copyTargetFor(
   graph: GraphViewData | null,
   selectedNode: GraphViewNode | null,
   selectionBundle: SymbolBundle | null,
   workspaceRoot: string,
   project: string,
+  ranking: AiRankingOptions = {},
 ): CopyTarget {
-  const rootNode =
-    graph?.nodes.find((node) => node.id === graph.root) ?? graph?.nodes[0] ?? null;
+  const rootNode = graph?.nodes.find((node) => node.id === graph.root) ?? graph?.nodes[0] ?? null;
   const node = selectedNode ?? rootNode;
   const bundle =
     selectionBundle ??
-    (!selectedNode && graph && rootNode
-      ? (bundleFromGraph(graph, rootNode.id) ?? null)
-      : null);
+    (selectedNode && graph && node ? (bundleFromGraph(graph, node.id) ?? null) : null);
   return {
     row: activeJumpRow(node, bundle),
-    context: buildAiContext(bundle, node, workspaceRoot, project),
+    context: selectedNode
+      ? buildAiContext(bundle, selectedNode, workspaceRoot, project)
+      : buildRankingContext(graph, workspaceRoot, project, ranking),
   };
 }
 
@@ -50,6 +50,8 @@ export function createCopyFlash(onFlash: () => void): CopyFlash {
 
 interface CopyModeOptions {
   mode: CopyMode;
+  /** `{MD}` follows the MDjson panel: JSON when the panel is in JSON mode. */
+  aiFormat?: "markdown" | "json";
   view: GraphViewHandle | undefined;
   renderer: string;
   target: CopyTarget;
@@ -60,6 +62,7 @@ interface CopyModeOptions {
 
 export async function copyGraphMode({
   mode,
+  aiFormat = "markdown",
   view,
   renderer,
   target,
@@ -69,6 +72,7 @@ export async function copyGraphMode({
 }: CopyModeOptions): Promise<boolean> {
   const copied = await copyToolbar({
     mode,
+    aiFormat,
     view,
     renderer,
     row: target.row,

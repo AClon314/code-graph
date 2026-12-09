@@ -44,6 +44,8 @@ export interface PersistedUiState {
     copyMode: CopyMode;
     saveMode: SaveMode;
     detailMode: DetailMode;
+    mdPage: number;
+    mdPageSize: number | null;
   };
 }
 
@@ -56,7 +58,7 @@ const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
 const METRIC_OVERLAYS: readonly MetricOverlay[] = ["none", "traffic", "fragility", "risk"];
 const SOURCES: readonly SourceKind[] = ["computed", "cbm"];
 const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
-const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown", "json"];
+const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown"];
 const SAVE_MODES: readonly SaveMode[] = ["svg"];
 const DETAIL_MODES: readonly DetailMode[] = ["raw", "preview", "json"];
 
@@ -74,13 +76,25 @@ function bool(value: unknown, fallback: boolean): boolean {
 
 function depth(value: unknown, fallback: number | null): number | null {
   if (value === null) return null;
-  return typeof value === "number" && Number.isInteger(value) && value > 0
-    ? value
-    : fallback;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
 function text(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function pageNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.max(1, Math.trunc(value))
+    : fallback;
+}
+
+function pageSize(value: unknown, fallback: number | null): number | null {
+  if (value === null) return null;
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return Math.max(1, Math.trunc(value));
+  }
+  return fallback;
 }
 
 function strings(value: unknown): string[] {
@@ -116,6 +130,8 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       copyMode: state.current.ui.copyMode,
       saveMode: state.current.ui.saveMode,
       detailMode: state.current.ui.detailMode,
+      mdPage: state.current.ui.mdPage,
+      mdPageSize: state.current.ui.mdPageSize,
     },
   };
 }
@@ -149,20 +165,12 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       direction: oneOf(view.direction, DIRECTIONS, "both"),
       layout: oneOf(view.layout, LAYOUTS, "layered"),
       renderer: oneOf(view.renderer, RENDERERS, "d3"),
-      granularity: oneOf(
-        view.granularity ?? legacyGranularity(view),
-        GRANULARITIES,
-        "symbol",
-      ),
+      granularity: oneOf(view.granularity ?? legacyGranularity(view), GRANULARITIES, "symbol"),
       treeBy: oneOf(legacyTreeBy(view), TREE_BYS, "none"),
       hiddenLabels: strings(view.hiddenLabels),
       collapsedFolders: strings(view.collapsedFolders),
       overlay: oneOf(view.overlay, METRIC_OVERLAYS, "none"),
-      mode: oneOf(
-        view.mode,
-        VIEW_MODES,
-        bool(view.focusOnly, false) ? "focus" : "full",
-      ),
+      mode: oneOf(view.mode, VIEW_MODES, bool(view.focusOnly, false) ? "focus" : "full"),
     },
     ui: {
       setupOpen: bool(ui.setupOpen, false),
@@ -172,6 +180,8 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       copyMode: oneOf(ui.copyMode, COPY_MODES, "svg"),
       saveMode: oneOf(ui.saveMode, SAVE_MODES, "svg"),
       detailMode: oneOf(ui.detailMode, DETAIL_MODES, "raw"),
+      mdPage: pageNumber(ui.mdPage, 1),
+      mdPageSize: pageSize(ui.mdPageSize, 20),
     },
   };
 }

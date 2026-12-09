@@ -1,5 +1,5 @@
 /** Operation-bar actions, kept out of App.svelte's lifecycle wiring. */
-import type { AiContext, CopyMode, SaveMode } from "../ai-context";
+import type { AiDocument, CopyMode, SaveMode } from "../ai-context";
 import type { GraphViewHandle } from "../graph/view-handle";
 import type { StatusState } from "../state/code-graph";
 import type { JumpRow } from "./symbol";
@@ -9,16 +9,18 @@ import { copySymbolPath } from "./symbol";
 
 interface CopyOptions {
   mode: CopyMode;
+  aiFormat: "markdown" | "json";
   view: GraphViewHandle | undefined;
   renderer: string;
   row: JumpRow | null;
   workspaceRoot: string;
-  context: AiContext | null;
+  context: AiDocument | null;
   status: StatusState;
 }
 
 export async function copyToolbar({
   mode,
+  aiFormat,
   view,
   renderer,
   row,
@@ -27,12 +29,10 @@ export async function copyToolbar({
   status,
 }: CopyOptions): Promise<boolean> {
   if (mode === "svg") {
-    return renderer === "orchgraph"
-      ? copyTerminalArt(view, status)
-      : copyGraphSvg(view, status);
+    return renderer === "orchgraph" ? copyTerminalArt(view, status) : copyGraphSvg(view, status);
   }
-  if (mode === "markdown" || mode === "json") {
-    return copyAiContext(context, mode, status);
+  if (mode === "markdown") {
+    return copyAiContext(context, aiFormat, status);
   }
   return copySymbolPath(mode, row, workspaceRoot, status);
 }
@@ -44,11 +44,6 @@ interface SaveOptions {
   status: StatusState;
 }
 
-export async function saveToolbar({
-  mode,
-  view,
-  entry,
-  status,
-}: SaveOptions): Promise<void> {
+export async function saveToolbar({ mode, view, entry, status }: SaveOptions): Promise<void> {
   if (mode === "svg") await exportGraphSvg(view, entry, status);
 }

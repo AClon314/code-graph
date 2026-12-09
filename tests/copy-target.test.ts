@@ -28,16 +28,25 @@ const graph: GraphViewData = {
 };
 
 describe("copy target", () => {
-  test("falls back to the graph root when nothing is selected", () => {
-    const target = copyTargetFor(graph, null, null, "/workspace", "pkg");
+  test("uses a ranked graph context when nothing is selected", () => {
+    const target = copyTargetFor(graph, null, null, "/workspace", "pkg", {
+      overlay: "traffic",
+    });
     expect(target.row?.filePath).toBe("src/main.ts");
-    expect(target.context?.json.self).toBe("pkg//src/main.ts#main");
+    expect(target.context?.kind).toBe("ranking");
+    if (target.context?.kind === "ranking") {
+      expect(target.context.json.total).toBe(2);
+      expect(target.context.json.nodes).toHaveLength(2);
+    }
   });
 
   test("uses the selected node when present", () => {
     const selected = graph.nodes[1] as GraphViewNode;
     const target = copyTargetFor(graph, selected, null, "/workspace", "pkg");
     expect(target.row?.filePath).toBe("src/helper.ts");
-    expect(target.context?.json.self).toBe("pkg//src/helper.ts#helper");
+    expect(target.context?.kind).toBe("symbol");
+    if (target.context?.kind === "symbol") {
+      expect(target.context.json.self).toBe("pkg//src/helper.ts#helper");
+    }
   });
 });

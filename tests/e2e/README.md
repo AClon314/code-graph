@@ -12,7 +12,7 @@ The same user journey is checked through the three shells that share `App.svelte
 | Open a project/graph | path bar + graph root | command palette + webview | `Code Graph: Open (cbm)` |
 | Open setup | Code Graph toggle | Code Graph toggle | `[E] Entry` picker |
 | Search | 🔍 toggle + field + Enter | 🔍 toggle + field + Enter | terminal node click (no search field) |
-| Inspect | node → `{MD}` forAI panel | node → `{MD}` forAI panel | node click → status line |
+| Inspect | node → `{MD}` MDjson panel | node → `{MD}` MDjson panel | node click → status line |
 | Jump | double-click node → bridge receipt | double-click node → editor tab | node + `o` → file tab |
 
 ## Performance data

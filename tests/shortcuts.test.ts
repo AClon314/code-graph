@@ -49,7 +49,7 @@ test("camera and copy shortcuts", () => {
   ).toBeNull();
 });
 
-test("Escape closes Setup before the forAI panel", () => {
+test("Escape closes Setup before the MDjson panel", () => {
   expect(resolveShortcut(event("Escape"), { setupOpen: true, inspectorOpen: true, hasSelection: false })).toBe(
     "close-setup",
   );

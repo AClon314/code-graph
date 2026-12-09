@@ -1,7 +1,7 @@
 # code-graph
 
 Symbol-level call-graph UI for `codebase-memory-mcp` (cbm), with source jump,
-persistent local indexes, forAI output, and an Agent-friendly CLI.
+persistent local indexes, MDjson output, and an Agent-friendly CLI.
 
 Three surfaces share one graph core:
 
@@ -50,7 +50,7 @@ See [`docs/code-server.md`](docs/code-server.md) for debugging and TLS.
 
 The graph is the full workbench. The bottom dock has two fixed rows: status and
 the operation bar (brand/setup toggle, path bar, actions). Search is collapsed by
-default; **🔍** adds a third row. **Setup** and **forAI** are edge panels closed by
+default; **🔍** adds a third row. **Setup** and **MDjson** are edge panels closed by
 default and may be open together. Loading is never modal.
 
 ### View modes
@@ -101,7 +101,7 @@ be indexed with `+`; valid paths collapse `+ / ↶ / ↷` into `…`. Legacy cbm
 qualified names and `#id` remain accepted. See
 [`docs/global-symbol-path.md`](docs/global-symbol-path.md).
 
-### Selection, search, forAI
+### Selection, search, MDjson
 
 - Selecting a node spotlights connected nodes/edges and fades unrelated ones.
 - Background click clears selection; a drag beyond 4 px is panning, not a click.
@@ -110,8 +110,14 @@ qualified names and `#id` remain accepted. See
 - Double-click a node opens its source location. Clicking an edge highlights it;
   clicking the active edge again reveals a missing endpoint without changing
   zoom. A node or background click clears the edge highlight.
-- The `{MD}` button opens **forAI**: raw Markdown, rendered preview, or JSON.
+- The `{MD}` button opens **MDjson**: raw Markdown, rendered preview, or JSON.
   Selecting a node does not open it; if open, selection refreshes it.
+- With no active node, MDjson ranks the visible nodes by the `overlay`
+  selector (call traffic, instability, cycles/dead; `none` uses PageRank).
+  `page` and `page size` are native number inputs at the panel bottom; an empty
+  page size means ∞ rows and disables `page`.
+- The copy capsule's `{MD}` option follows the MDjson mode: it copies Markdown
+  for raw/preview and JSON for JSON.
 - Text selection is native: `Ctrl/Cmd+C` is not intercepted while text is
   selected.
 

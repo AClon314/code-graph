@@ -42,7 +42,10 @@ copy. The shortcut resolver must leave the event alone when
 `window.getSelection()` is non-collapsed; only copy the graph when there is no
 text selection. The copy capsule mirrors this: while text is selected the mode
 select becomes a non-interactive `selection` label, and the copy button copies
-the selection. Keep the selection alive on button mousedown.
+the selection. Keep the selection alive on button mousedown. The `{MD}`
+option is one control for both payloads: when the MDjson panel is in `json` mode
+it copies JSON, otherwise it copies Markdown. Do not add separate md/json
+options to the copy select.
 
 ## SVG export and viewport culling
 

@@ -105,7 +105,7 @@ test("Ctrl+C leaves selected text to the browser", async ({ page }, testInfo) =>
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await page.getByRole("button", { name: "forAI panel" }).click();
+  await page.getByRole("button", { name: "MDjson panel" }).click();
   const raw = page.locator(".ai-raw");
   await expect(raw).toContainText("UserRepo");
   await raw.getByText("UserRepo").first().dblclick();
@@ -172,19 +172,19 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
   finishPageIssues(issues, testInfo);
 });
 
-test("forAI puts its format switch next to the close button", async ({ page }, testInfo) => {
+test("MDjson puts its format switch next to the close button", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await page.getByRole("button", { name: "forAI panel" }).click();
+  await page.getByRole("button", { name: "MDjson panel" }).click();
 
-  const panel = page.getByRole("complementary", { name: "forAI" });
+  const panel = page.getByRole("complementary", { name: "MDjson" });
   await expect(panel).toBeVisible();
   await expect(panel.locator(".panel-head .ai-modes")).toBeVisible();
   await expect(panel.locator(".ai-body .ai-modes")).toHaveCount(0);
   await expect(panel.locator(".panel-head .sub")).toHaveCount(0);
-  await expect(panel.locator(".panel-head-actions > .icon-button")).toHaveAttribute("aria-label", "Close forAI");
+  await expect(panel.locator(".panel-head-actions > .icon-button")).toHaveAttribute("aria-label", "Close MDjson");
 
   finishPageIssues(issues, testInfo);
 });

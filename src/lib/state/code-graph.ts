@@ -105,6 +105,9 @@ export interface UiState {
   copyMode: CopyMode;
   saveMode: SaveMode;
   detailMode: DetailMode;
+  /** MDjson ranking page; pageSize null means all rows. */
+  mdPage: number;
+  mdPageSize: number | null;
 }
 
 export interface StatusState {
@@ -210,6 +213,8 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         copyMode: "svg",
         saveMode: "svg",
         detailMode: "raw",
+        mdPage: 1,
+        mdPageSize: 20,
       },
       status: {
         error: "",

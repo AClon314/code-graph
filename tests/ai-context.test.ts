@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { buildAiContext } from "../src/lib/ai-context";
+import { buildAiContext, buildRankingContext } from "../src/lib/ai-context";
 import type { GraphViewNode, SymbolBundle } from "../src/lib/graph/types";
 
 const cwd = "/home/me/gpen-js";
@@ -28,7 +28,7 @@ const bundle: SymbolBundle = {
   callees: [],
 };
 
-describe("forAI context", () => {
+describe("MDjson context", () => {
   test("renders Markdown headings, location and compact links", () => {
     const context = buildAiContext(bundle, null, cwd);
     expect(context).not.toBeNull();
@@ -36,11 +36,10 @@ describe("forAI context", () => {
     expect(context?.markdown).toContain("## src/lib/MyComponent.svelte");
     expect(context?.markdown).toContain("### \\#MyClass.myStaticMethod");
     expect(context?.markdown).toContain("src/lib/MyComponent.svelte#L2C30");
-    expect(context?.markdown).toContain(
-      "- [src/main.ts#myFunc](src/main.ts#L3C20)",
-    );
+    expect(context?.markdown).toContain("1. [src/main.ts#myFunc](src/main.ts#L3C20)");
     expect(context?.markdown).toContain("#### Callees");
-    expect(context?.markdown).toContain("- none");
+    expect(context?.markdown).toContain("none");
+    expect(context?.markdown).not.toContain("- none");
   });
 
   test("renders JSON keyed by compact global paths", () => {
@@ -78,5 +77,52 @@ describe("forAI context", () => {
     expect(context?.path.toDisplay()).toBe("gpen-js//src/main.ts#main");
     expect(context?.markdown).toContain("## src/main.ts");
     expect(context?.json.callers).toEqual({});
+  });
+});
+
+describe("MDjson ranking context", () => {
+  const graph = {
+    root: "pkg.a",
+    truncated: false,
+    nodes: [
+      { id: "pkg.a", label: "Function", name: "a", qualifiedName: "pkg.a" },
+      { id: "pkg.b", label: "Function", name: "b", qualifiedName: "pkg.b" },
+      { id: "pkg.c", label: "Function", name: "c", qualifiedName: "pkg.c" },
+    ],
+    edges: [
+      { id: "e1", source: "pkg.a", target: "pkg.b", type: "CALLS" },
+      { id: "e2", source: "pkg.c", target: "pkg.b", type: "CALLS" },
+    ],
+  };
+
+  test("sorts by the selected overlay and paginates without a backend", () => {
+    const context = buildRankingContext(graph, "/workspace", "pkg", {
+      overlay: "traffic",
+      page: 1,
+      pageSize: 2,
+    });
+    expect(context?.kind).toBe("ranking");
+    expect(context?.total).toBe(3);
+    expect(context?.json.nodes.map((row) => row.label)).toEqual(["b", "a"]);
+    expect(context?.markdown).toContain("1. [b](pkg) — traffic 2");
+    expect(context?.json.page).toBe(1);
+
+    const second = buildRankingContext(graph, "/workspace", "pkg", {
+      overlay: "traffic",
+      page: 2,
+      pageSize: 2,
+    });
+    expect(second?.json.nodes.map((row) => row.label)).toEqual(["c"]);
+  });
+
+  test("a null page size includes every ranked node", () => {
+    const context = buildRankingContext(graph, "/workspace", "pkg", {
+      overlay: "none",
+      page: 4,
+      pageSize: null,
+    });
+    expect(context?.json.pageSize).toBeNull();
+    expect(context?.json.nodes).toHaveLength(3);
+    expect(context?.markdown).toContain("all rows");
   });
 });

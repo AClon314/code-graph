@@ -13,6 +13,15 @@ describe("read-only Markdown renderer", () => {
     expect(html).toContain("<ul><li>");
   });
 
+  test("renders ordered ranking lists", () => {
+    const html = renderMarkdown("1. [first](pkg//a.ts#a)\n2. [second](pkg//a.ts#b)\n");
+    expect(html).toContain("<ol><li>");
+    expect(html).toContain("second");
+
+    const paged = renderMarkdown("6. [sixth](pkg//a.ts#f)\n");
+    expect(paged).toContain('<ol start="6">');
+  });
+
   test("renders escaped headings and inline code", () => {
     const html = renderMarkdown("### \\#MyClass.run\n\n`path#L1C2`\n");
     expect(html).toContain("<h3>#MyClass.run</h3>");

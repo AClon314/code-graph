@@ -1,6 +1,6 @@
 # Global symbol path
 
-The path bar and forAI payloads use a filesystem-based symbol identity instead
+The path bar and MDjson payloads use a filesystem-based symbol identity instead
 of a backend qualified name:
 
 ```text
@@ -57,9 +57,9 @@ folder prefix is matched against their `root_path` values.
 
 ## Markdown/JSON
 
-`src/lib/ai-context.ts` builds both formats from one bundle. Markdown uses
-headings for folder/file/anchor and links callers/callees with
-`file#L<line>C<column>` targets; JSON keys use compact global paths:
+`src/lib/ai-context.ts` builds both formats. With an active node, Markdown uses
+ordered caller/callee lists (empty sections are plain `none` text) and JSON keys
+use compact global paths:
 
 ```json
 {
@@ -67,6 +67,24 @@ headings for folder/file/anchor and links callers/callees with
   "location": "src/main.ts#L3C20",
   "callers": {},
   "callees": {}
+}
+```
+
+With no active node, the same module builds a ranked graph context. Rows follow
+the selected metric overlay (`none` ranks by PageRank), are paginated locally,
+and include both Markdown (`1.`-numbered links) and JSON:
+
+```json
+{
+  "scope": "gpen-js/",
+  "overlay": "traffic",
+  "metric": "call traffic",
+  "page": 1,
+  "pageSize": 20,
+  "total": 1587,
+  "nodes": [
+    { "path": "gpen-js//src/App.svelte#load", "fanIn": 6, "fanOut": 10, "traffic": 16 }
+  ]
 }
 ```
 

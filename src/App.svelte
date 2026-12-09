@@ -5,7 +5,7 @@
 
   import GraphView from "./lib/components/GraphView.svelte";
   import OrchgraphView from "./lib/components/OrchgraphView.svelte";
-  import ForAiPanel from "./lib/components/workspace/ForAiPanel.svelte";
+  import MdJsonPanel from "./lib/components/workspace/MdJsonPanel.svelte";
   import GraphFooter from "./lib/components/workspace/GraphFooter.svelte";
   import OperationBar from "./lib/components/workspace/OperationBar.svelte";
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
@@ -74,7 +74,7 @@
   } from "./lib/node-renderer";
   import { errorMessage } from "./lib/errors";
   import { applySettingsFix } from "./lib/actions/fix";
-  import { buildAiContext, type CopyMode } from "./lib/ai-context";
+  import { buildAiContext, buildRankingContext, type CopyMode } from "./lib/ai-context";
   import { copyGraphMode, copyTargetFor, createCopyFlash } from "./lib/actions/copy";
   import { writeClipboard } from "./lib/clipboard";
   import { saveToolbar } from "./lib/actions/toolbar";
@@ -188,15 +188,37 @@
   const selectionBundle = $derived(
     codeGraph.current.graph && selectedNode ? bundleFromGraph(codeGraph.current.graph, selectedNode.id) ?? null : null,
   );
+  const activeNode = $derived(selectedNode ?? codeGraph.current.selection.node);
   const aiContext = $derived(
-    buildAiContext(codeGraph.current.detail.symbol ?? selectionBundle, selectedNode ?? codeGraph.current.selection.node, codeGraph.setup.workspaceRoot, codeGraph.setup.project),
+    activeNode
+      ? buildAiContext(
+          codeGraph.current.detail.symbol ?? selectionBundle,
+          activeNode,
+          codeGraph.setup.workspaceRoot,
+          codeGraph.setup.project,
+        )
+      : buildRankingContext(
+          codeGraph.current.graph,
+          codeGraph.setup.workspaceRoot,
+          codeGraph.setup.project,
+          {
+            overlay: codeGraph.current.view.overlay,
+            page: codeGraph.current.ui.mdPage,
+            pageSize: codeGraph.current.ui.mdPageSize,
+          },
+        ),
   );
   const copyTarget = $derived(copyTargetFor(
     codeGraph.current.graph,
-    selectedNode,
+    activeNode,
     selectionBundle,
     codeGraph.setup.workspaceRoot,
     codeGraph.setup.project,
+    {
+      overlay: codeGraph.current.view.overlay,
+      page: codeGraph.current.ui.mdPage,
+      pageSize: codeGraph.current.ui.mdPageSize,
+    },
   ));
 
   const lockAvailable = $derived(
@@ -878,6 +900,16 @@
   function changeOverlay(value: string): void {
     if (value !== "none" && value !== "traffic" && value !== "fragility" && value !== "risk") return;
     codeGraph.current.view.overlay = value as MetricOverlay;
+    codeGraph.current.ui.mdPage = 1;
+  }
+
+  function changeMdPage(value: number): void {
+    codeGraph.current.ui.mdPage = Math.max(1, Math.floor(value));
+  }
+
+  function changeMdPageSize(value: number | null): void {
+    codeGraph.current.ui.mdPageSize = value;
+    codeGraph.current.ui.mdPage = 1;
   }
 
   function onDepthChange(event: Event): void {
@@ -977,7 +1009,7 @@
 
   async function loadDetail(node: GraphViewNode): Promise<void> {
     // File/folder cards are aggregates, not cbm symbols. The graph snapshot
-    // already supplies their caller/callee bundle to the forAI panel.
+    // already supplies their caller/callee bundle to the MDjson panel.
     codeGraph.current.detail.symbol = null;
     codeGraph.current.detail.error = "";
     codeGraph.current.detail.loading = false;
@@ -1353,6 +1385,7 @@
     codeGraph.current.status.action = "";
     return copyGraphMode({
       mode,
+      aiFormat: codeGraph.current.ui.detailMode === "json" ? "json" : "markdown",
       view: graphView,
       renderer: codeGraph.current.view.renderer,
       target: copyTarget,
@@ -1562,12 +1595,16 @@
     </section>
 
     {#if codeGraph.current.ui.inspectorOpen}
-      <ForAiPanel
+      <MdJsonPanel
         context={aiContext}
         mode={codeGraph.current.ui.detailMode}
         loading={codeGraph.current.detail.loading}
         error={codeGraph.current.detail.error}
+        page={codeGraph.current.ui.mdPage}
+        pageSize={codeGraph.current.ui.mdPageSize}
         onmode={(mode) => (codeGraph.current.ui.detailMode = mode)}
+        onpage={changeMdPage}
+        onpagesize={changeMdPageSize}
         onclose={() => (codeGraph.current.ui.inspectorOpen = false)}
         onopen={openConnection}
       />

@@ -17,10 +17,10 @@ codeGraph.setup.globalCssPath;
 codeGraph.setup.globalRendererPath;
 codeGraph.current.graph;      // GraphViewData | null
 codeGraph.current.selection;  // { id, node }
-codeGraph.current.view;       // depth, direction, layout, renderer, focusOnly
+codeGraph.current.view;       // depth, direction, layout, renderer, mode, overlay
 codeGraph.current.load;       // progress + symbol/graph/layout flags
 codeGraph.current.ui;         // setupOpen, inspectorOpen, searchOpen, search,
-                              // copyMode, saveMode, detailMode
+                              // copyMode, saveMode, detailMode, mdPage, mdPageSize
 ```
 
 ## Contract

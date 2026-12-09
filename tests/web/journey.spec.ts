@@ -43,9 +43,9 @@ test("project → path bar → search → jump", async ({ page }, testInfo) => {
     await expect(search.getByText("0/1")).toBeVisible();
     await page.getByLabel("Search graph").press("Enter");
     await expect(search.getByText("1/1")).toBeVisible();
-    const details = page.getByRole("complementary", { name: "forAI" });
+    const details = page.getByRole("complementary", { name: "MDjson" });
     await expect(details).toBeHidden();
-    await page.getByRole("button", { name: "forAI panel" }).click();
+    await page.getByRole("button", { name: "MDjson panel" }).click();
     await expect(details).toBeVisible();
     await expect(details.locator(".ai-raw")).toContainText("UserRepo");
   });
@@ -101,7 +101,7 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
 
   await timed(testInfo, "remember panels and copy mode", 2_000, async () => {
     await page.locator(".brand-pill").click();
-    await page.getByRole("button", { name: "forAI panel", exact: true }).click();
+    await page.getByRole("button", { name: "MDjson panel", exact: true }).click();
     await page.getByLabel("Copy mode").selectOption("markdown");
   });
 
@@ -110,7 +110,7 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
     await expect(page.getByLabel("Neighborhood depth")).toHaveValue("3");
     await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
     await expect(page.getByRole("complementary", { name: "Setup" })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "forAI" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "MDjson" })).toBeVisible();
     await expect(page.getByLabel("Copy mode")).toHaveValue("markdown");
   });
 

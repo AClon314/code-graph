@@ -4,6 +4,7 @@ import {
   computeGraphMetrics,
   metricFor,
   metricLevel,
+  rankNodesForOverlay,
 } from "../src/lib/graph/metrics";
 import type { GraphViewData } from "../src/lib/graph/types";
 
@@ -53,4 +54,17 @@ test("quantizes metric values into five bounded levels", () => {
   expect(metricLevel(10, 10)).toBe(4);
   expect(metricLevel(20, 10)).toBe(4);
   expect(metricLevel(1, 0)).toBe(0);
+});
+
+test("ranks nodes by the active overlay with deterministic ties", () => {
+  const metrics = computeGraphMetrics(data);
+  expect(rankNodesForOverlay(data, "traffic", metrics).map((row) => row.node.id)).toEqual([
+    "b",
+    "a",
+    "c",
+    "d",
+  ]);
+  expect(rankNodesForOverlay(data, "fragility", metrics)[0]?.node.id).toBe("a");
+  expect(rankNodesForOverlay(data, "risk", metrics)[0]?.node.id).toBe("b");
+  expect(rankNodesForOverlay(data, "none", metrics)[0]?.node.id).toBe("b");
 });

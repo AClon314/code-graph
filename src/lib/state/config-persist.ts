@@ -34,14 +34,11 @@ const LAYOUTS = ["layered", "force", "grid"] as const;
 const RENDERERS = ["d3", "orchgraph"] as const;
 const GRANULARITIES = ["symbol", "file"] as const;
 const TREE_BYS = ["none", "directory"] as const;
-const COPY_MODES = ["svg", "absolute", "relative", "markdown", "json"] as const;
+const COPY_MODES = ["svg", "absolute", "relative", "markdown"] as const;
 const SAVE_MODES = ["svg"] as const;
 const DETAIL_MODES = ["raw", "preview", "json"] as const;
 
-function allowed<T extends string>(
-  value: string | undefined,
-  values: readonly T[],
-): value is T {
+function allowed<T extends string>(value: string | undefined, values: readonly T[]): value is T {
   return value !== undefined && (values as readonly string[]).includes(value);
 }
 

@@ -170,8 +170,7 @@
           <option value="svg">SVG</option>
           <option value="absolute">Abs. path</option>
           <option value="relative">Rel. path</option>
-          <option value="markdown">md for AI</option>
-          <option value="json">json for AI</option>
+          <option value="markdown">{"{MD}"}</option>
         </select>
       {/if}
     </div>
@@ -200,8 +199,8 @@
       type="button"
       aria-pressed={inspectorOpen}
       aria-keyshortcuts="D"
-      aria-label="forAI panel"
-      title="Toggle forAI panel (D)"
+      aria-label="MDjson panel"
+      title="Toggle MDjson panel (D)"
       onclick={ontoggledetails}
     >{"{MD}"}</button>
   </div>

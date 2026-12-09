@@ -50,11 +50,11 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
   const firstNode = app.getByRole("button", { name: /useAlias/ }).first();
   await expect(firstNode).toBeVisible({ timeout: 30_000 });
   await firstNode.click();
-  const details = app.getByRole("complementary", { name: "forAI" });
+  const details = app.getByRole("complementary", { name: "MDjson" });
   await expect(details).toBeHidden();
-  await app.getByRole("button", { name: "forAI panel", exact: true }).click();
+  await app.getByRole("button", { name: "MDjson panel", exact: true }).click();
   await expect(details).toBeVisible();
-  await app.getByRole("button", { name: "Close forAI" }).click();
+  await app.getByRole("button", { name: "Close MDjson" }).click();
 
   await app.locator(".brand-pill").click();
   await expect(app.getByRole("button", { name: "Computed", exact: true })).toBeVisible();
@@ -64,7 +64,7 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
   await app.getByLabel("Search graph").fill("UserRepo");
   await app.getByLabel("Search graph").press("Enter");
   await expect(details).toBeHidden();
-  await app.getByRole("button", { name: "forAI panel", exact: true }).click();
+  await app.getByRole("button", { name: "MDjson panel", exact: true }).click();
   await expect(details).toBeVisible();
   await expect(details.locator(".ai-raw")).toContainText("UserRepo");
   await timed(testInfo, "jump to source", 10_000, async () => {
