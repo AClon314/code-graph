@@ -10,10 +10,12 @@
   } from "d3-zoom";
 
   import {
+    gridLayout,
     layoutGraphView,
     type GraphLayout,
     type LayoutAlgorithm,
   } from "../graph/layout";
+  import { ELK_WORKER_URL } from "../graph/layout-worker";
   import {
     focusSubgraph,
     nodeRelation,
@@ -199,17 +201,35 @@
   $effect(() => {
     const current = displayData;
     let cancelled = false;
-    layout = null;
+    const controller = new AbortController();
     layoutError = "";
     onlayoutstatus?.(true);
 
-    void layoutGraphView(current, "DOWN", layoutAlgorithm)
+    // In full mode the whole repository should be usable immediately. Paint a
+    // deterministic grid, then replace it with the selected ELK algorithm when
+    // the worker finishes. Focus/lock keep the blocking layout contour.
+    const progressive = viewMode === "full" && !current.compound && current.nodes.length > 0;
+    if (progressive) layout = gridLayout(current.nodes, current.edges);
+    else layout = null;
+
+    if (progressive && layoutAlgorithm === "grid") {
+      onlayoutstatus?.(false);
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
+    }
+
+    void layoutGraphView(current, "DOWN", layoutAlgorithm, {
+      signal: controller.signal,
+      workerUrl: ELK_WORKER_URL,
+    })
       .then((next) => {
         if (!cancelled) layout = next;
       })
       .catch((cause: unknown) => {
-        if (cancelled) return;
-        layout = null;
+        if (cancelled || (cause instanceof Error && cause.name === "AbortError")) return;
+        if (!progressive) layout = null;
         layoutError = cause instanceof Error ? cause.message : String(cause);
       })
       .finally(() => {
@@ -218,6 +238,7 @@
 
     return () => {
       cancelled = true;
+      controller.abort();
       onlayoutstatus?.(false);
     };
   });

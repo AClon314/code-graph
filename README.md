@@ -117,12 +117,16 @@ qualified names and `#id` remain accepted. See
 ### Mouse, touch, layout
 
 - Wheel zooms around the pointer; drag pans; pinch/pan uses D3 touch gestures.
-- D3 supports ELK **layered** and **force**; depth is any positive integer, or
-  empty for the full reachable graph (bounded by the 500-node safety budget).
+- D3 supports ELK **layered**, **force** and **grid**; depth is any positive
+  integer, or empty for the full reachable graph (bounded by the 500-node
+  safety budget). Full mode paints a grid first, then replaces it with the
+  selected ELK result from a cancellable Web Worker. See
+  [`docs/layout-pipeline.md`](docs/layout-pipeline.md).
 - Full repository uses cbm `/api/repository-map`. Every returned semantic node
   and edge is rendered in `symbol`; `files` replaces them with file cards and
-  folder containers. cbm caps at 20,000 nodes / 100,000 edges; the truncation
-  flags stay in the graph data. Graphs above 600 nodes use viewport culling.
+  folder containers. `grid` is disabled while folder containers are active.
+  cbm caps at 20,000 nodes / 100,000 edges; the truncation flags stay in the
+  graph data. Graphs above 600 nodes use viewport culling.
   Copy/export SVG temporarily expands the full graph.
 - `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,
   `w`/`s` jump to first caller/callee, `a`/`d` move among siblings. `Esc` closes
@@ -165,6 +169,9 @@ renderer uses hidden > visible > global.
 Graph/UI preferences (`graph`, `symbols.hide`, `ui`) are written back to the
 effective workspace JSONC while preserving comments. Surface controls still
 keep a session cache so the UI stays responsive if the file is read-only.
+The selected source/backend and the Project Config `Use dot-prefixed filenames`
+toggle are remembered per host; switching between computed and cbm survives a
+refresh.
 
 ```jsonc
 // code-graph.config.jsonc

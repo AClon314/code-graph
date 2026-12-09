@@ -5,7 +5,8 @@
  * shareable path, while panel visibility, layout choices and copy modes are
  * remembered by the host (localStorage, VS Code webview state, Fresh file).
  */
-import type { ExtensionApi } from "../../extension/api";
+import type { ExtensionApi, GraphBackend } from "../../extension/api";
+import type { SourceKind } from "../graph/url-state";
 import type { CopyMode, DetailMode, SaveMode } from "../ai-context";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { GraphRenderer, LayoutAlgorithm } from "../graph/url-state";
@@ -19,6 +20,8 @@ export const UI_STATE_VERSION = 1;
 export interface PersistedUiState {
   version: 1;
   path: string;
+  source: SourceKind;
+  backend: GraphBackend;
   view: {
     depth: number | null;
     direction: NeighborhoodDirection;
@@ -35,6 +38,7 @@ export interface PersistedUiState {
     setupOpen: boolean;
     inspectorOpen: boolean;
     searchOpen: boolean;
+    dotPrefix: boolean;
     copyMode: CopyMode;
     saveMode: SaveMode;
     detailMode: DetailMode;
@@ -42,11 +46,13 @@ export interface PersistedUiState {
 }
 
 const DIRECTIONS: readonly NeighborhoodDirection[] = ["both", "callers", "callees"];
-const LAYOUTS: readonly LayoutAlgorithm[] = ["layered", "force"];
+const LAYOUTS: readonly LayoutAlgorithm[] = ["layered", "force", "grid"];
 const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
 const GRANULARITIES: readonly GraphGranularity[] = ["symbol", "file"];
 const TREE_BYS: readonly GraphTreeBy[] = ["none", "directory"];
 const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
+const SOURCES: readonly SourceKind[] = ["computed", "cbm"];
+const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
 const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown", "json"];
 const SAVE_MODES: readonly SaveMode[] = ["svg"];
 const DETAIL_MODES: readonly DetailMode[] = ["raw", "preview", "json"];
@@ -85,6 +91,8 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
   return {
     version: UI_STATE_VERSION,
     path: state.setup.path,
+    source: state.setup.source,
+    backend: state.setup.backend,
     view: {
       depth: state.current.view.depth,
       direction: state.current.view.direction,
@@ -100,6 +108,7 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       setupOpen: state.current.ui.setupOpen,
       inspectorOpen: state.current.ui.inspectorOpen,
       searchOpen: state.current.ui.searchOpen,
+      dotPrefix: state.current.ui.dotPrefix,
       copyMode: state.current.ui.copyMode,
       saveMode: state.current.ui.saveMode,
       detailMode: state.current.ui.detailMode,
@@ -129,6 +138,8 @@ export function parseUiState(value: unknown): PersistedUiState | null {
   return {
     version: UI_STATE_VERSION,
     path: text(setup.path, ""),
+    source: oneOf(value.source ?? setup.source, SOURCES, "computed"),
+    backend: oneOf(value.backend ?? setup.backend, BACKENDS, "cbm"),
     view: {
       depth: depth(view.depth, null),
       direction: oneOf(view.direction, DIRECTIONS, "both"),
@@ -152,6 +163,7 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       setupOpen: bool(ui.setupOpen, false),
       inspectorOpen: bool(ui.inspectorOpen, false),
       searchOpen: bool(ui.searchOpen, false),
+      dotPrefix: bool(ui.dotPrefix, false),
       copyMode: oneOf(ui.copyMode, COPY_MODES, "svg"),
       saveMode: oneOf(ui.saveMode, SAVE_MODES, "svg"),
       detailMode: oneOf(ui.detailMode, DETAIL_MODES, "raw"),
@@ -161,6 +173,8 @@ export function parseUiState(value: unknown): PersistedUiState | null {
 
 /** Apply non-path preferences; the path is resolved separately once projects/roots exist. */
 export function restoreUiState(state: GraphUiState, stored: PersistedUiState): void {
+  state.setup.source = stored.source;
+  state.setup.backend = stored.backend;
   state.current.view.mode = stored.view.mode;
   state.current.view.focusArmed = stored.view.mode === "focus";
   state.current.view.lockAnchorId = undefined;
@@ -174,6 +188,9 @@ export function restoreUiState(state: GraphUiState, stored: PersistedUiState): v
     hiddenSymbolKinds: stored.view.hiddenSymbolKinds,
     collapsedFolders: stored.view.collapsedFolders,
   });
+  if (state.current.view.treeBy === "directory" && state.current.view.layout === "grid") {
+    state.current.view.layout = "layered";
+  }
   Object.assign(state.current.ui, stored.ui);
 }
 

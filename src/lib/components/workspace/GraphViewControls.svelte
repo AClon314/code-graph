@@ -154,7 +154,9 @@
         onchange={(event: Event) => onlayout((event.currentTarget as HTMLSelectElement).value)}
       >
         {#each LAYOUT_ALGORITHMS as algorithm}
-          <option value={algorithm}>{algorithm}</option>
+          <option value={algorithm} disabled={algorithm === "grid" && treeBy === "directory"}>
+            {algorithm}
+          </option>
         {/each}
       </select>
     </label>

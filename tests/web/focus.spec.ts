@@ -88,6 +88,9 @@ test("full can arm lock and waits for the next node", async ({ page }, testInfo)
   await expect(page.locator(".statusbar .badge")).toHaveText("locked");
   await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
 
+  // Layout is asynchronous (Worker); wait for the skeleton before pinning its
+  // size for the lock assertion.
+  await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
   // Lock fixes the graph skeleton: another node only changes detail/highlight.
   const nodeCount = await page.locator(".code-graph-node").count();
   await page.locator(".code-graph-node").nth(1).click();

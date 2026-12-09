@@ -732,6 +732,9 @@
     reproject();
     if (value === "directory") {
       codeGraph.current.view.renderer = "d3";
+      if (codeGraph.current.view.layout === "grid") {
+        codeGraph.current.view.layout = "layered";
+      }
     }
     syncGraphUrl(codeGraph);
   }
@@ -1110,6 +1113,8 @@
         globalRendererPath={codeGraph.setup.globalRendererPath}
         ignoredConfigPaths={codeGraph.setup.ignoredConfigPaths}
         configWarnings={codeGraph.setup.configWarnings}
+        dotPrefix={codeGraph.current.ui.dotPrefix}
+        ondotprefix={(next) => (codeGraph.current.ui.dotPrefix = next)}
         onsource={setKind}
         onbackend={setBackend}
         onopensettings={() => void extensionApi.openSettings("@ext:code-graph.code-graph")}

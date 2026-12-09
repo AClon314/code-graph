@@ -17,9 +17,11 @@
     globalRendererPath: string;
     ignoredConfigPaths: string[];
     configWarnings: string[];
+    dotPrefix: boolean;
     onsource: (kind: SourceKind) => void;
     onbackend: (backend: GraphBackend) => void;
     onopenconfig: (path: string) => void;
+    ondotprefix: (next: boolean) => void;
     onopensettings: () => void;
     ondeleteolder: (days: number) => Promise<void>;
     onclose: () => void;
@@ -40,9 +42,11 @@
     globalRendererPath,
     ignoredConfigPaths = [],
     configWarnings = [],
+    dotPrefix = false,
     onsource,
     onbackend,
     onopenconfig,
+    ondotprefix,
     onopensettings,
     ondeleteolder,
     onclose,
@@ -56,6 +60,24 @@
 
   function basename(path: string): string {
     return path.split(/[/\\]+/).at(-1) || path;
+  }
+
+  function withDotPrefix(path: string, dot: boolean): string {
+    if (!path) return path;
+    const slash = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+    const directory = slash >= 0 ? path.slice(0, slash + 1) : "";
+    const name = path.slice(slash + 1);
+    if (!name) return path;
+    const next = dot ? (name.startsWith(".") ? name : `.${name}`) : name.replace(/^\./, "");
+    return `${directory}${next}`;
+  }
+
+  function configTarget(path: string, fallback: string): string {
+    return withDotPrefix(path || fallback, dotPrefix);
+  }
+
+  function configName(path: string, fallback: string): string {
+    return basename(configTarget(path, fallback));
   }
 
   async function deleteOlder(): Promise<void> {
@@ -135,28 +157,36 @@
       <h3 id="setup-config-title" class="setup-section-title">Config</h3>
       <div class="config-group">
         <h4 class="config-group-title">Project Config</h4>
+        <label class="config-dot-prefix" title="Use .code-graph.config.* instead of code-graph.config.*">
+          <input
+            type="checkbox"
+            checked={dotPrefix}
+            onchange={(event: Event) => ondotprefix((event.currentTarget as HTMLInputElement).checked)}
+          />
+          <span>Use dot-prefixed filenames</span>
+        </label>
         <div class="config-links">
           <button
             class="link"
             type="button"
             disabled={!configPath}
-            title={configPath || "Config file unavailable"}
-            onclick={() => onopenconfig(configPath)}
-          >{basename(configPath) || "code-graph.config.jsonc"}</button>
+            title={configTarget(configPath, "code-graph.config.jsonc") || "Config file unavailable"}
+            onclick={() => onopenconfig(configTarget(configPath, "code-graph.config.jsonc"))}
+          >{configName(configPath, "code-graph.config.jsonc")}</button>
           <button
             class="link"
             type="button"
             disabled={!cssPath}
-            title={cssPath || "Style config unavailable"}
-            onclick={() => onopenconfig(cssPath)}
-          >{basename(cssPath) || "code-graph.config.css"}</button>
+            title={configTarget(cssPath, "code-graph.config.css") || "Style config unavailable"}
+            onclick={() => onopenconfig(configTarget(cssPath, "code-graph.config.css"))}
+          >{configName(cssPath, "code-graph.config.css")}</button>
           <button
             class="link"
             type="button"
             disabled={!nodeRendererPath}
-            title={nodeRendererPath || "Node renderer unavailable"}
-            onclick={() => onopenconfig(nodeRendererPath)}
-          >{basename(nodeRendererPath) || "code-graph.config.mjs"}</button>
+            title={configTarget(nodeRendererPath, "code-graph.config.mjs") || "Node renderer unavailable"}
+            onclick={() => onopenconfig(configTarget(nodeRendererPath, "code-graph.config.mjs"))}
+          >{configName(nodeRendererPath, "code-graph.config.mjs")}</button>
         </div>
       </div>
       {#if globalConfigPath || globalCssPath || globalRendererPath}

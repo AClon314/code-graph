@@ -1,4 +1,5 @@
 import ELK from "elkjs/lib/elk.bundled.js";
+import ELKApi from "elkjs/lib/elk-api.js";
 import type { ElkExtendedEdge, ElkNode, ElkPoint } from "elkjs/lib/elk-api.js";
 
 import type { GraphViewData } from "./types";
@@ -37,7 +38,7 @@ export interface GraphLayout {
 }
 
 export type LayoutDirection = "DOWN" | "UP" | "LEFT" | "RIGHT";
-export type LayoutAlgorithm = "layered" | "force";
+export type LayoutAlgorithm = "layered" | "force" | "grid";
 
 export const NODE_WIDTH = 180;
 export const NODE_HEIGHT = 64;
@@ -81,7 +82,59 @@ function layoutOptions(
  * present). Node/Bun expose `self` without `document`, so briefly hide it while
  * requiring the bundled worker. The returned fake worker uses setTimeout.
  */
-export function createElk(): InstanceType<typeof ELK> {
+export interface LayoutRunOptions {
+  signal?: AbortSignal;
+  /** Browser URL for elkjs' real Web Worker; Node/TUI omit it. */
+  workerUrl?: string;
+}
+
+function abortError(): Error {
+  const error = new Error("Layout aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+/** elkjs' bundled fake worker has a no-op terminate path that can throw. */
+function terminateElk(elk: InstanceType<typeof ELK>): void {
+  try {
+    elk.terminateWorker();
+  } catch {
+    // No real worker (tests / unsupported host): nothing to terminate.
+  }
+}
+
+let pooledWorkerElk: InstanceType<typeof ELK> | null = null;
+let pooledWorkerUrl = "";
+
+/** Reuse one browser worker across layouts so CDP/perf tooling sees a stable target. */
+function pooledElk(workerUrl: string): InstanceType<typeof ELK> {
+  if (pooledWorkerElk && pooledWorkerUrl === workerUrl) return pooledWorkerElk;
+  pooledWorkerElk = createElk(workerUrl);
+  pooledWorkerUrl = workerUrl;
+  return pooledWorkerElk;
+}
+
+function resetPooledElk(): void {
+  const elk = pooledWorkerElk;
+  pooledWorkerElk = null;
+  pooledWorkerUrl = "";
+  if (elk) terminateElk(elk);
+}
+
+export function createElk(workerUrl?: string): InstanceType<typeof ELK> {
+  if (workerUrl && typeof Worker !== "undefined") {
+    try {
+      // Use elk-api directly: elk.bundled always replaces a supplied worker
+      // factory when workerUrl is present. This path gives us a real worker we
+      // can terminate on AbortSignal.
+      return new ELKApi({
+        workerUrl,
+        workerFactory: (url) => new Worker(url ?? workerUrl),
+      });
+    } catch (cause) {
+      console.warn("[code-graph] ELK worker unavailable; falling back to main thread", cause);
+    }
+  }
   const globalScope = globalThis as unknown as { self?: unknown };
   const savedSelf = globalScope.self;
   const hideSelf = typeof document === "undefined" && savedSelf !== undefined;
@@ -104,15 +157,18 @@ export async function layoutGraphView(
   data: GraphViewData,
   direction: LayoutDirection = "DOWN",
   algorithm: LayoutAlgorithm = "layered",
+  options: LayoutRunOptions = {},
 ): Promise<GraphLayout> {
-  if (data.fileLevel || data.compound) {
-    return layoutCompoundGraph(data, direction === "DOWN" ? "RIGHT" : direction, algorithm);
-  }
-  // The empty path bar renders a root-entry overview. ELK treats every
-  // disconnected node as its own component and packs them into a very tall
-  // column, so use a compact grid that stays legible when fitted.
-  if (data.repository || (data.root === "" && data.edges.length === 0 && data.nodes.length > 0)) {
+  if (algorithm === "grid" && !data.compound) {
     return gridLayout(data.nodes, data.edges);
+  }
+  if (data.compound || data.fileLevel) {
+    return layoutCompoundGraph(
+      data,
+      direction === "DOWN" ? "RIGHT" : direction,
+      algorithm === "grid" ? "layered" : algorithm,
+      options,
+    );
   }
   const nodes = data.nodes.map((node) => ({
     id: node.id,
@@ -147,8 +203,8 @@ export async function layoutGraphView(
 
   let positioned: PositionedGraph | null = null;
   try {
-    const elk = createElk();
-    const result = await elk.layout(graph);
+    const elk = options.workerUrl ? pooledElk(options.workerUrl) : createElk();
+    const result = await layoutWithElk(elk, graph, options.signal, Boolean(options.workerUrl));
     const elkNodes = (result.children ?? []).map((child) => ({
       id: child.id,
       x: round(child.x ?? 0),
@@ -166,7 +222,8 @@ export async function layoutGraphView(
       height: round(result.height ?? 0),
       edges: elkEdges,
     };
-  } catch {
+  } catch (cause) {
+    if (options.signal?.aborted) throw cause;
     // Last-resort deterministic layout if a host cannot start ELK's bundled
     // worker at all.
     positioned = fallbackPosition(nodes, edges, direction);
@@ -220,6 +277,48 @@ export async function layoutGraphView(
     nodes: [...positions.values()],
     edges: laidOutEdges,
   };
+}
+
+/** Run ELK without letting an aborted worker completion overwrite the caller. */
+function layoutWithElk(
+  elk: InstanceType<typeof ELK>,
+  graph: ElkNode,
+  signal?: AbortSignal,
+  keepWorker = false,
+): Promise<ElkNode> {
+  if (signal?.aborted) {
+    if (keepWorker) resetPooledElk();
+    else terminateElk(elk);
+    return Promise.reject(abortError());
+  }
+  const request = elk.layout(graph);
+  if (!signal) {
+    return request.finally(() => terminateElk(elk));
+  }
+  return new Promise((resolve, reject) => {
+    const cleanup = (terminate: boolean): void => {
+      signal.removeEventListener("abort", onAbort);
+      if (terminate) {
+        if (keepWorker) resetPooledElk();
+        else terminateElk(elk);
+      }
+    };
+    const onAbort = (): void => {
+      cleanup(true);
+      reject(abortError());
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    request.then(
+      (value) => {
+        cleanup(!keepWorker);
+        resolve(value);
+      },
+      (cause) => {
+        cleanup(true);
+        reject(cause);
+      },
+    );
+  });
 }
 
 interface PositionedGraph {
@@ -324,7 +423,7 @@ function fallbackPosition(
   return { nodes: positioned, width: maxX, height: maxY, edges: new Map() };
 }
 
-function gridLayout(
+export function gridLayout(
   nodes: readonly GraphViewData["nodes"][number][],
   edges: GraphViewData["edges"] = [],
 ): GraphLayout {
@@ -435,6 +534,7 @@ async function layoutCompoundGraph(
   data: GraphViewData,
   direction: LayoutDirection,
   algorithm: LayoutAlgorithm,
+  options: LayoutRunOptions = {},
 ): Promise<GraphLayout> {
   const folderIds = new Set(
     data.nodes.filter((node) => node.kind === "folder").map((node) => node.id),
@@ -498,9 +598,10 @@ async function layoutCompoundGraph(
 
   let result: ElkNode;
   try {
-    const elk = createElk();
-    result = await elk.layout(graph);
-  } catch {
+    const elk = options.workerUrl ? pooledElk(options.workerUrl) : createElk();
+    result = await layoutWithElk(elk, graph, options.signal, Boolean(options.workerUrl));
+  } catch (cause) {
+    if (options.signal?.aborted) throw cause;
     // Keep the canvas usable when a host cannot start ELK's worker; the flat
     // grid is less pretty but still preserves every file card.
     return gridLayout(data.nodes, data.edges);

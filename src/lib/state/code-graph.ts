@@ -97,6 +97,8 @@ export interface UiState {
   /** The extra search row is opt-in; the bottom bar stays two rows by default. */
   searchOpen: boolean;
   search: string;
+  /** Project config links use dot-prefixed filenames. */
+  dotPrefix: boolean;
   copyMode: CopyMode;
   saveMode: SaveMode;
   detailMode: DetailMode;
@@ -200,6 +202,7 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         inspectorOpen: false,
         searchOpen: false,
         search: "",
+        dotPrefix: false,
         copyMode: "svg",
         saveMode: "svg",
         detailMode: "raw",

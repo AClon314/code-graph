@@ -83,8 +83,8 @@ test("layoutGraphView handles empty and disconnected graphs", async () => {
   expect(disconnected.edges).toEqual([]);
 });
 
-test("all supported ELK algorithms produce finite geometry", async () => {
-  for (const algorithm of ["layered", "force"] as LayoutAlgorithm[]) {
+test("all supported layout algorithms produce finite geometry", async () => {
+  for (const algorithm of ["layered", "force", "grid"] as LayoutAlgorithm[]) {
     const layout = await layoutGraphView(DATA, "DOWN", algorithm);
     expect(layout.nodes).toHaveLength(2);
     expect(layout.width).toBeGreaterThan(0);
@@ -95,6 +95,14 @@ test("all supported ELK algorithms produce finite geometry", async () => {
   }
 });
 
+test("aborting a layout request rejects without applying a fallback", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    layoutGraphView(DATA, "DOWN", "layered", { signal: controller.signal }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+});
+
 test("root overview uses a compact deterministic grid", async () => {
   const roots = Array.from({ length: 9 }, (_, index) => ({
     id: `root.${index}`,
@@ -102,12 +110,16 @@ test("root overview uses a compact deterministic grid", async () => {
     name: `root${index}`,
     qualifiedName: `root.${index}`,
   }));
-  const layout = await layoutGraphView({
-    root: "",
-    nodes: roots,
-    edges: [],
-    truncated: false,
-  });
+  const layout = await layoutGraphView(
+    {
+      root: "",
+      nodes: roots,
+      edges: [],
+      truncated: false,
+    },
+    "DOWN",
+    "grid",
+  );
   expect(layout.nodes).toHaveLength(9);
   expect(new Set(layout.nodes.map((node) => node.x)).size).toBe(3);
   expect(new Set(layout.nodes.map((node) => node.y)).size).toBe(3);
@@ -115,16 +127,20 @@ test("root overview uses a compact deterministic grid", async () => {
 });
 
 test("repository map uses the grid layout with edges", async () => {
-  const layout = await layoutGraphView({
-    root: "",
-    repository: true,
-    truncated: false,
-    nodes: [
-      { id: "10", label: "Function", name: "a", qualifiedName: "p.a" },
-      { id: "11", label: "Class", name: "B", qualifiedName: "p.B" },
-    ],
-    edges: [{ id: "20", source: "10", target: "11", type: "USAGE" }],
-  });
+  const layout = await layoutGraphView(
+    {
+      root: "",
+      repository: true,
+      truncated: false,
+      nodes: [
+        { id: "10", label: "Function", name: "a", qualifiedName: "p.a" },
+        { id: "11", label: "Class", name: "B", qualifiedName: "p.B" },
+      ],
+      edges: [{ id: "20", source: "10", target: "11", type: "USAGE" }],
+    },
+    "DOWN",
+    "grid",
+  );
   expect(layout.nodes).toHaveLength(2);
   expect(layout.edges).toHaveLength(1);
   expect(layout.edges[0]?.points).toHaveLength(2);

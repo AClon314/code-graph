@@ -35,6 +35,9 @@ export function createGraphPanel(
   const styleUri = panel.webview.asWebviewUri(
     vscode.Uri.joinPath(root, "assets", "webview.css"),
   );
+  const workerUri = panel.webview.asWebviewUri(
+    vscode.Uri.joinPath(root, "assets", "elk-worker.min.js"),
+  );
 
   const csp = [
     "default-src 'none'",
@@ -43,6 +46,7 @@ export function createGraphPanel(
     // The graph positions hit targets with inline style attributes.
     `style-src ${panel.webview.cspSource} 'unsafe-inline' ${FONT_CDN}`,
     `script-src ${panel.webview.cspSource}`,
+    `worker-src ${panel.webview.cspSource}`,
     // All cbm traffic goes through the extension host postMessage proxy; keep
     // the webview origin allowed only for its own source maps/dev assets.
     `connect-src ${panel.webview.cspSource}`,
@@ -54,6 +58,7 @@ export function createGraphPanel(
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${csp}" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="code-graph-worker-url" content="${workerUri}" />
     <link rel="stylesheet" href="${styleUri}" />
     <title>${title}</title>
   </head>

@@ -30,7 +30,7 @@ export function configPatchForState(state: GraphUiState): ConfigPatch {
 
 /** Apply only keys present in JSONC; storage/session remains the fallback. */
 const DIRECTIONS = ["both", "callers", "callees"] as const;
-const LAYOUTS = ["layered", "force"] as const;
+const LAYOUTS = ["layered", "force", "grid"] as const;
 const RENDERERS = ["d3", "orchgraph"] as const;
 const GRANULARITIES = ["symbol", "file"] as const;
 const TREE_BYS = ["none", "directory"] as const;
@@ -58,6 +58,9 @@ export function applyConfiguredView(state: GraphUiState, config: ProjectConfig):
       state.current.view.granularity = graph.granularity;
     }
     if (allowed(graph.treeBy, TREE_BYS)) state.current.view.treeBy = graph.treeBy;
+    if (state.current.view.treeBy === "directory" && state.current.view.layout === "grid") {
+      state.current.view.layout = "layered";
+    }
   }
   const ui = config.ui;
   if (ui) {

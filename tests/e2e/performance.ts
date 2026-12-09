@@ -21,7 +21,6 @@ mkdirSync(outputDir, { recursive: true });
 const captureTrace = process.env.CODE_GRAPH_PERF_TRACE === "1";
 
 const stepMetrics: ChromiumMetricObserver[] = [
-  new nativeChromiumObservers.cpuProfiler(),
   new nativeChromiumObservers.longTasks(),
   new nativeChromiumObservers.longAnimationFrames(),
   new nativeChromiumObservers.webVitals(),
@@ -29,6 +28,7 @@ const stepMetrics: ChromiumMetricObserver[] = [
   new nativeChromiumObservers.allPerformanceMetrics(),
 ];
 if (captureTrace) {
+  stepMetrics.unshift(new nativeChromiumObservers.cpuProfiler());
   stepMetrics.push(
     new nativeChromiumObservers.traceCapture({
       outputDir: join(outputDir, "traces"),

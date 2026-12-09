@@ -23,6 +23,8 @@ describe("persisted UI state", () => {
 
     const snapshot = snapshotUiState(state);
     expect(snapshot.path).toBe("p//src/a.ts#Fn");
+    expect(snapshot.source).toBe("cbm");
+    expect(snapshot.backend).toBe("scip");
     expect(snapshot.view.depth).toBe(3);
     expect(snapshot.view.granularity).toBe("symbol");
     expect(snapshot.view.treeBy).toBe("none");
@@ -52,6 +54,8 @@ describe("persisted UI state", () => {
     restoreUiState(state, {
       version: 1,
       path: "p//src/a.ts#Fn",
+      source: "cbm",
+      backend: "scip",
       view: {
         depth: 2,
         direction: "callers",
@@ -67,13 +71,14 @@ describe("persisted UI state", () => {
         setupOpen: true,
         inspectorOpen: true,
         searchOpen: true,
+        dotPrefix: true,
         copyMode: "json",
         saveMode: "svg",
         detailMode: "preview",
       },
     });
-    expect(state.setup.source).toBe("computed");
-    expect(state.setup.backend).toBe("cbm");
+    expect(state.setup.source).toBe("cbm");
+    expect(state.setup.backend).toBe("scip");
     expect(state.setup.project).toBe("demo");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");

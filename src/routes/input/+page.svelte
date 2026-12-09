@@ -37,6 +37,12 @@
   const isScript = $derived(/\.m?js$/i.test(filePath));
   const fileName = $derived(filePath.split(/[\\/]/).at(-1) || filePath);
   const directory = $derived(filePath.replace(/[\\/][^\\/]*$/, "") || ".");
+  const showStatus = $derived(
+    status !== "" &&
+      busy !== "load" &&
+      !/^(File does not exist|Empty file|Error|Could not load file)$/.test(status) &&
+      !/^\d+ lines?$/.test(status),
+  );
 
   onMount(() => {
     const params = new URLSearchParams(window.location.search);
@@ -320,9 +326,11 @@
 
   <header class="config-head">
     <div>
-      <h1 title={filePath}>{fileName || "Config"}</h1>
       <p class="config-dir" title={filePath}>{directory}</p>
-      <p class="config-status-inline" role="status">{status}</p>
+      <h1 title={filePath}>{fileName || "Config"}</h1>
+      {#if showStatus}
+        <p class="config-status-inline" role="status">{status}</p>
+      {/if}
     </div>
     <div class="config-actions">
       <button

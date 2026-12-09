@@ -24,7 +24,7 @@ export const SOURCE_DEFAULTS: Record<SourceKind, SourceDefaults> = {
   },
 };
 
-export const LAYOUT_ALGORITHMS: readonly LayoutAlgorithm[] = ["layered", "force"];
+export const LAYOUT_ALGORITHMS: readonly LayoutAlgorithm[] = ["layered", "force", "grid"];
 
 /**
  * The address bar carries one portable global symbol path:

@@ -41,5 +41,9 @@ describe("config persistence", () => {
     expect(applied.current.view.layout).toBe("force");
     expect(applied.current.view.treeBy).toBe("none");
     expect(applied.current.ui.detailMode).toBe("json");
+
+    applyConfiguredView(applied, { graph: { layout: "grid", treeBy: "directory" } });
+    expect(applied.current.view.layout).toBe("layered");
+    expect(applied.current.view.treeBy).toBe("directory");
   });
 });

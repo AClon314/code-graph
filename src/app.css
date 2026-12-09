@@ -540,6 +540,21 @@ h3 {
   font-weight: 600;
 }
 
+.config-dot-prefix {
+  display: flex;
+  align-items: center;
+  gap: 0.45ch;
+  min-height: var(--cg-touch-target);
+  color: var(--muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.config-dot-prefix input {
+  margin: 0;
+  accent-color: var(--cg-selection, var(--accent));
+}
+
 .config-links .link:disabled {
   color: var(--muted);
   cursor: default;
@@ -1030,11 +1045,12 @@ h3 {
 }
 
 .config-head h1 {
-  margin: 0;  font-size: 0.95rem;
+  margin: 0.075lh 0 0;
+  font-size: 0.95rem;
 }
 
 .config-dir {
-  margin: 0.1125lh 0 0;  color: var(--muted);
+  margin: 0;  color: var(--muted);
   font-family: var(--font-code);
   font-size: 0.72rem;
   overflow-wrap: anywhere;

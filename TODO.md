@@ -25,6 +25,21 @@
 
 ## 1. 近期（按执行顺序）
 
+### 1.0 Layout / cancellation
+
+- [x] `grid` 加入 layout 下拉框末尾；默认仍为 `layered`。
+- [x] full 模式先画 grid，再用 AbortSignal + ELK Web Worker 异步替换。
+- [x] 浏览器使用真实 `elk-worker.min.js`；Node/TUI 保持 bundled fake worker。
+- [x] CSP 增加 `worker-src`；VSCode webview 同步。
+- [ ] cbm 请求 / graph load 全部接入 AbortSignal（当前 request-id 只丢弃结果）。
+- [ ] ELK WASM/SIMD 已有候选，暂不手写 Zig：
+  - `kieler/elkjs#376`（TeaVM WASM，draft，报告约 3x）
+  - `@openedges/elk-layout` / `openedges/elk-rs`（Rust，WASM simd128，
+    声称大幅快于 elkjs；需审许可证/体积/成熟度）
+  - Zig 生态有 `zigraph`/`verve`，但没有 ELK parity；先 benchmark 上述两项。
+
+当前实现说明见 [`docs/layout-pipeline.md`](docs/layout-pipeline.md)。
+
 ### 1.1 CardLayer — HTML 节点卡片池
 
 - [x] 标准节点改为 HTML overlay（file/folder/symbol 的标准卡片），SVG 只保留
