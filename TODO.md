@@ -37,6 +37,9 @@
   - `@openedges/elk-layout` / `openedges/elk-rs`（Rust，WASM simd128，
     声称大幅快于 elkjs；需审许可证/体积/成熟度）
   - Zig 生态有 `zigraph`/`verve`，但没有 ELK parity；先 benchmark 上述两项。
+- [ ] 若 VS Code 全量布局成为瓶颈，再做 extension host `worker_threads` 适配：
+  webview 不能跨源直接 `Worker`，CSP 也不允许 `blob:`；保持
+  `layoutGraphView` / `LayoutRunner` 作为 job 边界，不要抽象 Worker 构造函数。
 
 当前实现说明见 [`docs/layout-pipeline.md`](docs/layout-pipeline.md)。
 

@@ -18,6 +18,8 @@ not pin internal states such as `lock pending`.
 | J7 | Discover file/folder views from the overview | First open → find `nodes` and `treeBy` controls → switch to files/folders: file cards and collapsible folders appear | design review; light assertion that the controls exist in the overview state |
 | J8 | Hide symbol noise, then find it again | Open filter → hide a kind → graph shrinks → restore → graph returns; reload keeps the hidden set | `tests/web/filter.spec.ts`, persistence matrix in `preferences.spec.ts` |
 | J9 | A large graph stays responsive | 216 nodes → HTML cards; 1587 nodes → one LOD path per relation; click a compact node → it becomes active | `tests/card/budget.spec.ts` |
+| J10 | Explore one branch without getting lost | Select a node → descend S twice → climb W twice → descend S twice: returns to the same deepest node; A starts a new branch | `tests/card/navigation.spec.ts`, `tests/navigation.test.ts` |
+| J11 | Pan diagonally with the keyboard | Hold two orthogonal arrow keys: the camera moves on both axes | `tests/web/navigation.spec.ts` |
 
 ## Rules for new tests
 

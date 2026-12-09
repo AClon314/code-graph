@@ -61,7 +61,10 @@
   import { fetchRootsFor, loadProjectNames } from "./lib/graph/loaders";
   import { progressLabel } from "./lib/graph/loading";
   import { rootsOverview } from "./lib/graph/overview";
-  import { navigationTarget } from "./lib/graph/navigation";
+  import {
+    navigationTarget,
+    rememberNavigationPath,
+  } from "./lib/graph/navigation";
   import { ProgressController } from "./lib/state/progress";
   import {
     loadNodeHtmlRenderer,
@@ -129,6 +132,11 @@
   let requestId = 0;
   let graphRequestId = 0;
   let detailRequestId = 0;
+  /**
+   * Deepest W/S branch visited. A/D and direct selection replace it; W/S keeps
+   * it so climbing to an ancestor and descending again returns to that branch.
+   */
+  let navigationPath: string[] = [];
   let graphView = $state<GraphViewHandle>();
   let nodeRender = $state<NodeHtmlRenderer | null>(null);
   /** Raw graph used when switching flat/file tree projections. */
@@ -137,6 +145,9 @@
   let focusEpoch = $state(0);
   let copyFlash = $state(0);
   let fixBusy = $state(false);
+  /** Held arrow keys let diagonal panning use both axes even when only the
+   *  last key repeats. */
+  const heldPanKeys = new Set<string>();
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
   const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
@@ -298,10 +309,12 @@
       codeGraph.current.detail.symbol = symbolResult.value;
       codeGraph.current.selection.id = codeGraph.current.detail.symbol.node.qualifiedName;
       codeGraph.current.selection.node = null;
+      navigationPath = [codeGraph.current.selection.id];
     } else {
       codeGraph.current.detail.symbol = null;
       codeGraph.current.selection.id = "";
       codeGraph.current.selection.node = null;
+      navigationPath = [];
       problems.push(`symbol: ${errorMessage(symbolResult.reason)}`);
       codeGraph.current.status.errorFix = fixFor(symbolResult.reason, codeGraph.setup.backend);
     }
@@ -332,6 +345,7 @@
     clearLoadedGraph();
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
+    navigationPath = [];
     progress.begin("Loading repository", null);
     try {
       const source = currentSource();
@@ -436,6 +450,9 @@
         const rootNode = next.nodes[0];
         codeGraph.current.selection.id = rootNode?.id ?? next.root;
         codeGraph.current.selection.node = null;
+        navigationPath = codeGraph.current.selection.id
+          ? [codeGraph.current.selection.id]
+          : [];
       }
       const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
@@ -501,6 +518,9 @@
         const rootNode = next.nodes[0];
         codeGraph.current.selection.id = rootNode?.id ?? next.root;
         codeGraph.current.selection.node = null;
+        navigationPath = codeGraph.current.selection.id
+          ? [codeGraph.current.selection.id]
+          : [];
       }
       const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
       if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
@@ -561,11 +581,15 @@
 
     window.addEventListener("popstate", onPopState);
     window.addEventListener("keydown", onGlobalKeydown);
+    window.addEventListener("keyup", onGlobalKeyup);
+    window.addEventListener("blur", clearHeldPanKeys);
     return () => {
       disposed = true;
       progress.stop();
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onGlobalKeydown);
+      window.removeEventListener("keyup", onGlobalKeyup);
+      window.removeEventListener("blur", clearHeldPanKeys);
     };
   });
 
@@ -678,6 +702,7 @@
   function resetProjectionState(): void {
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
+    navigationPath = [];
     codeGraph.current.detail.symbol = null;
     codeGraph.current.detail.error = "";
     codeGraph.current.view.mode = "full";
@@ -812,6 +837,7 @@
 
   function clearSelection(): void {
     if (!codeGraph.current.selection.id && !codeGraph.current.selection.node) return;
+    navigationPath = [];
     codeGraph.current.selection.id = "";
     codeGraph.current.selection.node = null;
     codeGraph.current.detail.symbol = null;
@@ -820,7 +846,11 @@
     syncGraphUrl(codeGraph);
   }
 
-  async function selectGraphNode(node: GraphViewNode): Promise<void> {
+  async function selectGraphNode(
+    node: GraphViewNode,
+    options: { preservePath?: boolean } = {},
+  ): Promise<void> {
+    if (!options.preservePath) navigationPath = [node.id];
     const pendingLock = isLockPending(codeGraph.current.view);
     const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
@@ -948,6 +978,7 @@
     event.preventDefault();
 
     const step = 80;
+    if (isPanAction(action)) heldPanKeys.add(event.key);
     switch (action) {
       case "search":
         void openSearch();
@@ -965,16 +996,10 @@
         graphView?.fit();
         break;
       case "pan-up":
-        graphView?.panScreen?.(0, step);
-        break;
       case "pan-down":
-        graphView?.panScreen?.(0, -step);
-        break;
       case "pan-left":
-        graphView?.panScreen?.(step, 0);
-        break;
       case "pan-right":
-        graphView?.panScreen?.(-step, 0);
+        panHeld(step);
         break;
       case "zoom-in":
         graphView?.zoomBy?.(1.2);
@@ -1012,13 +1037,45 @@
     }
   }
 
+  function isPanAction(action: string): boolean {
+    return (
+      action === "pan-up" ||
+      action === "pan-down" ||
+      action === "pan-left" ||
+      action === "pan-right"
+    );
+  }
+
+  /** Pan by the currently held arrow axes, so ←+↓ moves diagonally. */
+  function panHeld(step: number): void {
+    const dx =
+      (heldPanKeys.has("ArrowLeft") ? step : 0) +
+      (heldPanKeys.has("ArrowRight") ? -step : 0);
+    const dy =
+      (heldPanKeys.has("ArrowUp") ? step : 0) +
+      (heldPanKeys.has("ArrowDown") ? -step : 0);
+    if (dx !== 0 || dy !== 0) graphView?.panScreen?.(dx, dy);
+  }
+
+  function onGlobalKeyup(event: KeyboardEvent): void {
+    if (event.key.startsWith("Arrow")) heldPanKeys.delete(event.key);
+  }
+
+  function clearHeldPanKeys(): void {
+    heldPanKeys.clear();
+  }
+
   function navigateGraph(direction: "callers" | "callees" | "sibling", offset = 1): void {
     const graph = codeGraph.current.graph;
     const current = selectedNode;
     if (!graph || !current) return;
-    const next = navigationTarget(graph, current.id, direction, offset);
+    const next = navigationTarget(graph, current.id, direction, offset, navigationPath);
     if (!next) return;
-    void selectGraphNode(next);
+    navigationPath =
+      direction === "sibling"
+        ? [next.id]
+        : rememberNavigationPath(navigationPath, current.id, next.id, direction);
+    void selectGraphNode(next, { preservePath: true });
     graphView?.focusNode?.(next.id);
   }
 

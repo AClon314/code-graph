@@ -128,9 +128,11 @@ qualified names and `#id` remain accepted. See
   cbm caps at 20,000 nodes / 100,000 edges; the truncation flags stay in the
   graph data. Graphs above 600 nodes use viewport culling.
   Copy/export SVG temporarily expands the full graph.
-- `f` or `.` fits; `r` reloads; arrows pan; `+`/`-` zoom. With a node active,
-  `w`/`s` jump to first caller/callee, `a`/`d` move among siblings. `Esc` closes
-  panels.
+- `f` or `.` fits; `r` reloads; arrows pan; holding two orthogonal arrows
+  pans diagonally; `+`/`-` zoom. With a node active, `w`/`s` walk callers/callees
+  and remember the deepest visited branch, so climbing to an ancestor and going
+  back down returns to the same branch; `a`/`d` move among siblings and start a
+  new branch memory. `Esc` closes panels.
 
 ## Settings
 

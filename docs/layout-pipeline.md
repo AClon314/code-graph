@@ -40,6 +40,29 @@ Workers require same-origin scripts, so that host deliberately uses ELK's
 main-thread fallback (still with the grid-first/progressive contour). The
 standalone web host and browser host use the real worker.
 
+## VS Code multi-threading
+
+VS Code does **not** expose a public worker/multi-threading API. The options are
+different mechanisms, not one API:
+
+- A webview can create a Web Worker only from a `data:` or `blob:` URL. The
+  extension asset URL is cross-origin; the documented workaround is
+  `fetch(assetUrl) -> blob -> Worker(blobUrl)`. This project's CSP deliberately
+  rejects `blob:` and `data:` script sources, so the webview falls back.
+- A desktop extension host is Node and may use `worker_threads`, but those
+  workers cannot use the instantiated `vscode` object. A worker would need a
+  plain JSON protocol with the extension host.
+- A web extension host is itself a WebWorker; spawning another worker from a
+  remote extension is not generally supported.
+
+Do not wrap the two Worker constructors behind one factory: their URLs, CSP,
+lifecycle, transferable data and termination differ. Keep the operation-level
+boundary (`layoutGraphView` / a future `LayoutRunner` with `run` + `cancel`).
+That gives one business path while each host supplies a runner. Today the hosts
+are: real Web Worker for web, main-thread fallback for VS Code. Add an
+extension-host `worker_threads` runner only if profiling shows VS Code full-repo
+layout is a real bottleneck.
+
 ## I/O work: AbortSignal
 
 Graph loads, cbm HTTP requests and file/config reads should carry an
