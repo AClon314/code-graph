@@ -16,10 +16,10 @@ import type { MetricOverlay } from "../graph/metrics";
 import type { GraphUiState } from "./code-graph";
 
 export const UI_STATE_STORAGE_KEY = "ui-state";
-export const UI_STATE_VERSION = 1;
+export const UI_STATE_VERSION = 2;
 
 export interface PersistedUiState {
-  version: 1;
+  version: 2;
   path: string;
   source: SourceKind;
   backend: GraphBackend;
@@ -136,41 +136,27 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
   };
 }
 
-function legacyGranularity(view: Record<string, unknown>): GraphGranularity | undefined {
-  if (view.projection === "file" || view.treeBy === "file") return "file";
-  if (view.projection === "symbol") return "symbol";
-  return undefined;
-}
-
-function legacyTreeBy(view: Record<string, unknown>): GraphTreeBy | undefined {
-  if (view.treeBy === "none" || view.treeBy === "directory") return view.treeBy;
-  if (view.treeBy === "file" || view.projection === "file") return "directory";
-  if (view.projection === "symbol") return "none";
-  return undefined;
-}
-
-/** Validate unknown host storage without letting a stale schema break startup. */
+/** Validate the current host storage schema; older versions are discarded. */
 export function parseUiState(value: unknown): PersistedUiState | null {
   if (!isRecord(value) || value.version !== UI_STATE_VERSION) return null;
-  const setup = isRecord(value.setup) ? value.setup : value;
   const view = isRecord(value.view) ? value.view : {};
   const ui = isRecord(value.ui) ? value.ui : {};
   return {
     version: UI_STATE_VERSION,
-    path: text(setup.path, ""),
-    source: oneOf(value.source ?? setup.source, SOURCES, "computed"),
-    backend: oneOf(value.backend ?? setup.backend, BACKENDS, "cbm"),
+    path: text(value.path, ""),
+    source: oneOf(value.source, SOURCES, "computed"),
+    backend: oneOf(value.backend, BACKENDS, "cbm"),
     view: {
       depth: depth(view.depth, null),
       direction: oneOf(view.direction, DIRECTIONS, "both"),
       layout: oneOf(view.layout, LAYOUTS, "layered"),
       renderer: oneOf(view.renderer, RENDERERS, "d3"),
-      granularity: oneOf(view.granularity ?? legacyGranularity(view), GRANULARITIES, "symbol"),
-      treeBy: oneOf(legacyTreeBy(view), TREE_BYS, "none"),
+      granularity: oneOf(view.granularity, GRANULARITIES, "symbol"),
+      treeBy: oneOf(view.treeBy, TREE_BYS, "none"),
       hiddenLabels: strings(view.hiddenLabels),
       collapsedFolders: strings(view.collapsedFolders),
       overlay: oneOf(view.overlay, METRIC_OVERLAYS, "none"),
-      mode: oneOf(view.mode, VIEW_MODES, bool(view.focusOnly, false) ? "focus" : "full"),
+      mode: oneOf(view.mode, VIEW_MODES, "full"),
     },
     ui: {
       setupOpen: bool(ui.setupOpen, false),

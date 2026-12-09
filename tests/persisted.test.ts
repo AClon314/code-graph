@@ -39,8 +39,10 @@ describe("persisted UI state", () => {
 
   test("invalid fields fall back instead of breaking startup", () => {
     const parsed = parseUiState({
-      version: 1,
-      setup: { source: "wat", backend: "nope", path: null },
+      version: 2,
+      path: null,
+      source: "wat",
+      backend: "nope",
       view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
@@ -50,13 +52,14 @@ describe("persisted UI state", () => {
     expect(parsed?.ui.setupOpen).toBe(false);
     expect(parsed?.ui.copyMode).toBe("svg");
     expect(parseUiState({ version: 0 })).toBeNull();
+    expect(parseUiState({ version: 1 })).toBeNull();
   });
 
   test("restores view/ui but leaves path resolution to the state bridge", () => {
     const state = createGraphUiState();
     state.setup.path = "demo//old.ts#Old";
     restoreUiState(state, {
-      version: 1,
+      version: 2,
       path: "p//src/a.ts#Fn",
       source: "cbm",
       backend: "scip",
@@ -98,32 +101,6 @@ describe("persisted UI state", () => {
     expect(state.current.ui.detailMode).toBe("preview");
     expect(state.current.ui.mdPage).toBe(3);
     expect(state.current.ui.mdPageSize).toBeNull();
-  });
-
-  test("migrates the old focusOnly boolean to a view mode", () => {
-    const parsed = parseUiState({
-      version: 1,
-      setup: { source: "computed", backend: "cbm", path: "p//a.ts#A" },
-      view: { focusOnly: true },
-      ui: {},
-    });
-    expect(parsed?.view.mode).toBe("focus");
-  });
-
-  test("migrates the old projection/treeBy values", () => {
-    const legacy = parseUiState({
-      version: 1,
-      view: { treeBy: "file" },
-    });
-    expect(legacy?.view.granularity).toBe("file");
-    expect(legacy?.view.treeBy).toBe("directory");
-
-    const older = parseUiState({
-      version: 1,
-      view: { projection: "symbol" },
-    });
-    expect(older?.view.granularity).toBe("symbol");
-    expect(older?.view.treeBy).toBe("none");
   });
 
   test("uses the host storage adapter for load/save", async () => {

@@ -33,6 +33,9 @@ codeGraph.current.ui;         // setupOpen, inspectorOpen, searchOpen, search,
   renderer.
 - `src/lib/state/progress.ts` owns the 250 ms ETA timer and writes only
   `current.load.progress`; the state object itself has no timers.
+- `UI_STATE_VERSION = 2` is the only accepted storage schema. Older snapshots
+  are discarded instead of migrated; this is a greenfield project, not a
+  compatibility surface.
 - `src/lib/state/url-sync.ts` translates the single `?path=` parameter into the
   state object. View options, panel visibility and copy modes are not URL
   state; `src/lib/state/persisted.ts` remembers them via the host storage API.
