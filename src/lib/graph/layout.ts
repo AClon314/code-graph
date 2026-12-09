@@ -1,8 +1,15 @@
-import ELK from "@openedges/elk-layout";
-import ElkJs from "elkjs/lib/elk.bundled.js";
-
-import type { ElkExtendedEdge, ElkNode, ElkPoint, LayoutEngine } from "./elk-types";
+import type { ElkExtendedEdge, ElkNode } from "./elk-types";
+import { createElk, layoutWithElk, pooledElk } from "./layout-engine";
+import {
+  fallbackPoints,
+  pointsFromElk,
+  round,
+  selfLoopPoints,
+  uniqueEdgeId,
+} from "./layout-geometry";
 import type { GraphViewData } from "./types";
+
+export { createElk } from "./layout-engine";
 
 export interface LaidOutNode {
   id: string;
@@ -47,7 +54,6 @@ const PADDING_TOP = 56;
 const PADDING_LEFT = 48;
 const PADDING_BOTTOM = 48;
 const PADDING_RIGHT = 80;
-const SELF_LOOP_OFFSET = 30;
 
 const BASE_LAYOUT_OPTIONS = {
   "elk.padding": `[top=${PADDING_TOP},left=${PADDING_LEFT},bottom=${PADDING_BOTTOM},right=${PADDING_RIGHT}]`,
@@ -80,66 +86,6 @@ export interface LayoutRunOptions {
   signal?: AbortSignal;
   /** Browser URL for the bundled ELK Web Worker; Node/TUI omit it. */
   workerUrl?: string;
-}
-
-function abortError(): Error {
-  const error = new Error("Layout aborted");
-  error.name = "AbortError";
-  return error;
-}
-
-/** The Rust ELK port's direct mode has no worker to terminate. */
-function terminateElk(elk: LayoutEngine): void {
-  try {
-    elk.terminateWorker();
-  } catch {
-    // No real worker (Node/direct fallback): nothing to terminate.
-  }
-}
-
-let pooledWorkerElk: LayoutEngine | null = null;
-let pooledWorkerUrl = "";
-
-/** Reuse one browser worker across layouts so CDP/perf tooling sees a stable target. */
-function pooledElk(workerUrl: string): LayoutEngine {
-  if (pooledWorkerElk && pooledWorkerUrl === workerUrl) return pooledWorkerElk;
-  pooledWorkerElk = createElk(workerUrl);
-  pooledWorkerUrl = workerUrl;
-  return pooledWorkerElk;
-}
-
-function resetPooledElk(): void {
-  const elk = pooledWorkerElk;
-  pooledWorkerElk = null;
-  pooledWorkerUrl = "";
-  if (elk) terminateElk(elk);
-}
-
-function isVsCodeWebview(): boolean {
-  return (
-    typeof (globalThis as { acquireVsCodeApi?: unknown }).acquireVsCodeApi === "function"
-  );
-}
-
-export function createElk(workerUrl?: string): LayoutEngine {
-  // VS Code serves webview assets from a different origin; the Rust WASM
-  // browser entry resolves its asset relative to the webview and gets a 401.
-  // Keep the bundled JS engine for that host until an asWebviewUri-aware
-  // runner is wired in.
-  if (isVsCodeWebview()) return new ElkJs();
-  if (workerUrl && typeof Worker !== "undefined") {
-    try {
-      // The package's browser entry uses the same worker protocol as elkjs.
-      // Vite bundles the custom worker entry (and its WASM asset).
-      return new ELK({
-        workerUrl,
-        workerFactory: (url) => new Worker(url ?? workerUrl, { type: "module" }),
-      });
-    } catch (cause) {
-      console.warn("[code-graph] ELK worker unavailable; falling back to main thread", cause);
-    }
-  }
-  return new ELK();
 }
 
 /**
@@ -273,48 +219,6 @@ export async function layoutGraphView(
     nodes: [...positions.values()],
     edges: laidOutEdges,
   };
-}
-
-/** Run ELK without letting an aborted worker completion overwrite the caller. */
-function layoutWithElk(
-  elk: LayoutEngine,
-  graph: ElkNode,
-  signal?: AbortSignal,
-  keepWorker = false,
-): Promise<ElkNode> {
-  if (signal?.aborted) {
-    if (keepWorker) resetPooledElk();
-    else terminateElk(elk);
-    return Promise.reject(abortError());
-  }
-  const request = elk.layout(graph);
-  if (!signal) {
-    return request.finally(() => terminateElk(elk));
-  }
-  return new Promise((resolve, reject) => {
-    const cleanup = (terminate: boolean): void => {
-      signal.removeEventListener("abort", onAbort);
-      if (terminate) {
-        if (keepWorker) resetPooledElk();
-        else terminateElk(elk);
-      }
-    };
-    const onAbort = (): void => {
-      cleanup(true);
-      reject(abortError());
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-    request.then(
-      (value) => {
-        cleanup(!keepWorker);
-        resolve(value);
-      },
-      (cause) => {
-        cleanup(true);
-        reject(cause);
-      },
-    );
-  });
 }
 
 interface PositionedGraph {
@@ -464,63 +368,6 @@ export function gridLayout(
   return { width: round(width), height: round(height), nodes: placed, edges: laidOutEdges };
 }
 
-function uniqueEdgeId(id: string, index: number, seen: Set<string>): string {
-  let next = id;
-  let suffix = 1;
-  while (seen.has(next)) {
-    next = `${id}:${index}-${suffix++}`;
-  }
-  seen.add(next);
-  return next;
-}
-
-function pointsFromElk(edge: ElkExtendedEdge): Array<{ x: number; y: number }> {
-  const section = edge.sections?.[0];
-  if (!section) return [];
-  const points: ElkPoint[] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
-  return points.map((point) => ({ x: round(point.x), y: round(point.y) }));
-}
-
-function selfLoopPoints(node: LaidOutNode): Array<{ x: number; y: number }> {
-  const right = round(node.x + node.width);
-  const centerX = round(node.x + node.width / 2);
-  const startY = round(node.y + node.height * 0.62);
-  const top = round(node.y);
-  const loopX = round(right + SELF_LOOP_OFFSET);
-  const loopY = round(top - SELF_LOOP_OFFSET);
-  return [
-    { x: right, y: startY },
-    { x: loopX, y: startY },
-    { x: loopX, y: loopY },
-    { x: centerX, y: loopY },
-    { x: centerX, y: top },
-  ];
-}
-
-function fallbackPoints(
-  source: LaidOutNode,
-  target: LaidOutNode,
-  direction: LayoutDirection,
-): Array<{ x: number; y: number }> {
-  if (direction === "RIGHT") {
-    const start = { x: round(source.x + source.width), y: round(source.y + source.height / 2) };
-    const end = { x: round(target.x), y: round(target.y + target.height / 2) };
-    const midX = round((start.x + end.x) / 2);
-    return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
-  }
-
-  const start = { x: round(source.x + source.width / 2), y: round(source.y + source.height) };
-  const end = { x: round(target.x + target.width / 2), y: round(target.y) };
-  const midY = round((start.y + end.y) / 2);
-  return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
-}
-
-function round(value: number): number {
-  const finite = Number.isFinite(value) ? value : 0;
-  return Math.round(finite * 100) / 100;
-}
-
-
 /**
  * File/folder graphs use ELK's compound mode: folders are real containers and
  * files are their children. Edges stay at the root so ELK can route between
@@ -539,8 +386,7 @@ async function layoutCompoundGraph(
   const childrenOf = new Map<string, GraphViewData["nodes"]>();
   for (const node of data.nodes) {
     const rawParent = node.parentFolder;
-    const parent =
-      rawParent && rawParent !== node.id && folderIds.has(rawParent) ? rawParent : "";
+    const parent = rawParent && rawParent !== node.id && folderIds.has(rawParent) ? rawParent : "";
     const siblings = childrenOf.get(parent) ?? [];
     siblings.push(node);
     childrenOf.set(parent, siblings);
@@ -624,7 +470,13 @@ async function layoutCompoundGraph(
         depth,
       });
     } else {
-      nodes.push({ id: child.id, x: round(x), y: round(y), width: round(width), height: round(height) });
+      nodes.push({
+        id: child.id,
+        x: round(x),
+        y: round(y),
+        width: round(width),
+        height: round(height),
+      });
     }
     for (const nested of child.children ?? []) visit(nested, x, y, depth + 1);
   };

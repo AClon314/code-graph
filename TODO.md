@@ -125,7 +125,7 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 
 ### 1.2.1 自举审计（2026-12-09）
 
-用重新索引后的 cbm 图（2,906 nodes / 9,424 edges；1,011 functions / 1,671 CALLS）
+用重新索引后的 cbm 图（2,964 nodes / 9,626 edges；1,011 functions / 1,671 CALLS）
 审计自身。以下只是 review 候选，不是质量判决。
 
 事实：
@@ -135,7 +135,7 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 - 跨文件 fan-in 最高的是 `src/lib/symbol-path.ts`（29 calls / 9 peers）、
   `src/lib/config.ts`（25 / 6）、`src/lib/state/url-sync.ts`（15 / 1）。
 - 大函数：`terminal.renderCanvas` 210 行 / complexity 29；
-  `neighborhood.loadNeighborhood` 169 / 26；`layout.layoutCompoundGraph` 141 / 15；
+  `neighborhood.loadNeighborhood` 169 / 26；`layout.layoutCompoundGraph` 146 / 15；
   `layout.layoutGraphView` 125 / 15；hosts 的 `createExtensionApi` 122–166 行。
 - SCC 只有 2 个：`config.parse ↔ parseJsonc`、`CodeInput.focus ↔ activate`。
 - TUI 的 `tui/plugin.ts` 789 行、59 个函数，但 TUI 仍是独立路径，暂不与 GUI 同批重构。
@@ -150,6 +150,8 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 - [x] 抽出 projection/layout/depth/labels/view-mode 控制到
   `src/lib/state/view-controls.ts`，用显式 context 而不是 App 内闭包。
 - [x] `App.svelte` 从约 1,490 行降到约 960 行；函数体口径 1,023 → 约 430 行。
+- [x] 把 layout 的 ELK worker 生命周期抽到 `layout-engine.ts`，坐标/边路由
+  抽到 `layout-geometry.ts`；`layout.ts` 669 → 521 行，engine/geometry 单测边界不变。
 - [x] 命名与 vocabulary 对齐：`symbol-kind.ts` → `node-kind.ts`；
   `node-label.ts` → `node-subtitle.ts`（前者是 cbm label 归一化，后者是卡片副标题，
   不再和 UI 的 labels 控件/`node-label` CSS 混淆）。
@@ -158,7 +160,7 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 
 - [ ] 拆 `terminal.renderCanvas` 的 node/edge/canvas 段落；TUI 输出 snapshot 必须逐字节
   不变。
-- [ ] 评估 `layout.ts` 的 ELK pool / fallback / edge geometry 三段拆分。
+- [ ] 继续拆 `layoutGraphView` / `layoutCompoundGraph` 的 compound tree 与 flatten 阶段。
 - [ ] `symbol-path` 与 `url-sync` 的 fan-in 高但语义稳定，优先补 characterization
   tests，不为了降 fan-in 强行拆。
 
