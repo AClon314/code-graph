@@ -59,9 +59,13 @@ different mechanisms, not one API:
   extension asset URL is cross-origin; the documented workaround is
   `fetch(assetUrl) -> blob -> Worker(blobUrl)`. This project's CSP deliberately
   rejects `blob:` and `data:` script sources, so the webview falls back.
-- A desktop extension host is Node and may use `worker_threads`, but those
-  workers cannot use the instantiated `vscode` object. A worker would need a
-  plain JSON protocol with the extension host.
+- A desktop extension host is Node and may use `child_process.spawn` or
+  `worker_threads`, but those workers cannot use the instantiated `vscode`
+  object. A worker/process would need a plain JSON protocol with the extension
+  host. This is the viable native-ELK route for VS Code desktop/remote.
+  It needs the platform `@openedges/elk-layout-*` addon in the VSIX; the current
+  VSIX only ships `out/dist` and no `node_modules`, so packaging must be extended
+  before switching the webview fallback to a native process.
 - A web extension host is itself a WebWorker; spawning another worker from a
   remote extension is not generally supported.
 - Fresh's plugin sandbox is QuickJS: no Worker, no Node APIs, no DOM. It never

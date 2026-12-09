@@ -41,9 +41,10 @@
   - 结论：standalone web / Node/TUI 已接入；详情见
     [`docs/layout-benchmark.md`](docs/layout-benchmark.md)。
 - [x] Web 构建仍有 main/WASM 双份 asset，后续去重。
-- [ ] 若 VSCode 全量布局成为瓶颈，加 `asWebviewUri` WASM adapter 或
-  extension host `worker_threads` runner；webview 不能跨源直接 `Worker`，
-  CSP 也不允许 `blob:`；保持 `layoutGraphView` / `LayoutRunner` 作为 job 边界。
+- [ ] 若 VSCode 全量布局成为瓶颈，加 extension host native ELK
+  `child_process.spawn` / `worker_threads` runner（webview 通过 postMessage
+  转发 graph JSON）；桌面/远程 extension host 可行，vscode.dev 不可行。
+  VSIX 需额外携带平台 `@openedges/elk-layout-*` addon；当前未做。
 
 当前实现说明见 [`docs/layout-pipeline.md`](docs/layout-pipeline.md)。
 

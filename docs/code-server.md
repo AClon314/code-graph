@@ -94,7 +94,9 @@ code-server --install-extension code-graph-0.1.0.vsix
 
 The VSIX contains `package.json`, `out/dist/extension.cjs`,
 `out/dist/webview/**`, and README/license files. Add a `.vscodeignore` when
-packaging becomes a real workflow.
+packaging becomes a real workflow. A native ELK child process would also need
+the `@openedges/elk-layout` platform addon in the VSIX; that is intentionally
+not included yet.
 
 ## Caveats
 
