@@ -1009,8 +1009,8 @@
 
     if (isPanAction(action)) {
       heldPanKeys.add(event.key);
-      // A tap still moves once; holding is driven by the animation loop below.
-      if (!event.repeat) panHeld(80);
+      // The rAF loop supplies every pixel of movement; a keydown must not add
+      // an extra fixed jump before the first frame.
       startPanLoop();
       return;
     }
@@ -1090,10 +1090,18 @@
 
   function startPanLoop(): void {
     if (panFrame || typeof requestAnimationFrame !== "function") return;
-    panLast = performance.now();
+    // The first frame only establishes the clock; it must not include the
+    // keydown-to-frame delay as a one-off camera jump.
+    panLast = 0;
     const tick = (now: number): void => {
       if (heldPanKeys.size === 0) {
         panFrame = 0;
+        panLast = 0;
+        return;
+      }
+      if (panLast === 0) {
+        panLast = now;
+        panFrame = requestAnimationFrame(tick);
         return;
       }
       // Cap a background-tab gap so returning to the tab does not teleport.
@@ -1108,6 +1116,7 @@
   function stopPanLoop(): void {
     if (panFrame) cancelAnimationFrame(panFrame);
     panFrame = 0;
+    panLast = 0;
   }
 
   function onGlobalKeyup(event: KeyboardEvent): void {
