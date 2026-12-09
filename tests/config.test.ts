@@ -16,7 +16,7 @@ import {
   projectConfigPaths,
   resolveNodeRendererPath,
   resolveProjectConfig,
-  symbolFilterConfig,
+  labelFilterConfig,
 } from "../src/lib/config";
 
 const root = "/tmp/code-graph-workspace";
@@ -174,10 +174,10 @@ describe("config layering", () => {
   });
 });
 
-test("normalizes the optional symbol filter", () => {
-  expect(symbolFilterConfig({})).toEqual({ hide: [], includeUnknown: true });
+test("normalizes the optional node-label filter", () => {
+  expect(labelFilterConfig({})).toEqual({ hide: [], includeUnknown: true });
   expect(
-    symbolFilterConfig({ symbols: { hide: ["Variable", "Function"], includeUnknown: false } }),
+    labelFilterConfig({ labels: { hide: ["Variable", "Function"], includeUnknown: false } }),
   ).toEqual({ hide: ["variable", "function"], includeUnknown: false });
 });
 

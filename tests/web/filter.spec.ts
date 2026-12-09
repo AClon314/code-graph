@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { finishPageIssues, timed, watchPage } from "../e2e/support";
 
-test("symbol filter hides and restores a canonical kind", async ({ page }, testInfo) => {
+test("labels control hides and restores a canonical kind", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load graph", 4_000, async () => {

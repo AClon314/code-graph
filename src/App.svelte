@@ -23,7 +23,8 @@
     type GraphGranularity,
     type GraphTreeBy,
   } from "./lib/graph/projection";
-  import { filterSymbolGraph, symbolKindsIn } from "./lib/graph/symbol-kind";
+  import { filterGraphByLabels, nodeLabelsIn } from "./lib/graph/symbol-kind";
+  import type { MetricOverlay } from "./lib/graph/metrics";
   import { createHostFetch } from "./lib/cbm-host-fetch";
   import {
     graphSearchHits,
@@ -220,7 +221,7 @@
   );
   const hostFetch = createHostFetch(extensionApi.fetchCbm);
   const treeByAvailable = $derived(Boolean(symbolGraphSource));
-  const availableSymbolKinds = $derived(symbolKindsIn(symbolGraphSource));
+  const availableLabels = $derived(nodeLabelsIn(symbolGraphSource));
 
   function setLoadedGraph(raw: GraphViewData): void {
     symbolGraphSource = raw;
@@ -633,10 +634,10 @@
         applyExtensionConfig(codeGraph, config);
         if (stored) restoreUiState(codeGraph, stored);
         applyConfiguredView(codeGraph, config.config);
-        if (config.config.symbols?.hide !== undefined) {
-          codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
+        if (config.config.labels?.hide !== undefined) {
+          codeGraph.current.view.hiddenLabels = [...config.labelFilter.hide];
         } else if (!stored) {
-          codeGraph.current.view.hiddenSymbolKinds = [...config.symbolFilter.hide];
+          codeGraph.current.view.hiddenLabels = [...config.labelFilter.hide];
         }
         applyConfigStyles(config.styleUrls);
         nodeRender = await loadNodeHtmlRenderer(config.nodeRendererUrl);
@@ -800,9 +801,9 @@
 
   function reproject(): void {
     if (!symbolGraphSource) return;
-    const filtered = filterSymbolGraph(
+    const filtered = filterGraphByLabels(
       symbolGraphSource,
-      new Set(codeGraph.current.view.hiddenSymbolKinds),
+      new Set(codeGraph.current.view.hiddenLabels),
     );
     const projected = projectGraph(
       filtered,
@@ -851,11 +852,11 @@
     syncGraphUrl(codeGraph);
   }
 
-  function changeSymbolKind(kind: string, visible: boolean): void {
-    const hidden = new Set(codeGraph.current.view.hiddenSymbolKinds);
+  function changeNodeLabel(kind: string, visible: boolean): void {
+    const hidden = new Set(codeGraph.current.view.hiddenLabels);
     if (visible) hidden.delete(kind);
     else hidden.add(kind);
-    codeGraph.current.view.hiddenSymbolKinds = [...hidden].sort();
+    codeGraph.current.view.hiddenLabels = [...hidden].sort();
     resetProjectionState();
     reproject();
     syncGraphUrl(codeGraph);
@@ -872,6 +873,11 @@
     if (value !== "d3" && value !== "orchgraph") return;
     codeGraph.current.view.renderer = value;
     syncGraphUrl(codeGraph);
+  }
+
+  function changeOverlay(value: string): void {
+    if (value !== "none" && value !== "traffic" && value !== "fragility" && value !== "risk") return;
+    codeGraph.current.view.overlay = value as MetricOverlay;
   }
 
   function onDepthChange(event: Event): void {
@@ -1431,6 +1437,7 @@
               lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
               collapsedFolders={codeGraph.current.view.collapsedFolders}
+              overlay={codeGraph.current.view.overlay}
               oncollapse={toggleFolder}
               project={codeGraph.setup.project}
               nodeRender={nodeRender ?? undefined}
@@ -1482,11 +1489,12 @@
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
+        overlay={codeGraph.current.view.overlay}
         lockPending={isLockPending(codeGraph.current.view)}
         treeBy={codeGraph.current.view.treeBy}
         granularity={codeGraph.current.view.granularity}
-        symbolKinds={availableSymbolKinds}
-        hiddenSymbolKinds={codeGraph.current.view.hiddenSymbolKinds}
+        labels={availableLabels}
+        hiddenLabels={codeGraph.current.view.hiddenLabels}
         {treeByAvailable}
         {lockAvailable}
         {fixBusy}
@@ -1496,8 +1504,9 @@
         onrenderer={changeRenderer}
         ontreeby={changeTreeBy}
         ongranularity={changeGranularity}
-        onsymbolkind={changeSymbolKind}
+        onlabel={changeNodeLabel}
         onviewmode={changeViewMode}
+        onoverlay={changeOverlay}
         onopenfix={(fix) => void openFix(fix)}
         ondismisserror={() => {
           codeGraph.current.status.error = "";

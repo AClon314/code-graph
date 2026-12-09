@@ -7,6 +7,12 @@
     type SelectionRelation,
   } from "../graph/selection";
   import type { LaidOutNode } from "../graph/layout";
+  import {
+    metricFor,
+    metricLevel,
+    type GraphMetrics,
+    type MetricOverlay,
+  } from "../graph/metrics";
   import type { GraphViewNode } from "../graph/types";
 
   export interface CardEntry {
@@ -20,6 +26,8 @@
     selectedId: string;
     searchHits: Set<string>;
     project: string;
+    metric: MetricOverlay;
+    metrics: GraphMetrics;
     onactivate: (node: GraphViewNode) => void;
     onjump?: (node: GraphViewNode) => void;
   }
@@ -30,9 +38,28 @@
     selectedId,
     searchHits = new Set<string>(),
     project,
+    metric,
+    metrics,
     onactivate,
     onjump,
   }: Props = $props();
+
+  function metricLevelFor(value: ReturnType<typeof metricFor>, maxTraffic: number): number {
+    return metric === "traffic"
+      ? metricLevel(value.traffic, maxTraffic)
+      : metric === "fragility"
+        ? Math.min(4, Math.floor(value.instability * 5))
+        : Math.min(4, value.traffic);
+  }
+
+  function metricText(value: ReturnType<typeof metricFor>): string {
+    if (metric === "traffic") return `in ${value.fanIn} · out ${value.fanOut}`;
+    if (metric === "fragility") return `I ${value.instability.toFixed(2)}`;
+    if (value.cycle && value.dead) return "cycle + dead";
+    if (value.cycle) return "cycle";
+    if (value.dead) return "dead";
+    return "";
+  }
 </script>
 
 <div class="code-graph-card-layer">
@@ -42,9 +69,12 @@
     {@const subtitle = shortQualifiedName(node.qualifiedName, project)}
     {@const relation = selection ? nodeRelation(node.id, selection) : null}
     {@const directRole = relation === "direct" ? selection?.directRoles.get(node.id) : undefined}
+    {@const metricValue = metricFor(metrics, node.id)}
+    {@const metricLevelValue = metricLevelFor(metricValue, metrics.maxTraffic)}
+    {@const metricTextValue = metric === "none" ? "" : metricText(metricValue)}
     <button
       type="button"
-      class={`orchgraph-node code-graph-node code-graph-node-card code-graph-card kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${selection ? ` ${nodeRelationshipClass(node, selection)}` : ""}`}
+      class={`orchgraph-node code-graph-node code-graph-node-card code-graph-card kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${selection ? ` ${nodeRelationshipClass(node, selection)}` : ""}${metric !== "none" ? ` has-metric metric-${metric} level-${metricLevelValue}${metricValue.cycle ? " is-cycle" : ""}${metricValue.dead ? " is-dead" : ""}` : ""}`}
       style:left={`${positioned.x}px`}
       style:top={`${positioned.y}px`}
       style:width={`${positioned.width}px`}
@@ -71,6 +101,9 @@
       <span class="orchgraph-node-kind code-graph-node-kind code-graph-card-kind">{node.label}</span>
       <strong class="orchgraph-node-label code-graph-node-label code-graph-card-name">{node.name}</strong>
       <span class="orchgraph-node-detail code-graph-node-detail code-graph-card-path">{subtitle}</span>
+      {#if metricTextValue}
+        <span class="code-graph-card-metric" title={metricTextValue}>{metricTextValue}</span>
+      {/if}
     </button>
   {/each}
 </div>

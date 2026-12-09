@@ -63,6 +63,42 @@ export function boundsForNodes(nodes: readonly Rect[]): Rect | null {
   return { x: minX, y: minY, width: Math.max(maxX - minX, 1), height: Math.max(maxY - minY, 1) };
 }
 
+/** Expand a rectangle by a fraction of its own width/height on every side. */
+export function expandRect(rect: Rect, factor = 1): Rect {
+  const dx = Math.max(rect.width, 1) * factor;
+  const dy = Math.max(rect.height, 1) * factor;
+  return {
+    x: rect.x - dx,
+    y: rect.y - dy,
+    width: Math.max(rect.width, 1) + dx * 2,
+    height: Math.max(rect.height, 1) + dy * 2,
+  };
+}
+
+/**
+ * Keep the camera centre inside an allowed graph-space rectangle. This is a
+ * centre clamp rather than a viewport clamp so a small graph remains usable
+ * when the viewport is larger than the allowed area.
+ */
+export function clampCameraToBounds(
+  transform: CameraTransform,
+  viewport: Viewport,
+  bounds: Rect,
+): CameraTransform {
+  const k = Math.max(transform.k, Number.EPSILON);
+  const centerX = (viewport.width / 2 - transform.x) / k;
+  const centerY = (viewport.height / 2 - transform.y) / k;
+  const maxX = bounds.x + bounds.width;
+  const maxY = bounds.y + bounds.height;
+  const clampedX = Math.min(Math.max(centerX, bounds.x), maxX);
+  const clampedY = Math.min(Math.max(centerY, bounds.y), maxY);
+  return {
+    x: viewport.width / 2 - clampedX * k,
+    y: viewport.height / 2 - clampedY * k,
+    k: transform.k,
+  };
+}
+
 /**
  * Fit a graph-space rectangle into a screen viewport. Padding is a fraction of
  * each axis; the returned transform is `screen = graph * k + (x, y)`.

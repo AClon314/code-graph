@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 
 import {
-  filterSymbolGraph,
-  symbolKindOf,
-  symbolKindsIn,
+  filterGraphByLabels,
+  nodeLabelOf,
+  nodeLabelsIn,
 } from "../src/lib/graph/symbol-kind";
 import type { GraphViewData } from "../src/lib/graph/types";
 
@@ -22,20 +22,20 @@ const DATA: GraphViewData = {
 };
 
 test("normalizes backend labels and keeps unknown labels as other", () => {
-  expect(symbolKindOf("EnumMember")).toBe("enumMember");
-  expect(symbolKindOf("type_alias")).toBe("typeAlias");
-  expect(symbolKindOf("BrandNewThing")).toBe("other");
-  expect(symbolKindsIn(DATA)).toEqual(["class", "function", "other"]);
+  expect(nodeLabelOf("EnumMember")).toBe("enumMember");
+  expect(nodeLabelOf("type_alias")).toBe("typeAlias");
+  expect(nodeLabelOf("BrandNewThing")).toBe("other");
+  expect(nodeLabelsIn(DATA)).toEqual(["class", "function", "other"]);
 });
 
 test("filters nodes and edges before projection", () => {
-  const filtered = filterSymbolGraph(DATA, new Set(["function"]));
+  const filtered = filterGraphByLabels(DATA, new Set(["function"]));
   expect(filtered.nodes.map((node) => node.id)).toEqual(["cls", "weird"]);
   expect(filtered.edges.map((edge) => edge.id)).toEqual(["b"]);
-  expect(filterSymbolGraph(DATA, new Set())).toBe(DATA);
+  expect(filterGraphByLabels(DATA, new Set())).toBe(DATA);
 });
 
 test("unknown kinds are visible unless explicitly hidden", () => {
-  expect(filterSymbolGraph(DATA, new Set(["function"])).nodes).toHaveLength(2);
-  expect(filterSymbolGraph(DATA, new Set(["other"])).nodes).toHaveLength(2);
+  expect(filterGraphByLabels(DATA, new Set(["function"])).nodes).toHaveLength(2);
+  expect(filterGraphByLabels(DATA, new Set(["other"])).nodes).toHaveLength(2);
 });

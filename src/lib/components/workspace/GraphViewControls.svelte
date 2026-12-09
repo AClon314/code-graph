@@ -3,6 +3,7 @@
   import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
+  import type { MetricOverlay } from "../../graph/metrics";
 
   interface Props {
     depth: Depth;
@@ -10,10 +11,11 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    overlay: MetricOverlay;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
-    symbolKinds: string[];
-    hiddenSymbolKinds: string[];
+    labels: string[];
+    hiddenLabels: string[];
     treeByAvailable: boolean;
     lockAvailable: boolean;
     ondepth: (event: Event) => void;
@@ -22,8 +24,9 @@
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
     ontreeby: (value: string) => void;
-    onsymbolkind: (kind: string, visible: boolean) => void;
+    onlabel: (kind: string, visible: boolean) => void;
     onviewmode: (value: string) => void;
+    onoverlay: (value: string) => void;
   }
 
   let {
@@ -32,10 +35,11 @@
     layout,
     renderer,
     viewMode,
+    overlay,
     granularity,
     treeBy,
-    symbolKinds,
-    hiddenSymbolKinds,
+    labels,
+    hiddenLabels,
     treeByAvailable,
     lockAvailable,
     ondepth,
@@ -44,8 +48,9 @@
     onrenderer,
     ongranularity,
     ontreeby,
-    onsymbolkind,
+    onlabel,
     onviewmode,
+    onoverlay,
   }: Props = $props();
 </script>
 
@@ -79,17 +84,17 @@
       </select>
     </label>
   {/if}
-  {#if symbolKinds.length > 0}
+  {#if labels.length > 0}
     <details class="symbol-filter">
-      <summary title="Show or hide cbm node labels">labels{hiddenSymbolKinds.length ? ` (${hiddenSymbolKinds.length})` : ""}</summary>
+      <summary title="Show or hide cbm node labels">labels{hiddenLabels.length ? ` (${hiddenLabels.length})` : ""}</summary>
       <div class="symbol-filter-menu">
-        {#each symbolKinds as kind (kind)}
+        {#each labels as kind (kind)}
           <label class="symbol-filter-row">
             <input
               type="checkbox"
-              checked={!hiddenSymbolKinds.includes(kind)}
+              checked={!hiddenLabels.includes(kind)}
               onchange={(event: Event) =>
-                onsymbolkind(kind, (event.currentTarget as HTMLInputElement).checked)}
+                onlabel(kind, (event.currentTarget as HTMLInputElement).checked)}
             />
             <span>{kind}</span>
           </label>
@@ -143,6 +148,23 @@
       <option value="lock" disabled={!lockAvailable}>lock</option>
     </select>
   </label>
+  {#if renderer === "d3"}
+    <!-- svelte-ignore a11y_label_has_associated_control -->
+    <label class="view-control" title="Secondary-analysis overlay">
+      <span>overlay</span>
+      <select
+        class="overlay-select"
+        value={overlay}
+        aria-label="Metric overlay"
+        onchange={(event: Event) => onoverlay((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="none">none</option>
+        <option value="traffic">traffic</option>
+        <option value="fragility">fragility</option>
+        <option value="risk">risk</option>
+      </select>
+    </label>
+  {/if}
   {#if renderer === "d3"}
     <!-- svelte-ignore a11y_label_has_associated_control -->
     <label class="view-control" title="ELK layout algorithm">

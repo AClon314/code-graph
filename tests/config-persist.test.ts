@@ -12,7 +12,7 @@ describe("config persistence", () => {
     state.current.view.depth = 2;
     state.current.view.granularity = "file";
     state.current.view.treeBy = "directory";
-    state.current.view.hiddenSymbolKinds = ["variable"];
+    state.current.view.hiddenLabels = ["variable"];
     state.current.ui.copyMode = "markdown";
     state.current.ui.setupOpen = true;
 
@@ -20,7 +20,7 @@ describe("config persistence", () => {
     expect(patch.graph.depth).toBe(2);
     expect(patch.graph.granularity).toBe("file");
     expect(patch.graph.treeBy).toBe("directory");
-    expect(patch.symbols.hide).toEqual(["variable"]);
+    expect(patch.labels.hide).toEqual(["variable"]);
     expect(patch.ui.copyMode).toBe("markdown");
     expect(patch.ui.setupOpen).toBeUndefined();
   });

@@ -3,7 +3,9 @@ import { expect, test } from "bun:test";
 import {
   boundsForNodes,
   centerOnNode,
+  clampCameraToBounds,
   edgeRevealTarget,
+  expandRect,
   fitRect,
   nodeInViewport,
   panBy,
@@ -59,4 +61,27 @@ test("edge clicks reveal the missing endpoint, or nothing when both are visible"
   expect(edgeRevealTarget(visible, outside, transform, viewport)).toBe("target");
   expect(edgeRevealTarget(outside, visible, transform, viewport)).toBe("source");
   expect(edgeRevealTarget(outside, { ...outside, x: 800 }, transform, viewport)).toBe("target");
+});
+
+test("camera centre is clamped to the expanded graph bounds", () => {
+  const graph = { x: 0, y: 0, width: 100, height: 50 };
+  const allowed = expandRect(graph, 1);
+  expect(allowed).toEqual({ x: -100, y: -50, width: 300, height: 150 });
+  const viewport = { width: 200, height: 100 };
+
+  expect(clampCameraToBounds({ x: 0, y: 0, k: 1 }, viewport, allowed)).toEqual({
+    x: 0,
+    y: 0,
+    k: 1,
+  });
+  expect(clampCameraToBounds({ x: -1000, y: -1000, k: 1 }, viewport, allowed)).toEqual({
+    x: -100,
+    y: -50,
+    k: 1,
+  });
+  expect(clampCameraToBounds({ x: 1000, y: 1000, k: 1 }, viewport, allowed)).toEqual({
+    x: 200,
+    y: 100,
+    k: 1,
+  });
 });

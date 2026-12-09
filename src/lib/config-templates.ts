@@ -6,7 +6,7 @@ export const JSON_CONFIG_TEMPLATE = `{
   "version": 1,
   "defaults": { "backend": "cbm", "source": "cbm" },
   "backends": {},
-  "symbols": { "hide": [], "includeUnknown": true }
+  "labels": { "hide": [], "includeUnknown": true }
 }
 `;
 

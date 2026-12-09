@@ -45,8 +45,8 @@ export interface ExtensionConfig {
   ignoredConfigPaths: string[];
   /** Resolver warnings; written to console by each host. */
   configWarnings: string[];
-  /** Default symbol filter from JSONC; UI storage may override it. */
-  symbolFilter: { hide: string[]; includeUnknown: boolean };
+  /** Default node-label filter from JSONC; UI storage may override it. */
+  labelFilter: { hide: string[]; includeUnknown: boolean };
   /** URL the webview/browser can import; empty when no renderer is available. */
   nodeRendererUrl: string;
 }
@@ -90,6 +90,6 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
   styleUrls: [],
   ignoredConfigPaths: [],
   configWarnings: [],
-  symbolFilter: { hide: [], includeUnknown: true },
+  labelFilter: { hide: [], includeUnknown: true },
   nodeRendererUrl: "",
 };

@@ -8,9 +8,9 @@
 ## 0. 现状摘要
 
 - **数据/投影**：symbol、file、folder、compound layout、fold rollup、file-level
-  dependency、`granularity × treeBy`、symbol kind filter 已完成。
+  dependency、`granularity × treeBy`、node label filter 已完成。
 - **配置**：`built-in < global < workspace`；workspace 隐藏配置替代可见配置；
-  `graph` / `symbols.hide` / `ui` 写回 JSONC；Setup 显示 effective/ignored。
+  `graph` / `labels.hide` / `ui` 写回 JSONC；Setup 显示 effective/ignored。
 - **画布**：ELK compound、folder 容器、full/focus/lock、EdgeLayer SVG 批次、
   >2,000 边 Canvas2D、nearest-edge 命中。选择态只用两个 opacity 层：相关
   全亮、无关变淡；active 用强调色底 + 自适应文字，direct 用反色卡，path
@@ -31,6 +31,8 @@
 - [x] full 模式先画 grid，再用 AbortSignal + ELK Web Worker 异步替换。
 - [x] 浏览器使用 `@openedges` WASM module worker；Node/TUI 使用其 native/WASM direct。
 - [x] CSP 保留 `worker-src`；VSCode webview 暂用 `elkjs` fallback。
+- [x] 相机中心限制在 current node bbox 向四周扩展 100% 的范围内；拖拽/键盘/wheel
+  都经过同一个 clamp，边界基于 graph 坐标而非 viewport。
 - [x] cbm 请求 / graph load 接入 AbortSignal：请求、BFS 重试与详情加载都可中断；
   `request-id` 继续作为结果正确性守卫。
 - [x] ELK WASM/SIMD benchmark（2026-12-09，真实 1587 节点 fixture）：
@@ -69,6 +71,56 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 和拖动不误选。`tests/card-layer.test.ts` 覆盖视口/预取预算、LOD path 和命中；
 `tests/card/budget.spec.ts` 用独立 mock repository 固定 216/1587 两种规模。
 下一步只剩首帧/平移性能测量与 LOD 的可访问性收口。
+
+### 1.2.0 二次分析 / code quality overlay
+
+定位：不改变图成员，只给当前图叠加解释性指标。`filter` 只用于改变可见集合，
+`overlay` 用于装饰/解释。先做局部、确定性、无后端依赖的指标。
+
+调研来源（2026-12-09）：
+
+- [Code Health Meter (ACM TOSEM)](https://dl.acm.org/doi/10.1145/3737670)：graph density、
+  centrality、instability、SCC cycle、community detection；用图指标做 code health。
+- [Evolution patterns of software-architecture smells](https://jacobkrueger.github.io/assets/papers/Gnoyke2024ArchitectureSmellEvolution.pdf)：
+  cyclic dependencies、unstable dependencies、hub-like dependencies 的演化。
+- [codeknit graph analyze](https://awslabs.github.io/codeknit/guides/graph-commands/)：
+  22 个图算法，含 Tarjan SCC、hub/orphan、instability、betweenness、articulation、
+  PageRank、transitive fan-in、reachability、change propagation。
+- [OXD Labs: Your codebase is a graph](https://labs.oxd.com/experiments/your-codebase-is-a-graph/)：
+  21 个 code-graph 指标，含 cyclic、god class、dead code、coupling/cohesion、
+  size distribution、documentation、connectivity；强调 dead-code false positive 要保守。
+- [Meta: Code Improvement Practices](https://www.arxiv.org/pdf/2504.12517v1)：
+  code centrality 可由 dependency + author + co-change 网络组合计算。
+- [HN: Measuring the sloppiness of code](https://news.ycombinator.com/item?id=49658311) /
+  [cyclomatic complexity](https://news.ycombinator.com/item?id=39300629)：可理解性、
+  dependency graph 可解释性；单一指标容易被 Goodhart's law 利用。
+- [CodeCharta](https://github.com/MaibornWolff/codecharta)：用 area/height/color 编码
+  loc/complexity/churn/authors，用 temporal coupling 找隐式耦合。
+
+指标 backlog：
+
+- [x] fan-in / fan-out（distinct CALLS neighbor）
+- [x] instability `I = Ce / (Ca + Ce)`
+- [x] PageRank（24 轮，damping 0.85）
+- [x] SCC cycle membership（Tarjan）
+- [x] dead-code candidate（无 caller 且非 entry/export/test/route/file）
+- [ ] betweenness centrality / articulation points（瓶颈/单点故障）
+- [ ] transitive fan-in（blast radius）与 reachability from entries
+- [ ] cycle ratio（in-cycle nodes / all nodes）
+- [ ] hub score（高 fan-in + 高 fan-out 的组合）
+- [ ] architectural smell：unstable dependency、hub-like dependency、god class
+- [ ] coupling/cohesion、density、clustering coefficient
+- [ ] change coupling / churn / author count（需要 git 时间窗口）
+- [ ] complexity / LOC / documentation（需要 cbm 或文件级分析）
+- [ ] file/package rollup 后的同一套指标
+
+已实现的 v1 可视化（`src/lib/graph/metrics.ts` + `MetricLayer.svelte`）：
+
+- `traffic`：caller+callee 越多，节点外圈越粗；卡片显示 `in N · out N`
+- `fragility`：instability 越高越不稳定；stable 实线，unstable 虚线；显示 `I 0.xx`
+- `risk`：SCC 成员红色虚线，dead-code candidate 灰色点线；卡片显示 `cycle` / `dead`
+- 指标只在当前可见图计算；ring 不是唯一通道，卡片同时给数值/文字
+- 未做：LOD 的逐节点数值标签、阈值/图例配置、backend 指标合并
 
 ### 1.2 Edges / Selection 控制面
 

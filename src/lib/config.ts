@@ -16,7 +16,7 @@
  */
 
 import { DEFAULT_NODE_RENDERER, NODE_RENDERER_FILE } from "./node-renderer";
-import { symbolKindOf } from "./graph/symbol-kind";
+import { nodeLabelOf } from "./graph/symbol-kind";
 import type { GraphGranularity, GraphTreeBy } from "./graph/projection";
 import type { GraphRenderer, LayoutAlgorithm } from "./graph/url-state";
 import type { NeighborhoodDirection } from "./graph/neighborhood";
@@ -35,8 +35,8 @@ export interface DefaultsConfig {
   source?: "computed" | "cbm";
 }
 
-export interface SymbolFilterConfig {
-  /** Canonical symbol kinds to hide; unknown labels stay visible. */
+export interface LabelFilterConfig {
+  /** Canonical node labels to hide; unknown labels stay visible. */
   hide?: string[];
   includeUnknown?: boolean;
 }
@@ -63,7 +63,7 @@ export interface ProjectConfig {
   defaults?: DefaultsConfig;
   backends?: Partial<Record<ConfigBackend, BackendConfig>>;
   graph?: GraphConfig;
-  symbols?: SymbolFilterConfig;
+  labels?: LabelFilterConfig;
   ui?: UiConfig;
 }
 
@@ -125,7 +125,7 @@ export const TEAM_CONFIG_TEMPLATE = `{
     // "cbm": { "project": "my-cbm-project" },
     // "scip": { "project": "my-scip-project" }
   },
-  "symbols": {
+  "labels": {
     "hide": [],
     "includeUnknown": true
   }
@@ -423,21 +423,21 @@ async function ensureNodeRenderer(
   }
 }
 
-/** Normalize the optional symbol filter section. */
-export function symbolFilterConfig(
+/** Normalize the optional node-label filter section. */
+export function labelFilterConfig(
   config: ProjectConfig,
 ): { hide: string[]; includeUnknown: boolean } {
   return {
-    hide: Array.isArray(config.symbols?.hide)
+    hide: Array.isArray(config.labels?.hide)
       ? [
           ...new Set(
-            config.symbols.hide
+            config.labels.hide
               .filter((kind): kind is string => typeof kind === "string")
-              .map((kind) => symbolKindOf(kind)),
+              .map((kind) => nodeLabelOf(kind)),
           ),
         ]
       : [],
-    includeUnknown: config.symbols?.includeUnknown !== false,
+    includeUnknown: config.labels?.includeUnknown !== false,
   };
 }
 

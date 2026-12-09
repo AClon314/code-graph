@@ -80,10 +80,11 @@ treeBy: none   | folders   whether leaves are grouped by folder path
 Defaults are `symbol + none` (flat semantic graph). `files + folders` is the
 Code Canvas-style file tree; `files + none` gives flat file cards. Folder `−/+`
 collapses or expands its subtree, folded edges roll up into the folder, and
-edges internal to a folded folder disappear. The filter menu hides canonical
-symbol kinds before projection; unknown labels fall into `other` and stay
-visible by default. These choices and collapsed folders are remembered per
-host.
+edges internal to a folded folder disappear. The labels menu hides canonical
+node labels before projection; unknown labels fall into `other` and stay
+visible by default. The status bar `overlay` control adds deterministic
+secondary analysis (`traffic`, `fragility`, `risk`) without changing graph
+membership. These choices and collapsed folders are remembered per host.
 
 ### Path bar
 
@@ -117,6 +118,7 @@ qualified names and `#id` remain accepted. See
 ### Mouse, touch, layout
 
 - Wheel zooms around the pointer; drag pans; pinch/pan uses D3 touch gestures.
+  Camera movement is bounded by the node bbox expanded 100% on each side.
 - D3 supports ELK **layered**, **force** and **grid**; depth is any positive
   integer, or empty for the full reachable graph (bounded by the 500-node
   safety budget). Full mode paints a grid first, then replaces it with the
@@ -169,7 +171,7 @@ console warning names the ignored visible file. JSONC deep-merges global with
 that one workspace file; CSS loads global plus the chosen workspace file; the
 renderer uses hidden > visible > global.
 
-Graph/UI preferences (`graph`, `symbols.hide`, `ui`) are written back to the
+Graph/UI preferences (`graph`, `labels.hide`, `ui`) are written back to the
 effective workspace JSONC while preserving comments. Surface controls still
 keep a session cache so the UI stays responsive if the file is read-only.
 The selected source/backend and the Project Config `Use dot-prefixed filenames`
@@ -185,7 +187,7 @@ refresh.
     "cbm": { "project": "gpen-js", "symbolEntry": "" },
     "scip": { "project": "gpen-js-scip" }
   },
-  "symbols": { "hide": [], "includeUnknown": true }
+  "labels": { "hide": [], "includeUnknown": true }
 }
 ```
 

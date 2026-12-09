@@ -16,7 +16,7 @@ import {
   globalConfigRoot,
   loadOrCreateProjectConfig,
   projectConfigPaths,
-  symbolFilterConfig,
+  labelFilterConfig,
   type ProjectConfig,
 } from "../../lib/config";
 import { NODE_RENDERER_FILE } from "../../lib/node-renderer";
@@ -95,7 +95,7 @@ export function createExtensionApi(backend: GraphBackend = "cbm"): ExtensionApi 
         styleUrls: projectConfig.styleUrls,
         ignoredConfigPaths: projectConfig.ignored,
         configWarnings: projectConfig.warnings,
-        symbolFilter: symbolFilterConfig(projectConfig.config),
+        labelFilter: labelFilterConfig(projectConfig.config),
         nodeRendererUrl: projectConfig.nodeRendererUrl,
       };
     },

@@ -23,10 +23,11 @@ Keep the backend, projection and presentation vocabularies separate.
   cbm node label.
 - **Labels control** — the toolbar control that hides/shows cbm node labels.
   The UI calls this `labels`; `filter` remains only an implementation verb.
-- **Metric overlay** — a future second-analysis layer (caller/callee counts,
-  complexity, coverage, ...). It decorates nodes/edges without removing them.
-  Do not call an overlay a filter; reserve `filter` for predicates that change
-  membership.
+- **Metric overlay** — a second-analysis layer (caller/callee counts,
+  instability, cycles, dead-code candidates, ...). It decorates nodes/edges
+  without removing them. Do not call an overlay a filter; reserve `filter` for
+  predicates that change membership. The current modes are `traffic`,
+  `fragility` and `risk`; see `src/lib/graph/metrics.ts`.
 
 So `symbol`, `file`, `route`, `class` are not one taxonomy: `route` and
 `class` are cbm node labels, `file` can be either a projection kind or a cbm

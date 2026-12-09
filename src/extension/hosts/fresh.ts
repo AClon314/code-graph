@@ -11,7 +11,7 @@ import {
   TEAM_CONFIG_FILE,
   backendConfig,
   resolveProjectConfig,
-  symbolFilterConfig,
+  labelFilterConfig,
 } from "../../lib/config";
 import { updateConfigText, type ConfigPatch } from "../../lib/config-write";
 
@@ -103,7 +103,7 @@ export function createExtensionApi(): ExtensionApi {
         styleUrls: [],
         ignoredConfigPaths: resolvedConfig?.ignored ?? [],
         configWarnings: resolvedConfig?.warnings ?? [],
-        symbolFilter: symbolFilterConfig(resolvedConfig?.config ?? {}),
+        labelFilter: labelFilterConfig(resolvedConfig?.config ?? {}),
         nodeRendererUrl: "",
       };
     },

@@ -1,11 +1,11 @@
 /**
- * Canonical symbol kinds. The backend's `label` is an open string set, so this
+ * Canonical node labels. The backend's `label` is an open string set, so this
  * is a display/filter vocabulary rather than a closed validation schema:
  * unknown labels fall into `other` and stay visible by default.
  */
 import type { GraphViewData } from "./types";
 
-export const SYMBOL_KINDS = [
+export const NODE_LABELS = [
   "function",
   "method",
   "constructor",
@@ -37,7 +37,7 @@ export const SYMBOL_KINDS = [
   "other",
 ] as const;
 
-export type SymbolKind = (typeof SYMBOL_KINDS)[number];
+export type NodeLabel = (typeof NODE_LABELS)[number];
 
 const ALIASES = {
   function: "function",
@@ -68,14 +68,14 @@ const ALIASES = {
   section: "section",
   macro: "macro",
   resource: "resource",
-} as const satisfies Record<string, SymbolKind>;
+} as const satisfies Record<string, NodeLabel>;
 
-export function symbolKindOf(label: string | undefined): SymbolKind {
+export function nodeLabelOf(label: string | undefined): NodeLabel {
   const key = (label ?? "")
     .trim()
     .toLowerCase()
     .replace(/[\s_-]+/g, "");
-  return (ALIASES as Record<string, SymbolKind>)[key] ?? "other";
+  return (ALIASES as Record<string, NodeLabel>)[key] ?? "other";
 }
 
 function isStructural(node: GraphViewData["nodes"][number]): boolean {
@@ -83,23 +83,23 @@ function isStructural(node: GraphViewData["nodes"][number]): boolean {
 }
 
 /** Kinds present in this graph, excluding structural file/folder nodes. */
-export function symbolKindsIn(data: GraphViewData | null | undefined): string[] {
+export function nodeLabelsIn(data: GraphViewData | null | undefined): string[] {
   if (!data) return [];
   const kinds = new Set<string>();
   for (const node of data.nodes) {
-    if (!isStructural(node)) kinds.add(symbolKindOf(node.label));
+    if (!isStructural(node)) kinds.add(nodeLabelOf(node.label));
   }
   return [...kinds].sort();
 }
 
-/** Remove hidden symbol kinds before projection/layout/search. */
-export function filterSymbolGraph(
+/** Remove hidden node labels before projection/layout/search. */
+export function filterGraphByLabels(
   data: GraphViewData,
   hidden: ReadonlySet<string>,
 ): GraphViewData {
   if (hidden.size === 0) return data;
   const nodes = data.nodes.filter(
-    (node) => isStructural(node) || !hidden.has(symbolKindOf(node.label)),
+    (node) => isStructural(node) || !hidden.has(nodeLabelOf(node.label)),
   );
   if (nodes.length === data.nodes.length) return data;
   const ids = new Set(nodes.map((node) => node.id));

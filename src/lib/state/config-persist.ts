@@ -16,8 +16,8 @@ export function configPatchForState(state: GraphUiState): ConfigPatch {
       granularity: view.granularity,
       treeBy: view.treeBy,
     },
-    symbols: {
-      hide: [...view.hiddenSymbolKinds],
+    labels: {
+      hide: [...view.hiddenLabels],
       includeUnknown: true,
     },
     ui: {

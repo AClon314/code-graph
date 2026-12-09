@@ -33,7 +33,9 @@
   import {
     boundsForNodes,
     centerOnNode,
+    clampCameraToBounds,
     edgeRevealTarget,
+    expandRect,
     fitRect,
     panBy,
     zoomAt,
@@ -41,6 +43,7 @@
   import { collapseFileGraph } from "../graph/collapse";
   import { kindClass } from "../graph/markup";
   import CanvasEdgeLayer from "./CanvasEdgeLayer.svelte";
+  import MetricLayer from "./MetricLayer.svelte";
   import EdgeLayer from "./EdgeLayer.svelte";
   import NodeCardLayer from "./NodeCardLayer.svelte";
   import NodeLodLayer from "./NodeLodLayer.svelte";
@@ -50,6 +53,12 @@
   } from "../node-renderer";
   import type { GraphViewData, GraphViewNode } from "../graph/types";
   import type { ViewMode } from "../graph/view-mode";
+  import {
+    computeGraphMetrics,
+    EMPTY_METRICS,
+    metricLabel,
+    type MetricOverlay,
+  } from "../graph/metrics";
 
   interface Props {
     data: GraphViewData;
@@ -62,6 +71,8 @@
     /** Increments only when a pending focus is activated, forcing one re-layout. */
     focusEpoch?: number;
     collapsedFolders?: string[];
+    /** Secondary-analysis overlay; computed from the visible graph. */
+    overlay?: MetricOverlay;
     oncollapse?: (folderId: string) => void;
     project?: string;
     nodeRender?: NodeHtmlRenderer;
@@ -82,6 +93,7 @@
     lockAnchorId = "",
     focusEpoch = 0,
     collapsedFolders = [],
+    overlay = "none",
     project = "",
     nodeRender,
     onselect,
@@ -104,6 +116,13 @@
   let fitCycle = $state<{ id: string; stage: 1 | 2 }>({ id: "", stage: 1 });
   let viewportSize = $state({ width: 800, height: 500 });
   let selectedEdgeId = $state("");
+
+  /** The camera centre may wander one full node-bbox width/height past it. */
+  const cameraBounds = $derived.by(() => {
+    if (!layout) return null;
+    const bounds = boundsForNodes(layout.nodes);
+    return bounds ? expandRect(bounds, 1) : null;
+  });
 
   const markerId = "orchgraph-arrow";
   // Focus mode re-layouts only the selected connected component. Keeping this
@@ -179,6 +198,12 @@
       return node ? [{ positioned, node }] : [];
     });
   });
+  const metrics = $derived(
+    overlay === "none" ? EMPTY_METRICS : computeGraphMetrics(displayData),
+  );
+  const metricNodes = $derived.by(() =>
+    cardLod ? lodNodes : visibleCards.map((card) => card.positioned),
+  );
   const visibleEdges = $derived.by(() => {
     if (!layout) return [];
     if (!culled) return layout.edges;
@@ -309,7 +334,14 @@
         ];
       })
       .on("zoom", (event) => {
-        transform = event.transform;
+        let next = event.transform;
+        if (cameraBounds) {
+          next = constrainedTransform(next);
+          if (next !== event.transform) {
+            select(svgEl!).call(behavior.transform, next);
+          }
+        }
+        transform = next;
         if (event.sourceEvent) {
           userAdjusted = true;
           // d3 zoom emits for every mousemove; only a gesture beyond the same
@@ -345,10 +377,7 @@
       const [x, y] = pointer(event, svgEl);
       const next = zoomAt(current, Math.exp(-deltaY * 0.0018), { x, y });
       userAdjusted = true;
-      selection.call(
-        behavior.transform,
-        zoomIdentity.translate(next.x, next.y).scale(next.k),
-      );
+      applyCamera(zoomIdentity.translate(next.x, next.y).scale(next.k));
     });
 
     // Side panels change the canvas size. Keep an untouched graph fitted;
@@ -375,6 +404,19 @@
       zoomReady = false;
     };
   });
+
+  function constrainedTransform(current: ZoomTransform): ZoomTransform {
+    if (!cameraBounds) return current;
+    const next = clampCameraToBounds(current, viewportSize, cameraBounds);
+    if (next.x === current.x && next.y === current.y && next.k === current.k) return current;
+    return zoomIdentity.translate(next.x, next.y).scale(next.k);
+  }
+
+  /** Apply one camera transform after enforcing the expanded-node bounds. */
+  function applyCamera(next: ZoomTransform): void {
+    if (!svgEl || !zoomBehavior) return;
+    select(svgEl).call(zoomBehavior.transform, constrainedTransform(next));
+  }
 
   /** Fit the whole graph, or cycle related/direct-neighbour views when selected. */
   export function fit(): void {
@@ -416,10 +458,7 @@
     const current = zoomTransform(svgEl);
     userAdjusted = true;
     const next = panBy(current, dx, dy);
-    select(svgEl).call(
-      zoomBehavior.transform,
-      zoomIdentity.translate(next.x, next.y).scale(next.k),
-    );
+    applyCamera(zoomIdentity.translate(next.x, next.y).scale(next.k));
   }
 
   /** Linear zoom around the viewport center. */
@@ -432,10 +471,7 @@
     };
     userAdjusted = true;
     const next = zoomAt(current, factor, anchor);
-    select(svgEl).call(
-      zoomBehavior.transform,
-      zoomIdentity.translate(next.x, next.y).scale(next.k),
-    );
+    applyCamera(zoomIdentity.translate(next.x, next.y).scale(next.k));
   }
 
   /** Center one node without changing scale. */
@@ -450,10 +486,7 @@
       current.k,
     );
     userAdjusted = true;
-    select(svgEl).call(
-      zoomBehavior.transform,
-      zoomIdentity.translate(next.x, next.y).scale(next.k),
-    );
+    applyCamera(zoomIdentity.translate(next.x, next.y).scale(next.k));
   }
 
   function fitWhole(): void {
@@ -469,10 +502,7 @@
     const height = svgEl.clientHeight || 500;
     const next = fitRect(bounds, { width, height });
     userAdjusted = false;
-    select(svgEl).call(
-      zoomBehavior.transform,
-      zoomIdentity.translate(next.x, next.y).scale(next.k),
-    );
+    applyCamera(zoomIdentity.translate(next.x, next.y).scale(next.k));
   }
 
   function onEdgeClick(event: MouseEvent, edge: { id: string; source: string; target: string }): void {
@@ -847,14 +877,28 @@
               {selectedId}
               {searchHits}
               project={projectName}
+              metric={overlay}
+              {metrics}
               onactivate={activateNode}
               onjump={(node) => onjump?.(node)}
             />
           </foreignObject>
         {/if}
+        <MetricLayer nodes={metricNodes} {metrics} metric={overlay} />
       </g>
     {/if}
   </svg>
+
+  {#if overlay !== "none"}
+    <div class="graph-metric-legend" aria-live="polite">
+      <strong>{metricLabel(overlay)}</strong>
+      <span>{overlay === "traffic"
+        ? "ring width = callers + callees"
+        : overlay === "fragility"
+          ? "solid = stable · dashed = unstable"
+          : "dashed = cycle · dotted = dead candidate"}</span>
+    </div>
+  {/if}
 
   {#if layoutError}
     <p class="graph-overlay error compact">Layout failed: {layoutError}</p>

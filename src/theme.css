@@ -68,6 +68,11 @@
   --cg-unrelated-opacity: 0.2;
   --cg-node-lod-line-width: 1.5px;
   --cg-search-hit-width: 3px;
+  --cg-metric-traffic: light-dark(#0e7490, #67e8f9);
+  --cg-metric-stable: light-dark(#1d4ed8, #93c5fd);
+  --cg-metric-unstable: light-dark(#c2410c, #fdba74);
+  --cg-metric-cycle: light-dark(#b91c1c, #fca5a5);
+  --cg-metric-dead: light-dark(#6b7280, #9ca3af);
   --cg-edge-direct-width: 2.2px;
   --cg-search-dim-opacity: 0.35;
   --cg-node-radius: 10px;

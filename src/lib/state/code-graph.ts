@@ -12,6 +12,7 @@ import type { CbmProject } from "../cbm-projects";
 import type { GraphViewData, GraphViewNode, SymbolBundle } from "../graph/types";
 import type { GraphGranularity, GraphTreeBy } from "../graph/projection";
 import type { ViewMode } from "../graph/view-mode";
+import type { MetricOverlay } from "../graph/metrics";
 import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { Depth, GraphRenderer, LayoutAlgorithm, SourceKind } from "../graph/url-state";
 import type { SettingsFix } from "../settings-fix";
@@ -60,12 +61,14 @@ export interface ViewState {
   granularity: GraphGranularity;
   /** How leaves are grouped into folder containers. */
   treeBy: GraphTreeBy;
-  /** Canonical symbol kinds the user has hidden. */
-  hiddenSymbolKinds: string[];
+  /** Canonical node labels the user has hidden. */
+  hiddenLabels: string[];
   /** File-projection folders folded into one container. */
   collapsedFolders: string[];
   /** full / focus / lock; see graph/view-mode.ts. */
   mode: ViewMode;
+  /** Secondary-analysis overlay; none keeps the plain graph. */
+  overlay: MetricOverlay;
   /** False after lock -> focus until the next node activation. */
   focusArmed: boolean;
   /** Runtime-only root captured when entering lock. */
@@ -191,9 +194,10 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         renderer: "d3",
         granularity: "symbol",
         treeBy: "none",
-        hiddenSymbolKinds: [],
+        hiddenLabels: [],
         collapsedFolders: [],
         mode: "full",
+        overlay: "none",
         focusArmed: false,
       },
       load: { symbol: false, graph: false, layout: false, progress: null },

@@ -6,6 +6,7 @@
   import type { SettingsFix } from "../../settings-fix";
   import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
+  import type { MetricOverlay } from "../../graph/metrics";
   import GraphViewControls from "./GraphViewControls.svelte";
 
   interface Props {
@@ -28,11 +29,12 @@
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
+    overlay: MetricOverlay;
     lockPending: boolean;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
-    symbolKinds: string[];
-    hiddenSymbolKinds: string[];
+    labels: string[];
+    hiddenLabels: string[];
     treeByAvailable: boolean;
     lockAvailable: boolean;
     fixBusy: boolean;
@@ -42,8 +44,9 @@
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
     ontreeby: (value: string) => void;
-    onsymbolkind: (kind: string, visible: boolean) => void;
+    onlabel: (kind: string, visible: boolean) => void;
     onviewmode: (value: string) => void;
+    onoverlay: (value: string) => void;
     onopenfix: (fix: SettingsFix | null) => void;
     ondismisserror: () => void;
     ondismissgraph: () => void;
@@ -69,11 +72,12 @@
     layout,
     renderer,
     viewMode,
+    overlay,
     lockPending,
     granularity,
     treeBy,
-    symbolKinds,
-    hiddenSymbolKinds,
+    labels,
+    hiddenLabels,
     treeByAvailable,
     lockAvailable,
     fixBusy,
@@ -83,8 +87,9 @@
     onrenderer,
     ongranularity,
     ontreeby,
-    onsymbolkind,
+    onlabel,
     onviewmode,
+    onoverlay,
     onopenfix,
     ondismisserror,
     ondismissgraph,
@@ -183,10 +188,11 @@
     {layout}
     {renderer}
     {viewMode}
+    {overlay}
     {granularity}
     {treeBy}
-    {symbolKinds}
-    {hiddenSymbolKinds}
+    {labels}
+    {hiddenLabels}
     {treeByAvailable}
     {lockAvailable}
     {ondepth}
@@ -195,7 +201,8 @@
     {onrenderer}
     {ongranularity}
     {ontreeby}
-    {onsymbolkind}
+    {onlabel}
     {onviewmode}
+    {onoverlay}
   />
 </footer>

@@ -12,6 +12,7 @@ import type { NeighborhoodDirection } from "../graph/neighborhood";
 import type { GraphRenderer, LayoutAlgorithm } from "../graph/url-state";
 import type { GraphGranularity, GraphTreeBy } from "../graph/projection";
 import type { ViewMode } from "../graph/view-mode";
+import type { MetricOverlay } from "../graph/metrics";
 import type { GraphUiState } from "./code-graph";
 
 export const UI_STATE_STORAGE_KEY = "ui-state";
@@ -29,10 +30,11 @@ export interface PersistedUiState {
     renderer: GraphRenderer;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
-    hiddenSymbolKinds: string[];
+    hiddenLabels: string[];
     collapsedFolders: string[];
     /** Lock is runtime-only; storage always receives full or focus. */
     mode: ViewMode;
+    overlay: MetricOverlay;
   };
   ui: {
     setupOpen: boolean;
@@ -51,6 +53,7 @@ const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
 const GRANULARITIES: readonly GraphGranularity[] = ["symbol", "file"];
 const TREE_BYS: readonly GraphTreeBy[] = ["none", "directory"];
 const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
+const METRIC_OVERLAYS: readonly MetricOverlay[] = ["none", "traffic", "fragility", "risk"];
 const SOURCES: readonly SourceKind[] = ["computed", "cbm"];
 const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
 const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown", "json"];
@@ -100,8 +103,9 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       renderer: state.current.view.renderer,
       granularity: state.current.view.granularity,
       treeBy: state.current.view.treeBy,
-      hiddenSymbolKinds: state.current.view.hiddenSymbolKinds,
+      hiddenLabels: state.current.view.hiddenLabels,
       collapsedFolders: state.current.view.collapsedFolders,
+      overlay: state.current.view.overlay,
       mode: state.current.view.mode === "lock" ? "focus" : state.current.view.mode,
     },
     ui: {
@@ -151,8 +155,9 @@ export function parseUiState(value: unknown): PersistedUiState | null {
         "symbol",
       ),
       treeBy: oneOf(legacyTreeBy(view), TREE_BYS, "none"),
-      hiddenSymbolKinds: strings(view.hiddenSymbolKinds),
+      hiddenLabels: strings(view.hiddenLabels),
       collapsedFolders: strings(view.collapsedFolders),
+      overlay: oneOf(view.overlay, METRIC_OVERLAYS, "none"),
       mode: oneOf(
         view.mode,
         VIEW_MODES,
@@ -185,8 +190,9 @@ export function restoreUiState(state: GraphUiState, stored: PersistedUiState): v
     renderer: stored.view.renderer,
     granularity: stored.view.granularity,
     treeBy: stored.view.treeBy,
-    hiddenSymbolKinds: stored.view.hiddenSymbolKinds,
+    hiddenLabels: stored.view.hiddenLabels,
     collapsedFolders: stored.view.collapsedFolders,
+    overlay: stored.view.overlay,
   });
   if (state.current.view.treeBy === "directory" && state.current.view.layout === "grid") {
     state.current.view.layout = "layered";

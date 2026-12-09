@@ -188,6 +188,154 @@
   box-shadow: inset 0 0 0 1px var(--hit);
 }
 
+/* Secondary analysis: the ring is the stable visual channel; numeric badges
+   carry the exact value, so colour is never the only cue. */
+.code-graph-metric-layer {
+  pointer-events: none;
+}
+
+.code-graph-metric-ring {
+  fill: none;
+  pointer-events: none;
+  stroke-linejoin: round;
+}
+
+.code-graph-metric-ring.metric-traffic {
+  stroke: var(--cg-metric-traffic);
+}
+
+.code-graph-metric-ring.metric-traffic.level-0 { opacity: 0.12; stroke-width: 1px; }
+.code-graph-metric-ring.metric-traffic.level-1 { opacity: 0.2; stroke-width: 1.5px; }
+.code-graph-metric-ring.metric-traffic.level-2 { opacity: 0.35; stroke-width: 2px; }
+.code-graph-metric-ring.metric-traffic.level-3 { opacity: 0.55; stroke-width: 3px; }
+.code-graph-metric-ring.metric-traffic.level-4 { opacity: 0.8; stroke-width: 4px; }
+
+.code-graph-metric-ring.metric-fragility.level-0,
+.code-graph-metric-ring.metric-fragility.level-1 {
+  stroke: var(--cg-metric-stable);
+  stroke-width: 1.5px;
+  opacity: 0.35;
+}
+
+.code-graph-metric-ring.metric-fragility.level-2 {
+  stroke: var(--cg-metric-unstable);
+  stroke-width: 2px;
+  stroke-dasharray: 5 3;
+  opacity: 0.5;
+}
+
+.code-graph-metric-ring.metric-fragility.level-3,
+.code-graph-metric-ring.metric-fragility.level-4 {
+  stroke: var(--cg-metric-unstable);
+  stroke-width: 3px;
+  stroke-dasharray: 3 2;
+  opacity: 0.8;
+}
+
+.code-graph-metric-ring.metric-risk {
+  stroke: var(--cg-metric-dead);
+  stroke-width: 2px;
+  stroke-dasharray: 2 3;
+  opacity: 0.65;
+}
+
+.code-graph-metric-ring.metric-risk.is-cycle {
+  stroke: var(--cg-metric-cycle);
+  stroke-width: 3px;
+  stroke-dasharray: 6 3;
+  opacity: 0.9;
+}
+
+.code-graph-metric-ring.metric-risk.is-dead {
+  stroke: var(--cg-metric-dead);
+  stroke-width: 2px;
+  stroke-dasharray: 1 3;
+}
+
+.code-graph-card.has-metric {
+  border-color: var(--cg-metric-traffic);
+}
+
+.code-graph-card.metric-fragility {
+  border-color: var(--cg-metric-stable);
+}
+
+.code-graph-card.metric-fragility.level-2,
+.code-graph-card.metric-fragility.level-3,
+.code-graph-card.metric-fragility.level-4 {
+  border-color: var(--cg-metric-unstable);
+}
+
+.code-graph-card.is-cycle {
+  border-color: var(--cg-metric-cycle);
+}
+
+.code-graph-card.is-dead:not(.is-cycle) {
+  border-color: var(--cg-metric-dead);
+}
+
+.code-graph-card.has-metric .code-graph-card-path {
+  max-width: calc(100% - 8ch);
+}
+
+.code-graph-card-metric {
+  position: absolute;
+  right: 0.6ch;
+  bottom: 0.25lh;
+  max-width: calc(100% - 1.2ch);
+  overflow: hidden;
+  padding: 0.0375lh 0.3ch;
+  border: 1px solid color-mix(in srgb, var(--cg-muted) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--node-bg) 88%, transparent);
+  color: var(--cg-metric-traffic);
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-graph-card.metric-fragility .code-graph-card-metric {
+  color: var(--cg-metric-unstable);
+}
+
+.code-graph-card.is-cycle .code-graph-card-metric {
+  color: var(--cg-metric-cycle);
+}
+
+.code-graph-card.is-dead:not(.is-cycle) .code-graph-card-metric {
+  color: var(--cg-metric-dead);
+}
+
+.code-graph-card.is-selected .code-graph-card-metric,
+.code-graph-card.is-direct .code-graph-card-metric {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.graph-metric-legend {
+  position: absolute;
+  left: 0.75ch;
+  bottom: 0.75lh;
+  z-index: 4;
+  display: flex;
+  gap: 0.75ch;
+  align-items: baseline;
+  padding: 0.3lh 0.6ch;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--muted);
+  font-size: 0.66rem;
+  pointer-events: none;
+}
+
+.graph-metric-legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .code-graph-card-kind {
   position: absolute;
   top: 0.35lh;
