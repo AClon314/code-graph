@@ -130,8 +130,8 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 
 事实：
 
-- `src/App.svelte` 是最大热点：61 个函数、约 900 行函数体、跨 23 个文件发出 62 次
-  CALLS；文件仍约 1,490 行，超过 1,000 行软上限。
+- `src/App.svelte` 曾是最大热点：61 个函数、约 900 行函数体、跨 23 个文件发出 62 次
+  CALLS；文件当时约 1,490 行，超过 1,000 行软上限。
 - 跨文件 fan-in 最高的是 `src/lib/symbol-path.ts`（29 calls / 9 peers）、
   `src/lib/config.ts`（25 / 6）、`src/lib/state/url-sync.ts`（15 / 1）。
 - 大函数：`terminal.renderCanvas` 210 行 / complexity 29；
@@ -143,16 +143,19 @@ transform 缩放/平移，卡片是原生 `button`；默认 `code-graph.config.m
 本轮已做：
 
 - [x] 从 `App.svelte` 抽出 held-key camera loop 到
-  `src/lib/actions/viewport-input.ts`，提供注入式 scheduler 和 4 个单测；
-  `App.svelte` 函数体约 1,023 → 901 行。
+  `src/lib/actions/viewport-input.ts`，提供注入式 scheduler 和 4 个单测。
+- [x] 抽出 load/source/repository-cache/reload orchestration 到
+  `src/lib/state/graph-loader.ts`；保留 graph `AbortSignal`、request-id 与
+  repository-map 复用边界。
+- [x] 抽出 projection/layout/depth/labels/view-mode 控制到
+  `src/lib/state/view-controls.ts`，用显式 context 而不是 App 内闭包。
+- [x] `App.svelte` 从约 1,490 行降到约 960 行；函数体口径 1,023 → 约 430 行。
 - [x] 命名与 vocabulary 对齐：`symbol-kind.ts` → `node-kind.ts`；
   `node-label.ts` → `node-subtitle.ts`（前者是 cbm label 归一化，后者是卡片副标题，
   不再和 UI 的 labels 控件/`node-label` CSS 混淆）。
 
 下一轮候选（按收益/风险排序）：
 
-- [ ] 从 `App.svelte` 拆出 load/reload/source/repository-cache orchestration，目标先到
-  ~1,000 行以内；保持 `loadGraph` job 边界不变，先加 characterization tests。
 - [ ] 拆 `terminal.renderCanvas` 的 node/edge/canvas 段落；TUI 输出 snapshot 必须逐字节
   不变。
 - [ ] 评估 `layout.ts` 的 ELK pool / fallback / edge geometry 三段拆分。

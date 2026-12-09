@@ -10,46 +10,18 @@
   import OperationBar from "./lib/components/workspace/OperationBar.svelte";
   import SearchBar from "./lib/components/workspace/SearchBar.svelte";
   import SetupPanel from "./lib/components/workspace/SetupPanel.svelte";
-  import { CbmHttpSource } from "./lib/graph/cbm-http";
-  import {
-    DEFAULT_CBM_BASE_URL,
-    discoverCbmEndpoint,
-    formatCbmEndpointError,
-  } from "./lib/cbm-endpoint";
-  import { ComputedSource } from "./lib/graph/computed";
-  import { repositorySource } from "./lib/graph/repository-source";
-  import {
-    projectGraph,
-    type GraphGranularity,
-    type GraphTreeBy,
-  } from "./lib/graph/projection";
-  import { filterGraphByLabels, nodeLabelsIn } from "./lib/graph/node-kind";
-  import type { MetricOverlay } from "./lib/graph/metrics";
-  import { createHostFetch } from "./lib/cbm-host-fetch";
+  import { formatCbmEndpointError } from "./lib/cbm-endpoint";
+  import { nodeLabelsIn } from "./lib/graph/node-kind";
   import {
     graphSearchHits,
     graphSearchResultNodes,
     stepSearchIndex,
   } from "./lib/graph/search";
-  import {
-    bundleFromGraph,
-    loadNeighborhood,
-    MAX_UNBOUNDED_NODES,
-  } from "./lib/graph/neighborhood";
-  import type {
-    GraphSource,
-    GraphViewData,
-    GraphViewNode,
-    SymbolBundle,
-  } from "./lib/graph/types";
+  import { bundleFromGraph } from "./lib/graph/neighborhood";
+  import type { GraphViewData, GraphViewNode } from "./lib/graph/types";
   import { extensionApi } from "./extension/host";
   import type { GraphBackend } from "./extension/api";
-  import {
-    LAYOUT_ALGORITHMS,
-    SOURCE_DEFAULTS,
-    type LayoutAlgorithm,
-    type SourceKind,
-  } from "./lib/graph/url-state";
+  import { SOURCE_DEFAULTS, type SourceKind } from "./lib/graph/url-state";
   import { resolveShortcut } from "./lib/shortcuts";
   import { createViewportInput } from "./lib/actions/viewport-input";
   import { activeJumpRow, jumpToLocation } from "./lib/actions/symbol";
@@ -60,15 +32,11 @@
     type SettingsFix,
   } from "./lib/settings-fix";
   import { refForProject } from "./lib/graph/ref-project";
-  import { bundleForRef } from "./lib/graph/entry";
-  import { fetchRootsFor, loadProjectNames } from "./lib/graph/loaders";
   import { progressLabel } from "./lib/graph/loading";
-  import { rootsOverview } from "./lib/graph/overview";
   import {
     navigationTarget,
     rememberNavigationPath,
   } from "./lib/graph/navigation";
-  import { ProgressController } from "./lib/state/progress";
   import {
     loadNodeHtmlRenderer,
     type NodeHtmlRenderer,
@@ -90,7 +58,6 @@
     pathForCandidate,
     pathForGraphNode,
     resolveEntryPath,
-    setPathToWorkspaceRoot,
   } from "./lib/state/symbol-path-entry";
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
@@ -100,9 +67,6 @@
     canLock,
     isFocusPending,
     isLockPending,
-    modeForPath,
-    setViewMode,
-    type ViewMode,
   } from "./lib/graph/view-mode";
   import {
     createUiStatePersistence,
@@ -114,11 +78,8 @@
     applyConfiguredView,
     configPatchForState,
   } from "./lib/state/config-persist";
-  type GraphUiStateDirection = GraphUiState["current"]["view"]["direction"];
-  const computedSource = new ComputedSource();
-  // One repository-map response powers every focus BFS for the current project.
-  let repositoryGraph: GraphViewData | null = null;
-  let repositoryProject = "";
+  import { GraphLoader, type ReloadGraphOptions } from "./lib/state/graph-loader";
+  import { createViewControls } from "./lib/state/view-controls";
 
   // All low-frequency UI state is one JSON-safe object. Zoom/pan gesture state
   // stays inside GraphView so it never churns this object.
@@ -136,10 +97,7 @@
   if (typeof window !== "undefined") {
     (window as unknown as { codeGraph: typeof codeGraph }).codeGraph = codeGraph;
   }
-  let requestId = 0;
-  let graphRequestId = 0;
   let detailRequestId = 0;
-  let graphAbort: AbortController | null = null;
   let detailAbort: AbortController | null = null;
   /**
    * Deepest W/S branch visited. A/D and direct selection replace it; W/S keeps
@@ -159,7 +117,6 @@
     zoomBy: (factor) => graphView?.zoomBy?.(factor),
   });
   const copyFlashController = createCopyFlash(() => (copyFlash += 1));
-  const progress = new ProgressController(codeGraph.current.load);
   const persistence = createUiStatePersistence(extensionApi);
   let persistenceReady = $state(false);
   let lastConfigPatch = "";
@@ -239,9 +196,54 @@
   const layoutStatus = $derived(
     codeGraph.current.load.layout ? "Laying out graph…" : "",
   );
-  const hostFetch = createHostFetch(extensionApi.fetchCbm);
   const treeByAvailable = $derived(Boolean(symbolGraphSource));
   const availableLabels = $derived(nodeLabelsIn(symbolGraphSource));
+
+  const viewControls = createViewControls({
+    state: codeGraph,
+    reloadGraph: (reuse, options) => reloadGraph(reuse, options),
+    sourceGraph: () => symbolGraphSource,
+    resetNavigationPath: () => {
+      navigationPath = [];
+    },
+    resetFocus: () => {
+      focusEpoch += 1;
+    },
+  });
+  const {
+    reproject,
+    changeViewMode,
+    lockGraphAt,
+    leaveLockForPath,
+    changeGranularity,
+    changeTreeBy,
+    changeNodeLabel,
+    toggleFolder,
+    changeRenderer,
+    changeOverlay,
+    changeMdPage,
+    changeMdPageSize,
+    onDepthChange,
+    changeLayout,
+    changeDirection,
+  } = viewControls;
+
+  const loader = new GraphLoader(codeGraph, {
+    fetchCbm: (request) => extensionApi.fetchCbm(request),
+    onLoaded: (graph) => setLoadedGraph(graph),
+    onCleared: () => clearLoadedGraph(),
+    sourceGraph: () => symbolGraphSource,
+    setNavigationPath: (path) => {
+      navigationPath = path;
+    },
+    invalidateDetail: () => {
+      detailRequestId += 1;
+    },
+  });
+
+  function clearRepositoryCache(): void {
+    loader.clearRepositoryCache();
+  }
 
   function setLoadedGraph(raw: GraphViewData): void {
     symbolGraphSource = raw;
@@ -251,57 +253,6 @@
   function clearLoadedGraph(): void {
     symbolGraphSource = null;
     codeGraph.current.graph = null;
-  }
-
-  function currentSource(): GraphSource {
-    return codeGraph.setup.source === "computed"
-      ? computedSource
-      : new CbmHttpSource({
-          baseUrl: codeGraph.setup.cbmBaseUrl,
-          project: codeGraph.setup.project,
-          fetchImpl: codeGraph.setup.runtime === "webview" ? hostFetch : undefined,
-        });
-  }
-
-  function clearRepositoryCache(): void {
-    repositoryGraph = null;
-    repositoryProject = "";
-  }
-
-  function rememberRepository(project: string, repository: GraphViewData): void {
-    repositoryGraph = repository;
-    repositoryProject = project;
-  }
-
-  /**
-   * Prefer the one-shot repository map over per-symbol `/api/symbol` calls.
-   * The fallback keeps computed sources and a failed map on the old path.
-   */
-  async function neighborhoodSource(
-    source: GraphSource,
-    root: string,
-    signal?: AbortSignal,
-  ): Promise<GraphSource> {
-    if (!source.repository) return source;
-    const project = codeGraph.setup.project;
-    const cached = repositoryGraph && repositoryProject === project
-      ? repositorySource(repositoryGraph)
-      : null;
-    if (cached?.has(root)) return cached;
-    try {
-      const repository = await source.repository(project, { signal });
-      if (signal?.aborted) throw abortError();
-      if (repository.nodes.length > 0) {
-        rememberRepository(project, repository);
-        const local = repositorySource(repository);
-        if (local.has(root)) return local;
-        console.warn(`[code-graph] repository map has no root ${root}; using symbol BFS`);
-      }
-    } catch (cause) {
-      if (signal?.aborted) throw cause;
-      console.warn("[code-graph] repository neighborhood unavailable", cause);
-    }
-    return source;
   }
 
   async function openFix(fix: SettingsFix | null): Promise<void> {
@@ -326,320 +277,19 @@
     }
   }
 
-  function abortError(): Error {
-    const error = new Error("graph load aborted");
-    error.name = "AbortError";
-    return error;
+  function loadProjects(autoSelect = false): Promise<void> {
+    return loader.loadProjects(autoSelect);
   }
 
-  function beginGraphSignal(): AbortSignal {
-    graphAbort?.abort();
-    graphAbort = new AbortController();
-    return graphAbort.signal;
+  function load(): Promise<void> {
+    return loader.load();
   }
 
-  async function load(): Promise<void> {
-    if (repositoryProject && repositoryProject !== codeGraph.setup.project) {
-      clearRepositoryCache();
-    }
-    const id = ++requestId;
-    const signal = beginGraphSignal();
-    progress.stop();
-    codeGraph.current.load.symbol = true;
-    codeGraph.current.status.error = "";
-    codeGraph.current.status.errorFix = null;
-    codeGraph.current.status.graphFix = null;
-    codeGraph.current.detail.error = "";
-    codeGraph.current.detail.loading = false;
-    detailRequestId += 1;
-    codeGraph.current.status.jump = "";
-    codeGraph.current.status.jumpError = "";
-    codeGraph.current.status.copy = "";
-    codeGraph.current.status.copyError = "";
-    codeGraph.current.status.export = "";
-
-    if (codeGraph.setup.source === "cbm" && !(await ensureCbmEndpoint())) {
-      codeGraph.current.load.symbol = false;
-      codeGraph.current.detail.symbol = null;
-      clearLoadedGraph();
-      codeGraph.current.load.graph = false;
-      codeGraph.current.status.graphError = "";
-      codeGraph.setup.roots = [];
-      syncGraphUrl(codeGraph);
-      return;
-    }
-    void loadProjects();
-    codeGraph.setup.refProject = codeGraph.setup.project;
-
-    const entry = codeGraph.setup.entry.trim();
-    if (!entry) {
-      codeGraph.current.load.symbol = false;
-      codeGraph.current.detail.symbol = null;
-      codeGraph.current.status.error = "";
-      codeGraph.current.status.errorFix = null;
-      await loadOverview(id, signal);
-      syncGraphUrl(codeGraph);
-      return;
-    }
-
-    void loadRoots();
-
-    progress.begin("Loading symbol", null);
-    const source = currentSource();
-    const symbolResult = await source.symbol(
-      codeGraph.setup.project,
-      codeGraph.setup.entry,
-      { signal },
-    ).then(
-      (value) => ({ status: "fulfilled" as const, value }),
-      (reason: unknown) => ({ status: "rejected" as const, reason }),
-    );
-    if (signal.aborted || id !== requestId) return;
-
-    const problems: string[] = [];
-
-    if (symbolResult.status === "fulfilled") {
-      codeGraph.current.detail.symbol = symbolResult.value;
-      codeGraph.current.selection.id = codeGraph.current.detail.symbol.node.qualifiedName;
-      codeGraph.current.selection.node = null;
-      navigationPath = [codeGraph.current.selection.id];
-    } else {
-      codeGraph.current.detail.symbol = null;
-      codeGraph.current.selection.id = "";
-      codeGraph.current.selection.node = null;
-      navigationPath = [];
-      problems.push(`symbol: ${errorMessage(symbolResult.reason)}`);
-      codeGraph.current.status.errorFix = fixFor(symbolResult.reason, codeGraph.setup.backend);
-    }
-
-    codeGraph.current.load.symbol = false;
-    codeGraph.current.status.error = problems.join("\n");
-
-    if (symbolResult.status === "fulfilled") {
-      await loadGraph(source, codeGraph.setup.entry, id, symbolResult.value, signal);
-    } else {
-      progress.stop();
-      graphRequestId += 1;
-      codeGraph.current.load.graph = false;
-      clearLoadedGraph();
-      codeGraph.current.status.graphError = "";
-    }
-    syncGraphUrl(codeGraph);
-  }
-
-  async function loadOverview(request: number, signal?: AbortSignal): Promise<void> {
-    const id = ++graphRequestId;
-    if (codeGraph.current.view.granularity !== "file") setPathToWorkspaceRoot(codeGraph);
-    codeGraph.current.load.graph = true;
-    codeGraph.current.status.graphError = "";
-    codeGraph.current.status.graphFix = null;
-    codeGraph.current.status.error = "";
-    codeGraph.current.status.errorFix = null;
-    clearLoadedGraph();
-    codeGraph.current.selection.id = "";
-    codeGraph.current.selection.node = null;
-    navigationPath = [];
-    progress.begin("Loading repository", null);
-    try {
-      const source = currentSource();
-      let repository: GraphViewData | null = null;
-      if (source.repository) {
-        try {
-          repository = await source.repository(codeGraph.setup.project, { signal });
-        } catch (cause) {
-          if (signal?.aborted) return;
-          console.warn("[code-graph] repository map unavailable", cause);
-        }
-      }
-      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
-      if (repository && repository.nodes.length > 0) {
-        rememberRepository(codeGraph.setup.project, repository);
-        setLoadedGraph(repository);
-        return;
-      }
-      await loadRoots();
-      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
-      const roots = codeGraph.setup.roots;
-      if (roots.length === 0) {
-        codeGraph.current.status.graphError =
-          codeGraph.setup.source === "cbm"
-            ? "No entry roots found for this project."
-            : "No entry roots configured for this source.";
-        clearLoadedGraph();
-        return;
-      }
-      setLoadedGraph(rootsOverview(roots));
-    } finally {
-      if (id === graphRequestId) {
-        codeGraph.current.load.graph = false;
-        progress.stop();
-      }
-    }
-  }
-
-  async function loadRoots(): Promise<void> {
-    codeGraph.setup.loading.roots = true;
-    try {
-      codeGraph.setup.roots = await fetchRootsFor(
-        codeGraph.setup.source,
-        codeGraph.setup.cbmBaseUrl,
-        codeGraph.setup.project,
-        codeGraph.setup.runtime === "webview" ? hostFetch : undefined,
-      );
-    } catch (cause) {
-      console.warn("[code-graph] could not load root entries", cause);
-      codeGraph.setup.roots = [];
-    } finally {
-      codeGraph.setup.loading.roots = false;
-    }
-  }
-
-  async function loadProjects(autoSelect = false): Promise<void> {
-    await loadProjectNames(codeGraph, (request) => extensionApi.fetchCbm(request), autoSelect);
-  }
-
-  async function ensureCbmEndpoint(): Promise<boolean> {
-    // Browser web uses Vite's same-origin /api proxy; there is no node-side
-    // port discovery to run there.
-    if (codeGraph.setup.runtime === "webview" || codeGraph.setup.runtime === "browser") return true;
-    try {
-      const result = await discoverCbmEndpoint({
-        candidates: [codeGraph.setup.cbmBaseUrl, DEFAULT_CBM_BASE_URL],
-      });
-      codeGraph.setup.cbmBaseUrl = result.baseUrl;
-      return true;
-    } catch (cause) {
-      console.error("[code-graph] cbm endpoint discovery failed", cause);
-      codeGraph.current.status.error = formatCbmEndpointError(cause);
-      codeGraph.current.status.errorFix = fixFor(cause, codeGraph.setup.backend);
-      return false;
-    }
-  }
-
-  async function loadGraph(
-    source: GraphSource,
-    root: string,
-    request: number,
-    rootBundle?: SymbolBundle,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    const id = ++graphRequestId;
-    codeGraph.current.load.graph = true;
-    codeGraph.current.status.graphError = "";
-    codeGraph.current.status.graphFix = null;
-    clearLoadedGraph();
-    progress.begin("Loading graph", null);
-
-    try {
-      const key = progress.key(codeGraph.setup.project, root, codeGraph.current.view.depth, codeGraph.current.view.direction);
-      const localSource = await neighborhoodSource(source, root, signal);
-      const next = await loadNeighborhood(localSource, codeGraph.setup.project, root, {
-        depth: codeGraph.current.view.depth,
-        direction: codeGraph.current.view.direction,
-        maxNodes: codeGraph.current.view.depth === null ? MAX_UNBOUNDED_NODES : undefined,
-        rootBundle,
-        knownTotal: progress.knownTotal(key),
-        onProgress: (update) => progress.update(update, key),
-        signal,
-      });
-      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
-      setLoadedGraph(next);
-      if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
-        const rootNode = next.nodes[0];
-        codeGraph.current.selection.id = rootNode?.id ?? next.root;
-        codeGraph.current.selection.node = null;
-        navigationPath = codeGraph.current.selection.id
-          ? [codeGraph.current.selection.id]
-          : [];
-      }
-      const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
-      if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    } catch (cause) {
-      if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
-      codeGraph.current.status.graphError = errorMessage(cause);
-      codeGraph.current.status.graphFix = fixFor(cause, codeGraph.setup.backend);
-      console.error("[code-graph] graph load failed", cause);
-    } finally {
-      if (id === graphRequestId) {
-        codeGraph.current.load.graph = false;
-        progress.stop();
-      }
-    }
-  }
-
-  interface ReloadGraphOptions {
-    /** Lock enters with the anchor's complete calls graph. */
-    unbounded?: boolean;
-    root?: string;
-    direction?: GraphUiStateDirection;
-    /** Drop the cached repository map (manual reload). */
-    refreshRepository?: boolean;
-  }
-
-  async function reloadGraph(
+  function reloadGraph(
     reuseRootBundle = false,
     options: ReloadGraphOptions = {},
   ): Promise<void> {
-    const root = options.root ?? codeGraph.setup.entry;
-    if (!root.trim()) {
-      await loadOverview(requestId, beginGraphSignal());
-      return;
-    }
-    if (options.refreshRepository) clearRepositoryCache();
-    const signal = beginGraphSignal();
-    const depth = options.unbounded ? null : codeGraph.current.view.depth;
-    const direction = options.direction ?? codeGraph.current.view.direction;
-    const id = ++graphRequestId;
-    codeGraph.current.load.graph = true;
-    codeGraph.current.status.graphError = "";
-    codeGraph.current.status.graphFix = null;
-    codeGraph.current.status.export = "";
-    progress.begin("Loading graph", null);
-
-    try {
-      const source = currentSource();
-      const currentGraph = symbolGraphSource ?? codeGraph.current.graph;
-      const rootBundle =
-        bundleForRef(codeGraph.current.detail.symbol, root) ??
-        (currentGraph ? bundleFromGraph(currentGraph, root) : undefined) ??
-        (reuseRootBundle && currentGraph?.root
-          ? bundleFromGraph(currentGraph, codeGraph.current.selection.id)
-          : undefined);
-      const key = progress.key(codeGraph.setup.project, root, depth, direction);
-      const localSource = await neighborhoodSource(source, root, signal);
-      const next = await loadNeighborhood(localSource, codeGraph.setup.project, root, {
-        depth,
-        direction,
-        maxNodes: depth === null ? MAX_UNBOUNDED_NODES : undefined,
-        rootBundle,
-        knownTotal: progress.knownTotal(key),
-        onProgress: (update) => progress.update(update, key),
-        signal,
-      });
-      if (signal.aborted || id !== graphRequestId) return;
-      setLoadedGraph(next);
-      if (!next.nodes.some((node) => node.id === codeGraph.current.selection.id)) {
-        const rootNode = next.nodes[0];
-        codeGraph.current.selection.id = rootNode?.id ?? next.root;
-        codeGraph.current.selection.node = null;
-        navigationPath = codeGraph.current.selection.id
-          ? [codeGraph.current.selection.id]
-          : [];
-      }
-      const chosen = next.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? next.nodes[0];
-      if (chosen) codeGraph.setup.path = pathForCandidate(chosen, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    } catch (cause) {
-      if (signal.aborted || id !== graphRequestId) return;
-      clearLoadedGraph();
-      codeGraph.current.status.graphError = errorMessage(cause);
-      codeGraph.current.status.graphFix = fixFor(cause, codeGraph.setup.backend);
-      console.error("[code-graph] graph load failed", cause);
-    } finally {
-      if (id === graphRequestId) {
-        codeGraph.current.load.graph = false;
-        progress.stop();
-      }
-    }
+    return loader.reloadGraph(reuseRootBundle, options);
   }
 
   onMount(() => {
@@ -689,9 +339,8 @@
     window.addEventListener("blur", clearHeldInput);
     return () => {
       disposed = true;
-      graphAbort?.abort();
+      loader.dispose();
       detailAbort?.abort();
-      progress.stop();
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onGlobalKeydown);
       window.removeEventListener("keyup", onGlobalKeyup);
@@ -766,185 +415,6 @@
     codeGraph.current.ui.inspectorOpen = true;
     syncGraphUrl(codeGraph);
     void load();
-  }
-
-  function changeViewMode(value: string): void {
-    if (value !== "full" && value !== "focus" && value !== "lock") return;
-    const next = setViewMode(
-      codeGraph.current.view,
-      value as ViewMode,
-      codeGraph.current.selection.id,
-    );
-    if (next === codeGraph.current.view) return;
-    const enteringLock = next.mode === "lock" && codeGraph.current.view.mode !== "lock";
-    codeGraph.current.view.mode = next.mode;
-    codeGraph.current.view.focusArmed = next.focusArmed;
-    codeGraph.current.view.lockAnchorId = next.lockAnchorId;
-    if (enteringLock && next.lockAnchorId) lockGraphAt(next.lockAnchorId);
-    syncGraphUrl(codeGraph);
-  }
-
-  /** Lock promises the anchor's complete calls graph, not a depth slice. */
-  function lockGraphAt(anchor: string): void {
-    // Do not overwrite the user's depth/direction controls: the initial lock
-    // load is explicitly unbounded, while the status bar keeps its memory.
-    if (codeGraph.current.graph?.repository) return;
-    void reloadGraph(false, { root: anchor, unbounded: true, direction: "both" });
-  }
-
-  /** Path commits leave lock the same way URL navigation does. */
-  function leaveLockForPath(): void {
-    if (codeGraph.current.view.mode !== "lock") return;
-    const mode = modeForPath({
-      nodeExists: Boolean(codeGraph.setup.entry.trim()),
-      projectExists: true,
-    });
-    if (!mode) return;
-    codeGraph.current.view.mode = mode;
-    codeGraph.current.view.focusArmed = mode === "focus";
-    codeGraph.current.view.lockAnchorId = undefined;
-    syncGraphUrl(codeGraph);
-  }
-
-  function resetProjectionState(): void {
-    codeGraph.current.selection.id = "";
-    codeGraph.current.selection.node = null;
-    navigationPath = [];
-    codeGraph.current.detail.symbol = null;
-    codeGraph.current.detail.error = "";
-    codeGraph.current.view.mode = "full";
-    codeGraph.current.view.focusArmed = false;
-    codeGraph.current.view.lockAnchorId = undefined;
-    focusEpoch += 1;
-  }
-
-  function reproject(): void {
-    if (!symbolGraphSource) return;
-    const filtered = filterGraphByLabels(
-      symbolGraphSource,
-      new Set(codeGraph.current.view.hiddenLabels),
-    );
-    const projected = projectGraph(
-      filtered,
-      {
-        granularity: codeGraph.current.view.granularity,
-        treeBy: codeGraph.current.view.treeBy,
-      },
-      codeGraph.setup.project,
-    );
-    if (projected.fileLevel || projected.compound) {
-      codeGraph.current.view.renderer = "d3";
-    }
-    codeGraph.current.graph = projected;
-  }
-
-  function changeGranularity(value: string): void {
-    if (value !== "symbol" && value !== "file") return;
-    if (codeGraph.current.view.granularity === value) return;
-    codeGraph.current.view.granularity = value as GraphGranularity;
-    resetProjectionState();
-    reproject();
-    if (value === "file") {
-      codeGraph.current.view.renderer = "d3";
-      if (symbolGraphSource?.repository) {
-        codeGraph.setup.entry = "";
-        codeGraph.setup.path = codeGraph.setup.project
-          ? `${codeGraph.setup.project}//`
-          : codeGraph.setup.workspaceRoot;
-      }
-    }
-    syncGraphUrl(codeGraph);
-  }
-
-  function changeTreeBy(value: string): void {
-    if (value !== "none" && value !== "directory") return;
-    if (codeGraph.current.view.treeBy === value) return;
-    codeGraph.current.view.treeBy = value as GraphTreeBy;
-    resetProjectionState();
-    reproject();
-    if (value === "directory") {
-      codeGraph.current.view.renderer = "d3";
-      if (codeGraph.current.view.layout === "grid") {
-        codeGraph.current.view.layout = "layered";
-      }
-    }
-    syncGraphUrl(codeGraph);
-  }
-
-  function changeNodeLabel(kind: string, visible: boolean): void {
-    const hidden = new Set(codeGraph.current.view.hiddenLabels);
-    if (visible) hidden.delete(kind);
-    else hidden.add(kind);
-    codeGraph.current.view.hiddenLabels = [...hidden].sort();
-    resetProjectionState();
-    reproject();
-    syncGraphUrl(codeGraph);
-  }
-
-  function toggleFolder(folderId: string): void {
-    const current = codeGraph.current.view.collapsedFolders;
-    codeGraph.current.view.collapsedFolders = current.includes(folderId)
-      ? current.filter((id) => id !== folderId)
-      : [...current, folderId];
-  }
-
-  function changeRenderer(value: string): void {
-    if (value !== "d3" && value !== "orchgraph") return;
-    codeGraph.current.view.renderer = value;
-    syncGraphUrl(codeGraph);
-  }
-
-  function changeOverlay(value: string): void {
-    if (value !== "none" && value !== "traffic" && value !== "fragility" && value !== "risk") return;
-    codeGraph.current.view.overlay = value as MetricOverlay;
-    codeGraph.current.ui.mdPage = 1;
-  }
-
-  function changeMdPage(value: number): void {
-    codeGraph.current.ui.mdPage = Math.max(1, Math.floor(value));
-  }
-
-  function changeMdPageSize(value: number | null): void {
-    codeGraph.current.ui.mdPageSize = value;
-    codeGraph.current.ui.mdPage = 1;
-  }
-
-  function onDepthChange(event: Event): void {
-    const input = event.currentTarget as HTMLInputElement;
-    if (input.validity.badInput) {
-      input.value = String(codeGraph.current.view.depth ?? "");
-      return;
-    }
-    const text = input.value.trim();
-    if (!text) {
-      codeGraph.current.view.depth = null;
-      syncGraphUrl(codeGraph);
-      void reloadGraph();
-      return;
-    }
-    const next = Number(text);
-    if (!Number.isInteger(next) || next < 1) {
-      input.value = String(codeGraph.current.view.depth ?? "");
-      return;
-    }
-    const reuseRootBundle = codeGraph.current.view.depth === null;
-    codeGraph.current.view.depth = next;
-    syncGraphUrl(codeGraph);
-    void reloadGraph(reuseRootBundle);
-  }
-
-  function changeLayout(value: string): void {
-    if (!(LAYOUT_ALGORITHMS as readonly string[]).includes(value)) return;
-    codeGraph.current.view.layout = value as LayoutAlgorithm;
-    syncGraphUrl(codeGraph);
-  }
-
-  function changeDirection(value: string): void {
-    if (value !== "both" && value !== "callers" && value !== "callees") return;
-    const reuseRootBundle = codeGraph.current.view.depth === null;
-    codeGraph.current.view.direction = value;
-    syncGraphUrl(codeGraph);
-    void reloadGraph(reuseRootBundle);
   }
 
   function openConfigFile(path: string): void {
@@ -1026,7 +496,7 @@
     detailAbort?.abort();
     detailAbort = new AbortController();
     try {
-      const bundle = await currentSource().symbol(
+      const bundle = await loader.currentSource().symbol(
         codeGraph.setup.project,
         node.qualifiedName || node.id,
         { signal: detailAbort.signal },
