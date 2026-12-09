@@ -81,7 +81,7 @@
   {/if}
   {#if symbolKinds.length > 0}
     <details class="symbol-filter">
-      <summary>filter{hiddenSymbolKinds.length ? ` (${hiddenSymbolKinds.length})` : ""}</summary>
+      <summary title="Show or hide cbm node labels">labels{hiddenSymbolKinds.length ? ` (${hiddenSymbolKinds.length})` : ""}</summary>
       <div class="symbol-filter-menu">
         {#each symbolKinds as kind (kind)}
           <label class="symbol-filter-row">

@@ -16,6 +16,7 @@ test("missing file shows + and can be created then deleted", async ({ page }, te
   try {
     await timed(testInfo, "show missing file", 4_000, async () => {
       await page.goto(`/input?path=${file}`);
+      await expect(page.locator(".config-dir")).toHaveText(`${dir}/`);
       await expect(page.getByRole("button", { name: "Create file" })).toBeVisible();
       await expect(page.getByText("This path does not exist")).toBeVisible();
       await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled();

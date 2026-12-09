@@ -27,6 +27,8 @@
     ontoggledetails: () => void;
     onfit: () => void;
     oncopy: () => void;
+    /** Copy the current browser text selection instead of the graph target. */
+    oncopyselection?: () => void;
     onsave: () => void;
     onentrycommit: (value: string) => void | Promise<string | null>;
     onindex: (folder: string) => void | Promise<string | null>;
@@ -53,16 +55,40 @@
     ontoggledetails,
     onfit,
     oncopy,
+    oncopyselection,
     onsave,
     onentrycommit,
     onindex,
   }: Props = $props();
 
   let copyCapsule = $state<HTMLElement>();
+  let textSelected = $state(false);
   $effect(() => {
     const token = copyFlash;
     if (!token || !copyCapsule) return;
     playFlash(copyCapsule, "ok");
+  });
+  $effect(() => {
+    const update = (): void => {
+      const selection = document.getSelection();
+      textSelected = Boolean(
+        selection &&
+          selection.rangeCount > 0 &&
+          !selection.isCollapsed &&
+          selection.toString().length > 0,
+      );
+    };
+    // Native Ctrl/Cmd+C and the context menu also get the success pulse.
+    const onCopy = (): void => {
+      if (textSelected) playFlash(copyCapsule, "ok");
+    };
+    document.addEventListener("selectionchange", update);
+    document.addEventListener("copy", onCopy);
+    update();
+    return () => {
+      document.removeEventListener("selectionchange", update);
+      document.removeEventListener("copy", onCopy);
+    };
   });
 </script>
 
@@ -124,22 +150,30 @@
       <button
         class="vscode-button secondary tool-button icon-tool"
         type="button"
-        onclick={oncopy}
-        disabled={!graphLoaded}
-        title="Copy according to the selected format"
-        aria-label="Copy"
+        onclick={() => (textSelected ? oncopyselection?.() : oncopy())}
+        onmousedown={(event: MouseEvent) => {
+          // Keep the DOM text selection alive until the click handler reads it.
+          if (textSelected) event.preventDefault();
+        }}
+        disabled={!graphLoaded && !textSelected}
+        title={textSelected ? "Copy the browser text selection" : "Copy according to the selected format"}
+        aria-label={textSelected ? "Copy selection" : "Copy"}
       >📋</button>
-      <select
-        class="mode-select"
-        aria-label="Copy mode"
-        bind:value={copyMode}
-      >
-        <option value="svg">SVG</option>
-        <option value="absolute">Abs. path</option>
-        <option value="relative">Rel. path</option>
-        <option value="markdown">md for AI</option>
-        <option value="json">json for AI</option>
-      </select>
+      {#if textSelected}
+        <span class="mode-select mode-selection" aria-label="Copy mode">selection</span>
+      {:else}
+        <select
+          class="mode-select"
+          aria-label="Copy mode"
+          bind:value={copyMode}
+        >
+          <option value="svg">SVG</option>
+          <option value="absolute">Abs. path</option>
+          <option value="relative">Rel. path</option>
+          <option value="markdown">md for AI</option>
+          <option value="json">json for AI</option>
+        </select>
+      {/if}
     </div>
 
     <div class="split-action">

@@ -50,18 +50,6 @@
       <p class="error compact">{error}</p>
     {/if}
 
-    <div class="ai-modes" role="group" aria-label="forAI format">
-      {#each modes as item (item.value)}
-        <button
-          class="ai-tab"
-          class:active={mode === item.value}
-          type="button"
-          aria-pressed={mode === item.value}
-          onclick={() => onmode(item.value)}
-        >{item.label}</button>
-      {/each}
-    </div>
-
     {#if context}
       {#if mode === "preview"}
         <div class="ai-preview" use:previewLinks>
@@ -82,17 +70,37 @@
   </div>
 
   <div class="panel-head">
-    <div>
-      <h2 class="panel-title">forAI</h2>
-      <span class="sub">{context?.path.toDisplay() ?? "No selection"}</span>
+    <h2 class="panel-title">forAI</h2>
+    <div class="panel-head-actions">
+      <div class="ai-modes" role="group" aria-label="forAI format">
+        {#each modes as item (item.value)}
+          <button
+            class="ai-tab"
+            class:active={mode === item.value}
+            type="button"
+            aria-pressed={mode === item.value}
+            onclick={() => onmode(item.value)}
+          >{item.label}</button>
+        {/each}
+      </div>
+      <button class="icon-button" type="button" aria-label="Close forAI" onclick={onclose}>×</button>
     </div>
-    <button class="icon-button" type="button" aria-label="Close forAI" onclick={onclose}>×</button>
   </div>
 </aside>
 
 <style>
   .ai-body {
     gap: 0.45lh;  }
+
+  .panel-head {
+    align-items: center;
+  }
+
+  .panel-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75ch;
+  }
 
   .ai-modes {
     display: inline-flex;

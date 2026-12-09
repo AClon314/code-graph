@@ -12,6 +12,7 @@ test("symbol filter hides and restores a canonical kind", async ({ page }, testI
   });
 
   const filter = page.locator(".symbol-filter");
+  await expect(filter.locator("summary")).toContainText("labels");
   await timed(testInfo, "hide functions", 2_000, async () => {
     await filter.locator("summary").click();
     await filter.getByRole("checkbox", { name: "function" }).uncheck();

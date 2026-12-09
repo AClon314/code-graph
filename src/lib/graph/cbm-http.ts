@@ -101,6 +101,7 @@ export class CbmHttpSource implements GraphSource {
       return [{
         ...mapNode(node),
         id: String(node.id),
+        symbolId: node.id,
         kind: "symbol" as const,
       }];
     });

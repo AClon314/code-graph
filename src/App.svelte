@@ -17,6 +17,7 @@
     formatCbmEndpointError,
   } from "./lib/cbm-endpoint";
   import { ComputedSource } from "./lib/graph/computed";
+  import { repositorySource } from "./lib/graph/repository-source";
   import {
     projectGraph,
     type GraphGranularity,
@@ -74,6 +75,7 @@
   import { applySettingsFix } from "./lib/actions/fix";
   import { buildAiContext, type CopyMode } from "./lib/ai-context";
   import { copyGraphMode, copyTargetFor, createCopyFlash } from "./lib/actions/copy";
+  import { writeClipboard } from "./lib/clipboard";
   import { saveToolbar } from "./lib/actions/toolbar";
   import {
     applyExtensionConfig,
@@ -112,6 +114,9 @@
   } from "./lib/state/config-persist";
   type GraphUiStateDirection = GraphUiState["current"]["view"]["direction"];
   const computedSource = new ComputedSource();
+  // One repository-map response powers every focus BFS for the current project.
+  let repositoryGraph: GraphViewData | null = null;
+  let repositoryProject = "";
 
   // All low-frequency UI state is one JSON-safe object. Zoom/pan gesture state
   // stays inside GraphView so it never churns this object.
@@ -237,6 +242,47 @@
         });
   }
 
+  function clearRepositoryCache(): void {
+    repositoryGraph = null;
+    repositoryProject = "";
+  }
+
+  function rememberRepository(project: string, repository: GraphViewData): void {
+    repositoryGraph = repository;
+    repositoryProject = project;
+  }
+
+  /**
+   * Prefer the one-shot repository map over per-symbol `/api/symbol` calls.
+   * The fallback keeps computed sources and a failed map on the old path.
+   */
+  async function neighborhoodSource(
+    source: GraphSource,
+    root: string,
+    signal?: AbortSignal,
+  ): Promise<GraphSource> {
+    if (!source.repository) return source;
+    const project = codeGraph.setup.project;
+    const cached = repositoryGraph && repositoryProject === project
+      ? repositorySource(repositoryGraph)
+      : null;
+    if (cached?.has(root)) return cached;
+    try {
+      const repository = await source.repository(project, { signal });
+      if (signal?.aborted) throw abortError();
+      if (repository.nodes.length > 0) {
+        rememberRepository(project, repository);
+        const local = repositorySource(repository);
+        if (local.has(root)) return local;
+        console.warn(`[code-graph] repository map has no root ${root}; using symbol BFS`);
+      }
+    } catch (cause) {
+      if (signal?.aborted) throw cause;
+      console.warn("[code-graph] repository neighborhood unavailable", cause);
+    }
+    return source;
+  }
+
   async function openFix(fix: SettingsFix | null): Promise<void> {
     if (!fix || fixBusy) return;
     if (fix.action === "config") {
@@ -259,6 +305,12 @@
     }
   }
 
+  function abortError(): Error {
+    const error = new Error("graph load aborted");
+    error.name = "AbortError";
+    return error;
+  }
+
   function beginGraphSignal(): AbortSignal {
     graphAbort?.abort();
     graphAbort = new AbortController();
@@ -266,6 +318,9 @@
   }
 
   async function load(): Promise<void> {
+    if (repositoryProject && repositoryProject !== codeGraph.setup.project) {
+      clearRepositoryCache();
+    }
     const id = ++requestId;
     const signal = beginGraphSignal();
     progress.stop();
@@ -377,6 +432,7 @@
       }
       if (signal?.aborted || id !== graphRequestId || request !== requestId) return;
       if (repository && repository.nodes.length > 0) {
+        rememberRepository(codeGraph.setup.project, repository);
         setLoadedGraph(repository);
         return;
       }
@@ -455,7 +511,8 @@
 
     try {
       const key = progress.key(codeGraph.setup.project, root, codeGraph.current.view.depth, codeGraph.current.view.direction);
-      const next = await loadNeighborhood(source, codeGraph.setup.project, root, {
+      const localSource = await neighborhoodSource(source, root, signal);
+      const next = await loadNeighborhood(localSource, codeGraph.setup.project, root, {
         depth: codeGraph.current.view.depth,
         direction: codeGraph.current.view.direction,
         maxNodes: codeGraph.current.view.depth === null ? MAX_UNBOUNDED_NODES : undefined,
@@ -494,6 +551,8 @@
     unbounded?: boolean;
     root?: string;
     direction?: GraphUiStateDirection;
+    /** Drop the cached repository map (manual reload). */
+    refreshRepository?: boolean;
   }
 
   async function reloadGraph(
@@ -505,6 +564,7 @@
       await loadOverview(requestId, beginGraphSignal());
       return;
     }
+    if (options.refreshRepository) clearRepositoryCache();
     const signal = beginGraphSignal();
     const depth = options.unbounded ? null : codeGraph.current.view.depth;
     const direction = options.direction ?? codeGraph.current.view.direction;
@@ -525,7 +585,8 @@
           ? bundleFromGraph(currentGraph, codeGraph.current.selection.id)
           : undefined);
       const key = progress.key(codeGraph.setup.project, root, depth, direction);
-      const next = await loadNeighborhood(source, codeGraph.setup.project, root, {
+      const localSource = await neighborhoodSource(source, root, signal);
+      const next = await loadNeighborhood(localSource, codeGraph.setup.project, root, {
         depth,
         direction,
         maxNodes: depth === null ? MAX_UNBOUNDED_NODES : undefined,
@@ -1030,7 +1091,7 @@
         void openSearch();
         break;
       case "reload":
-        void reloadGraph();
+        void reloadGraph(false, { refreshRepository: true });
         break;
       case "toggle-details":
         toggleInspector();
@@ -1261,6 +1322,25 @@
     void jumpToLocation(node, codeGraph.setup.project, extensionApi, codeGraph.current.status);
   }
 
+  async function copySelection(): Promise<boolean> {
+    const text = document.getSelection()?.toString() ?? "";
+    if (!text) return false;
+    codeGraph.current.status.jump = "";
+    codeGraph.current.status.jumpError = "";
+    codeGraph.current.status.action = "";
+    codeGraph.current.status.copy = "";
+    codeGraph.current.status.copyError = "";
+    try {
+      await writeClipboard(text);
+      codeGraph.current.status.copy = `Copied ${text.length} selected character${text.length === 1 ? "" : "s"}`;
+      copyFlashController.success();
+      return true;
+    } catch (cause) {
+      codeGraph.current.status.copyError = `Copy failed: ${errorMessage(cause)}`;
+      return false;
+    }
+  }
+
   async function copyWithMode(mode: CopyMode): Promise<boolean> {
     codeGraph.current.status.jump = "";
     codeGraph.current.status.jumpError = "";
@@ -1307,6 +1387,7 @@
             (request) => extensionApi.fetchCbm(request),
             days,
             async () => {
+              clearRepositoryCache();
               await loadProjects(true);
               await load();
             },
@@ -1451,6 +1532,7 @@
         onfit={() => graphView?.fit()}
         copyFlash={copyFlash}
         oncopy={() => void copyWithMode(codeGraph.current.ui.copyMode)}
+        oncopyselection={() => void copySelection()}
         onsave={() => {
           void saveToolbar({
             mode: codeGraph.current.ui.saveMode,
@@ -1460,7 +1542,13 @@
           });
         }}
         onentrycommit={onEntryCommit}
-        onindex={(folder) => commitSetupPath(codeGraph, `${folder}//`, (request) => extensionApi.fetchCbm(request), async () => { await loadProjects(); await load(); })}
+        onindex={(folder) => {
+          clearRepositoryCache();
+          return commitSetupPath(codeGraph, `${folder}//`, (request) => extensionApi.fetchCbm(request), async () => {
+            await loadProjects();
+            await load();
+          });
+        }}
       />
     </section>
 

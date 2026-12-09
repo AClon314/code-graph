@@ -36,7 +36,11 @@
 
   const isScript = $derived(/\.m?js$/i.test(filePath));
   const fileName = $derived(filePath.split(/[\\/]/).at(-1) || filePath);
-  const directory = $derived(filePath.replace(/[\\/][^\\/]*$/, "") || ".");
+  const directory = $derived.by(() => {
+    const raw = filePath.replace(/[\\/][^\\/]*$/, "") || ".";
+    const base = raw.replace(/[\\/]+$/, "");
+    return base ? `${base}/` : "/";
+  });
   const showStatus = $derived(
     status !== "" &&
       busy !== "load" &&

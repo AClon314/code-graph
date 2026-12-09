@@ -171,3 +171,20 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
 
   finishPageIssues(issues, testInfo);
 });
+
+test("forAI puts its format switch next to the close button", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+  await page.getByRole("button", { name: "forAI panel" }).click();
+
+  const panel = page.getByRole("complementary", { name: "forAI" });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".panel-head .ai-modes")).toBeVisible();
+  await expect(panel.locator(".ai-body .ai-modes")).toHaveCount(0);
+  await expect(panel.locator(".panel-head .sub")).toHaveCount(0);
+  await expect(panel.locator(".panel-head-actions > .icon-button")).toHaveAttribute("aria-label", "Close forAI");
+
+  finishPageIssues(issues, testInfo);
+});

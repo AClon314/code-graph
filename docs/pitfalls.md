@@ -40,7 +40,9 @@ Do not add a “just fetch file://...” shortcut.
 `Ctrl/Cmd+C` used to always run the graph copy action. That steals native text
 copy. The shortcut resolver must leave the event alone when
 `window.getSelection()` is non-collapsed; only copy the graph when there is no
-text selection.
+text selection. The copy capsule mirrors this: while text is selected the mode
+select becomes a non-interactive `selection` label, and the copy button copies
+the selection. Keep the selection alive on button mousedown.
 
 ## SVG export and viewport culling
 

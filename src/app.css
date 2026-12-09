@@ -213,6 +213,13 @@ h3 {
   outline-offset: -2px;
 }
 
+.mode-selection {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: default;
+}
+
 .flash-ok {
   animation: flash-ok 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -695,10 +702,11 @@ h3 {
 .statusbar {
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.2625lh 0.75ch;  min-height: 2.25lh;
   padding: 0.15lh 0.75ch;  border-top: 1px solid var(--line);
+  overflow-x: auto;
   background: var(--panel);
   color: var(--muted);
   font-size: 0.72rem;
@@ -706,10 +714,10 @@ h3 {
 
 .status-left {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   align-items: center;
   gap: 0.525ch;  min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   white-space: nowrap;
 }
 
@@ -773,7 +781,7 @@ h3 {
 }
 
 .status-message {
-  max-width: 24ch;
+  max-width: 50%;
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;
@@ -830,6 +838,12 @@ h3 {
   width: auto;
   min-width: 0;
   padding-inline: 0.2625ch;  font-size: 0.75rem;
+}
+
+/* A scroll container clips absolutely positioned descendants; release it
+   while the label menu is open so the menu can sit above the status bar. */
+.statusbar:has(.symbol-filter[open]) {
+  overflow: visible;
 }
 
 .symbol-filter {
@@ -973,8 +987,8 @@ h3 {
   }
 
   .statusbar {
-    flex-wrap: wrap;
-    row-gap: 0.1125lh;  }
+    flex-wrap: nowrap;
+  }
 
   .status-left {
     min-height: 1.2lh;
@@ -1018,7 +1032,7 @@ h3 {
   }
 
   .status-message {
-    max-width: 16ch;
+    max-width: 50vw;
   }
 }
 
