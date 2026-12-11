@@ -39,27 +39,28 @@ describe("persisted UI state", () => {
 
   test("invalid fields fall back instead of breaking startup", () => {
     const parsed = parseUiState({
-      version: 2,
+      version: 3,
       path: null,
       source: "wat",
       backend: "nope",
       view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
-    expect(parsed?.view.mode).toBe("full");
+    expect(parsed?.view.mode).toBe("unlock");
     expect(parsed?.view.depth).toBeNull();
     expect(parsed?.view.layout).toBe("layered");
     expect(parsed?.ui.setupOpen).toBe(false);
     expect(parsed?.ui.copyMode).toBe("svg");
     expect(parseUiState({ version: 0 })).toBeNull();
     expect(parseUiState({ version: 1 })).toBeNull();
+    expect(parseUiState({ version: 2 })).toBeNull();
   });
 
   test("restores view/ui but leaves path resolution to the state bridge", () => {
     const state = createGraphUiState();
     state.setup.path = "demo//old.ts#Old";
     restoreUiState(state, {
-      version: 2,
+      version: 3,
       path: "p//src/a.ts#Fn",
       source: "cbm",
       backend: "scip",
@@ -73,7 +74,7 @@ describe("persisted UI state", () => {
         hiddenLabels: [],
         collapsedFolders: ["folder:src"],
         overlay: "fragility",
-        mode: "focus",
+        mode: "unlock",
       },
       ui: {
         setupOpen: true,
@@ -95,9 +96,9 @@ describe("persisted UI state", () => {
     expect(state.current.view.granularity).toBe("file");
     expect(state.current.view.treeBy).toBe("directory");
     expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);
-    expect(state.current.view.mode).toBe("focus");
+    expect(state.current.view.mode).toBe("unlock");
     expect(state.current.view.overlay).toBe("fragility");
-    expect(state.current.view.focusArmed).toBe(true);
+    expect(state.current.view.focusArmed).toBe(false);
     expect(state.current.ui.detailMode).toBe("preview");
     expect(state.current.ui.mdPage).toBe(3);
     expect(state.current.ui.mdPageSize).toBeNull();

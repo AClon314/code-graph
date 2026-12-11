@@ -74,7 +74,7 @@ function resetProjectionState({ state, resetNavigationPath, resetFocus }: Projec
   state.current.selection.node = null;
   state.current.detail.symbol = null;
   state.current.detail.error = "";
-  state.current.view.mode = "full";
+  state.current.view.mode = "unlock";
   state.current.view.focusArmed = false;
   state.current.view.lockAnchorId = undefined;
   resetNavigationPath();
@@ -107,7 +107,7 @@ function lockGraphAt({ state, reloadGraph }: ReloadContext, anchor: string): voi
 }
 
 function changeViewMode({ state, reloadGraph }: ReloadContext, value: string): void {
-  if (value !== "full" && value !== "focus" && value !== "lock") return;
+  if (value !== "unlock" && value !== "lock") return;
   const next = setViewMode(state.current.view, value as ViewMode, state.current.selection.id);
   if (next === state.current.view) return;
   const enteringLock = next.mode === "lock" && state.current.view.mode !== "lock";
@@ -126,7 +126,7 @@ function leaveLockForPath({ state }: StateContext): void {
   });
   if (!mode) return;
   state.current.view.mode = mode;
-  state.current.view.focusArmed = mode === "focus";
+  state.current.view.focusArmed = mode === "unlock" && Boolean(state.setup.entry.trim());
   state.current.view.lockAnchorId = undefined;
   syncGraphUrl(state);
 }

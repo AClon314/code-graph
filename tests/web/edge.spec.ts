@@ -8,18 +8,14 @@ test("clicking an edge highlights only that edge", async ({ page }, testInfo) =>
   await timed(testInfo, "load graph", 4_000, async () => {
     await page.goto("/?path=demo//src/features.ts%23useAlias");
     await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
-    // Synthetic click on empty SVG clears the URL-selected node and exposes
-    // the batched edge layer.
-    await page.locator(".graph-svg").dispatchEvent("click");
-    await expect(page.locator(".code-graph-edge-batch").first()).toBeAttached();
+    await expect(page.locator(".code-graph-edge[data-edge-id]").first()).toBeAttached();
   });
 
-  const batch = page.locator(".code-graph-edge-batch").first();
+  const batch = page.locator(".code-graph-edge[data-edge-id]").first();
   const point = await batch.evaluate((element) => {
-    // The first subpath starts with M x y and continues with L x y.
-    const values = (element.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-    const mid = new DOMPoint((values[0] + values[2]) / 2, (values[1] + values[3]) / 2);
-    const screen = mid.matrixTransform((element as SVGPathElement).getScreenCTM()!);
+    const path = element as SVGPathElement;
+    const mid = path.getPointAtLength(path.getTotalLength() / 2);
+    const screen = mid.matrixTransform(path.getScreenCTM()!);
     return { x: screen.x, y: screen.y };
   });
 

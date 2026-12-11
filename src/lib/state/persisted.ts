@@ -16,10 +16,10 @@ import type { MetricOverlay } from "../graph/metrics";
 import type { GraphUiState } from "./code-graph";
 
 export const UI_STATE_STORAGE_KEY = "ui-state";
-export const UI_STATE_VERSION = 2;
+export const UI_STATE_VERSION = 3;
 
 export interface PersistedUiState {
-  version: 2;
+  version: 3;
   path: string;
   source: SourceKind;
   backend: GraphBackend;
@@ -32,7 +32,7 @@ export interface PersistedUiState {
     treeBy: GraphTreeBy;
     hiddenLabels: string[];
     collapsedFolders: string[];
-    /** Lock is runtime-only; storage always receives full or focus. */
+    /** Lock is runtime-only; storage always receives unlock. */
     mode: ViewMode;
     overlay: MetricOverlay;
   };
@@ -54,7 +54,7 @@ const LAYOUTS: readonly LayoutAlgorithm[] = ["layered", "force", "grid"];
 const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
 const GRANULARITIES: readonly GraphGranularity[] = ["symbol", "file"];
 const TREE_BYS: readonly GraphTreeBy[] = ["none", "directory"];
-const VIEW_MODES: readonly ViewMode[] = ["full", "focus"];
+const VIEW_MODES: readonly ViewMode[] = ["unlock"];
 const METRIC_OVERLAYS: readonly MetricOverlay[] = ["none", "traffic", "fragility", "risk"];
 const SOURCES: readonly SourceKind[] = ["computed", "cbm"];
 const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
@@ -120,7 +120,7 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
       hiddenLabels: state.current.view.hiddenLabels,
       collapsedFolders: state.current.view.collapsedFolders,
       overlay: state.current.view.overlay,
-      mode: state.current.view.mode === "lock" ? "focus" : state.current.view.mode,
+      mode: "unlock",
     },
     ui: {
       setupOpen: state.current.ui.setupOpen,
@@ -156,7 +156,7 @@ export function parseUiState(value: unknown): PersistedUiState | null {
       hiddenLabels: strings(view.hiddenLabels),
       collapsedFolders: strings(view.collapsedFolders),
       overlay: oneOf(view.overlay, METRIC_OVERLAYS, "none"),
-      mode: oneOf(view.mode, VIEW_MODES, "full"),
+      mode: oneOf(view.mode, VIEW_MODES, "unlock"),
     },
     ui: {
       setupOpen: bool(ui.setupOpen, false),
@@ -176,8 +176,8 @@ export function parseUiState(value: unknown): PersistedUiState | null {
 export function restoreUiState(state: GraphUiState, stored: PersistedUiState): void {
   state.setup.source = stored.source;
   state.setup.backend = stored.backend;
-  state.current.view.mode = stored.view.mode;
-  state.current.view.focusArmed = stored.view.mode === "focus";
+  state.current.view.mode = "unlock";
+  state.current.view.focusArmed = false;
   state.current.view.lockAnchorId = undefined;
   Object.assign(state.current.view, {
     depth: stored.view.depth,

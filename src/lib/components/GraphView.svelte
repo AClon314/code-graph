@@ -23,6 +23,7 @@
     selectionRelation,
   } from "../graph/selection";
   import { edgeBatchMode, nearestEdge, partitionEdges } from "../graph/edge-layer";
+  import { clickEdge, revealedEndpoint } from "../graph/interaction";
   import {
     CARD_HARD_LIMIT,
     budgetCards,
@@ -88,7 +89,7 @@
     selectedId = "",
     layoutAlgorithm = "layered",
     searchHits = new Set<string>(),
-    viewMode = "full",
+    viewMode = "unlock",
     focusArmed = false,
     lockAnchorId = "",
     focusEpoch = 0,
@@ -128,7 +129,7 @@
   // Focus mode re-layouts only the selected connected component. Keeping this
   // as a derived snapshot means the full graph is still available for undo.
   const focusId = $derived(
-    viewMode === "focus" && focusArmed ? selectedId : lockAnchorId,
+    viewMode === "lock" ? lockAnchorId : focusArmed ? selectedId : "",
   );
   let cachedFocusSource: GraphViewData | null = null;
   let cachedFocusId = "";
@@ -156,9 +157,7 @@
       : data,
   );
   const displayData = $derived.by(() =>
-    focusId && (viewMode === "focus" || viewMode === "lock")
-      ? focusedData(baseData)
-      : baseData,
+    focusId ? focusedData(baseData) : baseData,
   );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const edgeById = $derived(new Map(displayData.edges.map((edge) => [edge.id, edge])));
@@ -230,10 +229,11 @@
     layoutError = "";
     onlayoutstatus?.(true);
 
-    // In full mode the whole repository should be usable immediately. Paint a
-    // deterministic grid, then replace it with the selected ELK algorithm when
-    // the worker finishes. Focus/lock keep the blocking layout contour.
-    const progressive = viewMode === "full" && !current.compound && current.nodes.length > 0;
+    // In the unlocked root the whole repository should be usable immediately.
+    // Paint a deterministic grid, then replace it with the selected ELK
+    // algorithm when the worker finishes. Focus/lock keep blocking layout.
+    const progressive =
+      viewMode === "unlock" && !focusArmed && !current.compound && current.nodes.length > 0;
     if (progressive) layout = gridLayout(current.nodes, current.edges);
     else layout = null;
 
@@ -513,13 +513,13 @@
       dragged = false;
       return;
     }
-    const wasActive = selectedEdgeId === edge.id;
-    selectedEdgeId = edge.id;
+    const activation = clickEdge(selectedEdgeId, edge.id);
+    selectedEdgeId = activation.selectedEdgeId;
 
     // First click only activates the edge. Re-clicking the already active edge
     // keeps the original reveal behavior: centre a missing endpoint without
     // changing the zoom level.
-    if (!wasActive) return;
+    if (!activation.reveal) return;
     const source = layout?.nodes.find((node) => node.id === edge.source);
     const target = layout?.nodes.find((node) => node.id === edge.target);
     if (!source || !target) return;
@@ -529,7 +529,7 @@
     };
     const reveal = edgeRevealTarget(source, target, zoomTransform(svgEl), viewport);
     if (!reveal) return;
-    const focusId = reveal === "source" ? edge.source : edge.target;
+    const focusId = revealedEndpoint(edge, reveal);
     const focus = nodeById.get(focusId);
     if (!focus) return;
     focusNode(focusId);
@@ -651,7 +651,7 @@
     class:has-search-hits={searchHits.size > 0}
     class:has-selection={hasSelection}
     class="graph-svg code-graph-view"
-    class:is-focus-only={viewMode === "focus"}
+    class:is-focus-only={viewMode === "unlock" && focusArmed}
     class:is-locked={viewMode === "lock"}
     class:is-file-level={displayData.fileLevel}
     role="group"

@@ -80,9 +80,11 @@ test("depth and direction reload through the injected graph loader", async () =>
 test("projection reset clears selection and calls navigation/focus resets", () => {
   const { state, controls } = setup();
   state.current.selection.id = "a";
-  state.current.view.mode = "focus";
+  state.current.view.mode = "unlock";
+  state.current.view.focusArmed = true;
   controls.changeGranularity("file");
   expect(state.current.selection.id).toBe("");
-  expect(state.current.view.mode as string).toBe("full");
+  expect(state.current.view.mode as string).toBe("unlock");
+  expect(state.current.view.focusArmed).toBe(false);
   expect(state.current.graph?.nodes.length).toBeGreaterThan(0);
 });

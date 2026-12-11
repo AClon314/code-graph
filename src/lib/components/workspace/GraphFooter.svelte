@@ -30,7 +30,6 @@
     renderer: GraphRenderer;
     viewMode: ViewMode;
     overlay: MetricOverlay;
-    lockPending: boolean;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
     labels: string[];
@@ -73,7 +72,6 @@
     renderer,
     viewMode,
     overlay,
-    lockPending,
     granularity,
     treeBy,
     labels,
@@ -167,11 +165,7 @@
     {/if}
     {#if graph}
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-      {#if lockPending}
-        <span class="badge">lock pending</span>
-      {:else if viewMode !== "full"}
-        <span class="badge">{viewMode === "lock" ? "locked" : "focus"}</span>
-      {/if}
+      <span class="badge">{viewMode === "lock" ? "locked" : "unlocked"}</span>
     {:else}
       <span>No graph</span>
     {/if}

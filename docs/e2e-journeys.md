@@ -10,7 +10,7 @@ not pin internal states such as `lock pending`.
 | ID | Goal | Start → actions → outcome | Automated where |
 |---|---|---|---|
 | J1 | Fix one area of the call graph while reading it | Full graph → select a node → lock → click another node: the graph skeleton stays the same and only detail/highlight changes | `tests/web/focus.spec.ts` |
-| J2 | Return to the same reading context after a refresh | Lock/focus → reload: graph is still local, depth/layout/tree/filter preferences survive | `tests/web/focus.spec.ts`, `tests/web/preferences.spec.ts` |
+| J2 | Return to the same reading context after a refresh | Lock/unlock → reload: graph is still local, depth/layout/tree/filter preferences survive | `tests/web/focus.spec.ts`, `tests/web/preferences.spec.ts` |
 | J3 | Restoring a local view is not slower than opening the full view | Full repository → local/lock → reload: restore stays in the same time order and shows progress rather than a blank screen | performance budget on the same journey; not a hard DOM assertion |
 | J4 | View controls remember each other | Set depth=2 → change layout/direction/nodes/treeBy/filter → focus path-bar then leave: depth remains 2 | `tests/web/preferences.spec.ts` |
 | J5 | Touching the path bar does not rebuild the graph | Load graph → focus path bar without editing → leave: node/edge counts and camera do not change | `SymbolPathField` commit guard + `commitSetupPath` before/after check; extend with a request/load counter when the source is network-backed |
@@ -43,6 +43,6 @@ not pin internal states such as `lock pending`.
   first-paint target; use the performance reporter for that measurement.
 - J5 has no network-backed e2e counter for "same path = no reload".
 - J7 discovery is deliberately not scripted beyond a weak presence check.
-- `lock` is runtime-only; a refresh restores `focus` without the anchor. This
-  is a product decision, not a test assertion. Record it in the lock/focus
+- `lock` is runtime-only; a refresh restores `unlock` without the anchor. This
+  is a product decision, not a test assertion. Record it in the lock/unlock
   semantics table before changing it.

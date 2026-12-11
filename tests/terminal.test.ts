@@ -37,3 +37,25 @@ test("terminal canvas keeps node boxes inside the canvas", async () => {
     expect(node.y + node.height).toBeLessThanOrEqual(canvas.height);
   }
 });
+
+test("large graphs use a bounded compact grid", async () => {
+  const nodes = Array.from({ length: 600 }, (_, index) => ({
+    id: `n${index}`,
+    label: "Function",
+    name: `fn${index}`,
+    qualifiedName: `pkg.fn${index}`,
+    filePath: "src/large.ts",
+    startLine: index + 1,
+  }));
+  const canvas = await buildTerminalCanvas({
+    root: "",
+    nodes,
+    edges: [],
+    truncated: false,
+  });
+
+  expect(canvas.nodes).toHaveLength(600);
+  expect(canvas.width).toBeLessThan(6_000);
+  expect(canvas.height).toBeLessThan(2_000);
+  expect(canvas.width * canvas.height).toBeLessThan(4_000_000);
+});

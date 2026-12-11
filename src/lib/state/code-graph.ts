@@ -65,11 +65,11 @@ export interface ViewState {
   hiddenLabels: string[];
   /** File-projection folders folded into one container. */
   collapsedFolders: string[];
-  /** full / focus / lock; see graph/view-mode.ts. */
+  /** unlock / lock; see graph/view-mode.ts. */
   mode: ViewMode;
   /** Secondary-analysis overlay; none keeps the plain graph. */
   overlay: MetricOverlay;
-  /** False after lock -> focus until the next node activation. */
+  /** Unlock follows the active node; false shows the whole loaded graph. */
   focusArmed: boolean;
   /** Runtime-only root captured when entering lock. */
   lockAnchorId?: string;
@@ -199,7 +199,7 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         treeBy: "none",
         hiddenLabels: [],
         collapsedFolders: [],
-        mode: "full",
+        mode: "unlock",
         overlay: "none",
         focusArmed: false,
       },

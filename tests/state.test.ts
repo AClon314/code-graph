@@ -3,10 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { createGraphUiState } from "../src/lib/state/code-graph";
 
 describe("JSON-safe graph state", () => {
-  test("defaults to an empty depth and the full graph", () => {
+  test("defaults to an empty depth and the full unlocked graph", () => {
     const state = createGraphUiState();
     expect(state.current.view.depth).toBeNull();
-    expect(state.current.view.mode).toBe("full");
+    expect(state.current.view.mode).toBe("unlock");
+    expect(state.current.view.focusArmed).toBe(false);
   });
 
   test("round-trips through JSON without losing the low-frequency fields", () => {

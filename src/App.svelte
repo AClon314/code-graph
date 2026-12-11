@@ -62,12 +62,7 @@
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
   import { parseGraphPath } from "./lib/graph/url-state";
-  import {
-    activateViewNode,
-    canLock,
-    isFocusPending,
-    isLockPending,
-  } from "./lib/graph/view-mode";
+  import { canLock } from "./lib/graph/view-mode";
   import {
     createUiStatePersistence,
     loadPersistedUiState,
@@ -177,8 +172,7 @@
   ));
 
   const lockAvailable = $derived(
-    codeGraph.current.view.mode === "lock" ||
-      canLock(codeGraph.current.view, codeGraph.current.selection.id),
+    canLock(codeGraph.current.view, codeGraph.current.selection.id),
   );
   const searchHits = $derived(graphSearchHits(codeGraph.current.graph, codeGraph.current.ui.search));
   const searchResults = $derived(graphSearchResultNodes(codeGraph.current.graph, searchHits));
@@ -213,7 +207,6 @@
   const {
     reproject,
     changeViewMode,
-    lockGraphAt,
     leaveLockForPath,
     changeGranularity,
     changeTreeBy,
@@ -411,7 +404,8 @@
     }
     codeGraph.setup.entry = resolved.qualifiedName;
     codeGraph.setup.path = pathForCandidate(resolved, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    leaveLockForPath();
+    if (codeGraph.current.view.mode === "lock") leaveLockForPath();
+    else codeGraph.current.view.focusArmed = true;
     codeGraph.current.ui.inspectorOpen = true;
     syncGraphUrl(codeGraph);
     void load();
@@ -436,6 +430,23 @@
     codeGraph.current.detail.symbol = null;
     codeGraph.current.detail.error = "";
     codeGraph.current.ui.inspectorOpen = false;
+
+    // Unlock without an active node is the full graph. Clear the focused
+    // symbol path and, if the current graph was a neighborhood, reload the
+    // project root. A repository graph already contains the full view.
+    if (codeGraph.current.view.mode === "unlock") {
+      const wasFocused = codeGraph.current.view.focusArmed;
+      codeGraph.current.view.focusArmed = false;
+      codeGraph.setup.path = codeGraph.setup.project
+        ? `${codeGraph.setup.project}//`
+        : codeGraph.setup.workspaceRoot;
+      if (wasFocused && codeGraph.setup.entry.trim()) {
+        codeGraph.setup.entry = "";
+        syncGraphUrl(codeGraph);
+        void load();
+        return;
+      }
+    }
     syncGraphUrl(codeGraph);
   }
 
@@ -444,25 +455,17 @@
     options: { preservePath?: boolean } = {},
   ): Promise<void> {
     if (!options.preservePath) navigationPath = [node.id];
-    const pendingLock = isLockPending(codeGraph.current.view);
     const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
-    // A node selected in the full repository view is a focus target, not a
-    // new BFS root; keep reload on the whole repository until the path bar
-    // explicitly enters a symbol.
-    if ((!locked || pendingLock) && !codeGraph.current.graph?.repository) {
-      codeGraph.setup.entry = node.qualifiedName || node.id;
-    }
-    if (!locked || pendingLock) {
+    // A node selected in the repository view is a focus target, not a new BFS
+    // root; keep reload on the repository until the path bar enters a symbol.
+    if (!locked) {
+      if (!codeGraph.current.graph?.repository) {
+        codeGraph.setup.entry = node.qualifiedName || node.id;
+      }
       codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-    }
-    if (pendingLock) {
-      codeGraph.current.view.lockAnchorId = activateViewNode(codeGraph.current.view, node.id).lockAnchorId;
-      lockGraphAt(node.id);
-    } else if (isFocusPending(codeGraph.current.view)) {
-      codeGraph.current.view.focusArmed = activateViewNode(codeGraph.current.view, node.id).focusArmed;
-      focusEpoch += 1;
+      codeGraph.current.view.focusArmed = true;
     }
     syncGraphUrl(codeGraph);
     if (codeGraph.current.ui.inspectorOpen) {
@@ -526,12 +529,15 @@
       },
     );
     if (error) {
-      // Rejected paths keep lock and its graph; do not fall back to full.
+      // Rejected paths keep lock and its graph.
       codeGraph.current.status.error = error;
       return error;
     }
     const after = `${codeGraph.setup.project}\u0000${codeGraph.setup.entry}\u0000${codeGraph.setup.path}`;
     if (wasLocked && before !== after) leaveLockForPath();
+    else if (codeGraph.current.view.mode === "unlock") {
+      codeGraph.current.view.focusArmed = Boolean(codeGraph.setup.entry.trim());
+    }
     return null;
   }
 
@@ -870,7 +876,6 @@
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
         overlay={codeGraph.current.view.overlay}
-        lockPending={isLockPending(codeGraph.current.view)}
         treeBy={codeGraph.current.view.treeBy}
         granularity={codeGraph.current.view.granularity}
         labels={availableLabels}

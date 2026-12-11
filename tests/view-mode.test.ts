@@ -2,76 +2,65 @@ import { describe, expect, test } from "bun:test";
 
 import {
   activateViewNode,
+  anchorForLock,
   canLock,
   graphRootForMode,
   initialViewMode,
-  isFocusPending,
-  isLockPending,
   modeForPath,
   setViewMode,
 } from "../src/lib/graph/view-mode";
 
-describe("focus view mode", () => {
-  test("migrates focusOnly-style booleans", () => {
-    expect(initialViewMode(false)).toEqual({ mode: "full", focusArmed: false });
-    expect(initialViewMode(true)).toEqual({ mode: "focus", focusArmed: true });
+describe("lock/unlock view mode", () => {
+  test("unlock starts either full or focused on an active node", () => {
+    expect(initialViewMode(false)).toEqual({ mode: "unlock", focusArmed: false });
+    expect(initialViewMode(true)).toEqual({ mode: "unlock", focusArmed: true });
   });
 
-  test("locks from focus immediately and from full after the next click", () => {
-    const focus = initialViewMode(true);
-    expect(canLock(focus, "a")).toBe(true);
-    expect(setViewMode(focus, "lock", "a")).toEqual({
+  test("lock requires an active node and captures its anchor", () => {
+    const unlock = initialViewMode(true);
+    expect(canLock(unlock, "")).toBe(false);
+    expect(canLock(unlock, "a")).toBe(true);
+    expect(anchorForLock(unlock, "a")).toBe("a");
+    expect(setViewMode(unlock, "lock", "a")).toEqual({
       mode: "lock",
       focusArmed: false,
       lockAnchorId: "a",
     });
+    expect(setViewMode(unlock, "lock", "")).toEqual(unlock);
+  });
 
-    const pending = setViewMode(initialViewMode(false), "lock", "a");
-    expect(pending).toEqual({ mode: "lock", focusArmed: false });
-    expect(isLockPending(pending)).toBe(true);
-    expect(activateViewNode(pending, "b")).toEqual({
-      mode: "lock",
+  test("unlock follows the active node and drops the lock anchor", () => {
+    const locked = setViewMode(initialViewMode(true), "lock", "a");
+    expect(setViewMode(locked, "unlock", "b")).toEqual({
+      mode: "unlock",
+      focusArmed: true,
+    });
+    expect(setViewMode(locked, "unlock", "")).toEqual({
+      mode: "unlock",
       focusArmed: false,
-      lockAnchorId: "b",
     });
   });
 
-  test("lock -> focus is pending and the next activation arms it", () => {
-    const locked = setViewMode(initialViewMode(true), "lock", "a");
-    const pending = setViewMode(locked, "focus", "b");
-    expect(pending).toEqual({
-      mode: "focus",
-      focusArmed: false,
-      lockAnchorId: "a",
+  test("activation arms unlock but never moves a lock anchor", () => {
+    const unlocked = initialViewMode(false);
+    expect(activateViewNode(unlocked, "a")).toEqual({
+      mode: "unlock",
+      focusArmed: true,
     });
-    expect(isFocusPending(pending)).toBe(true);
-
-    const armed = activateViewNode(pending, "b");
-    expect(armed.focusArmed).toBe(true);
-    expect(isFocusPending(armed)).toBe(false);
-    expect(setViewMode(armed, "lock", "b").lockAnchorId).toBe("b");
-  });
-
-  test("pending focus can re-lock without recalculating", () => {
     const locked = setViewMode(initialViewMode(true), "lock", "a");
-    const pending = setViewMode(locked, "focus");
-    expect(setViewMode(pending, "lock")).toEqual(locked);
+    expect(activateViewNode(locked, "b")).toEqual(locked);
   });
 
-  test("graph root follows the anchor in lock/pending and the active node in focus", () => {
+  test("graph root follows the lock anchor or the armed selection", () => {
     const locked = setViewMode(initialViewMode(true), "lock", "a");
     expect(graphRootForMode(locked, "b")).toBe("a");
-
-    const pending = setViewMode(locked, "focus");
-    expect(graphRootForMode(pending, "b")).toBe("a");
-    expect(graphRootForMode({ mode: "lock", focusArmed: false }, "b")).toBeNull();
-    expect(graphRootForMode(activateViewNode(pending, "b"), "b")).toBe("b");
     expect(graphRootForMode(initialViewMode(false), "b")).toBeNull();
+    expect(graphRootForMode(initialViewMode(true), "b")).toBe("b");
   });
 
-  test("path resolution falls back from focus to full, and stays put on invalid projects", () => {
-    expect(modeForPath({ nodeExists: true, projectExists: true })).toBe("focus");
-    expect(modeForPath({ nodeExists: false, projectExists: true })).toBe("full");
+  test("any valid project path leaves lock for unlock", () => {
+    expect(modeForPath({ nodeExists: true, projectExists: true })).toBe("unlock");
+    expect(modeForPath({ nodeExists: false, projectExists: true })).toBe("unlock");
     expect(modeForPath({ nodeExists: false, projectExists: false })).toBeNull();
   });
 });

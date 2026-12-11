@@ -135,7 +135,7 @@
     </select>
   </label>
   <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Full, focus on the selected paths, or lock the current anchor">
+  <label class="view-control" title="Follow the active node, or lock the current anchor">
     <span>mode</span>
     <select
       class="mode-select"
@@ -143,8 +143,7 @@
       aria-label="View mode"
       onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
     >
-      <option value="full">full</option>
-      <option value="focus">focus</option>
+      <option value="unlock">unlock</option>
       <option value="lock" disabled={!lockAvailable}>lock</option>
     </select>
   </label>

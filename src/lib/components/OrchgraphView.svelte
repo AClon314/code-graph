@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { TerminalCanvas } from "orchgraph";
 
-  import { buildTerminalCanvas, TerminalCanvasTooLargeError } from "../graph/terminal";
+  import { buildTerminalCanvas } from "../graph/terminal";
   import { ELK_WORKER_URL } from "../graph/layout-worker";
   import { focusSubgraph } from "../graph/selection";
   import type { GraphViewData, GraphViewNode } from "../graph/types";
@@ -26,7 +26,7 @@
     data,
     selectedId = "",
     searchHits = new Set<string>(),
-    viewMode = "full",
+    viewMode = "unlock",
     focusArmed = false,
     lockAnchorId = "",
     focusEpoch = 0,
@@ -40,13 +40,12 @@
   let pre = $state<HTMLPreElement | null>(null);
   let canvas = $state<TerminalCanvas | null>(null);
   let layoutError = $state("");
-  let layoutNotice = $state("");
   let scale = $state(1);
   let offsetX = $state(0);
   let offsetY = $state(0);
 
   const focusId = $derived(
-    viewMode === "focus" && focusArmed ? selectedId : lockAnchorId,
+    viewMode === "lock" ? lockAnchorId : focusArmed ? selectedId : "",
   );
   let cachedFocusSource: GraphViewData | null = null;
   let cachedFocusId = "";
@@ -69,9 +68,7 @@
     return cachedFocusData;
   }
   const displayData = $derived.by(() =>
-    focusId && (viewMode === "focus" || viewMode === "lock")
-      ? focusedData(data)
-      : data,
+    focusId ? focusedData(data) : data,
   );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const lineHeight = 1;
@@ -81,7 +78,6 @@
     let cancelled = false;
     canvas = null;
     layoutError = "";
-    layoutNotice = "";
     onlayoutstatus?.(true);
 
     void buildTerminalCanvas(current, { workerUrl: ELK_WORKER_URL })
@@ -91,11 +87,7 @@
       .catch((cause: unknown) => {
         if (cancelled) return;
         canvas = null;
-        if (cause instanceof TerminalCanvasTooLargeError) {
-          layoutNotice = cause.message;
-        } else {
-          layoutError = cause instanceof Error ? cause.message : String(cause);
-        }
+        layoutError = cause instanceof Error ? cause.message : String(cause);
       })
       .finally(() => {
         if (!cancelled) onlayoutstatus?.(false);
@@ -159,6 +151,31 @@
     offsetY = 0;
   }
 
+  /** Center a terminal node without changing the zoom scale. */
+  export function focusNode(id: string): void {
+    if (!host || !pre || !canvas) return;
+    const node = canvas.nodes.find((candidate) => candidate.id === id);
+    if (!node) return;
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    const artWidth = pre.offsetWidth;
+    const artHeight = pre.offsetHeight;
+    if (width <= 0 || height <= 0 || artWidth <= 0 || artHeight <= 0) return;
+    const centerX = ((node.x + node.width / 2) / canvas.width) * artWidth;
+    const centerY = ((node.y + node.height / 2) / canvas.height) * artHeight;
+    offsetX = width / 2 - centerX * scale;
+    offsetY = height / 2 - centerY * scale;
+  }
+
+  export function panScreen(dx: number, dy: number): void {
+    offsetX += dx;
+    offsetY += dy;
+  }
+
+  export function zoomBy(factor: number): void {
+    scale = Math.min(4, Math.max(0.1, scale * factor));
+  }
+
   function onWheel(event: WheelEvent): void {
     event.preventDefault();
     const step = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
@@ -203,7 +220,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="graph-board terminal-board code-graph-view"
-  class:is-focus-only={viewMode === "focus"}
+  class:is-focus-only={viewMode === "unlock" && focusArmed}
   class:is-locked={viewMode === "lock"}
   bind:this={host}
   onwheel={onWheel}
@@ -237,8 +254,6 @@
     </div>
   {:else if layoutError}
     <p class="graph-overlay error compact">Layout failed: {layoutError}</p>
-  {:else if layoutNotice}
-    <p class="graph-overlay compact" role="status">{layoutNotice}</p>
   {:else}
     <p class="graph-overlay">Laying out graph…</p>
   {/if}

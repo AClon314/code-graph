@@ -3,9 +3,10 @@
 The graph has two kinds of expensive work and they need different cancellation
 mechanisms.
 
-## Full mode: grid first, algorithm second
+## Unlocked root: grid first, algorithm second
 
-In `viewMode=full`, `GraphView` paints a deterministic `gridLayout()` immediately.
+In `viewMode=unlock` with no active node, `GraphView` paints a deterministic
+`gridLayout()` immediately.
 The selected `layered` / `force` layout then runs asynchronously and replaces the
 grid when it finishes. This keeps the full repository usable while ELK is busy
 and avoids a blank canvas. `layout=grid` skips the second step.
@@ -33,7 +34,9 @@ unoptimized WASM glue and `?url` asset, then speaks the same tiny `elk-api`
 worker protocol. The web `OrchgraphView` passes the same URL; its direct browser
 WASM path would resolve through Vite's optimized dependency URL and receive
 `index.html` instead of the binary. Node/TUI omit `workerUrl` and use the
-package's native addon (or Node WASM fallback).
+package's native addon (or Node WASM fallback). Terminal layouts above 500
+nodes use a bounded grid instead of a very wide layered strip, so the full
+repository can still be painted as character art.
 
 This is multi-threading for CPU work. Async alone cannot interrupt a running
 layout traversal; `AbortSignal` without a worker only ignores the final result.

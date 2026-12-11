@@ -33,21 +33,6 @@ const MIN_NODE_WIDTH = 14;
 const DEFAULT_MAX_NODE_WIDTH = 48;
 const MIN_SPACING = 2;
 const MAX_SPACING = 20;
-/** A terminal canvas is a real character grid; beyond this it cannot paint. */
-const MAX_TERMINAL_CELLS = 4_000_000;
-
-export class TerminalCanvasTooLargeError extends Error {
-  constructor(
-    readonly width: number,
-    readonly height: number,
-    readonly nodes: number,
-  ) {
-    super(
-      `Terminal view supports focused graphs; this graph needs ${width}×${height} cells (${nodes} nodes). Use focus/lock or the D3 renderer.`,
-    );
-    this.name = "TerminalCanvasTooLargeError";
-  }
-}
 
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -196,6 +181,61 @@ function geometryFromElk(layout: ElkNode): GraphGeometry {
   };
 }
 
+/** Compact overview for very large graphs: bounded grid, orthogonal edges. */
+function layoutTerminalGrid(
+  graph: GraphDocument,
+  spacing: number,
+  maxNodeWidth: number,
+): GraphGeometry {
+  const sizes = graph.nodes.map((node) => layoutNodeText(node, maxNodeWidth));
+  const columns = Math.max(1, Math.ceil(Math.sqrt(graph.nodes.length * 1.15)));
+  const cellWidth = Math.max(4, ...sizes.map((size) => size.width)) + Math.max(1, spacing);
+  const cellHeight = Math.max(4, ...sizes.map((size) => size.height)) + Math.max(1, spacing);
+  const positions = new Map<
+    string,
+    { id: string; x: number; y: number; width: number; height: number }
+  >();
+  graph.nodes.forEach((node, index) => {
+    const size = sizes[index];
+    if (!size) return;
+    positions.set(node.id, {
+      id: node.id,
+      x: (index % columns) * cellWidth,
+      y: Math.floor(index / columns) * cellHeight,
+      width: size.width,
+      height: size.height,
+    });
+  });
+  const edgeIds = resolveEdgeIds(graph.edges);
+  const edges: GraphGeometry["edges"] = [];
+  graph.edges.forEach((edge, index) => {
+    const source = positions.get(edge.source);
+    const target = positions.get(edge.target);
+    if (!source || !target) return;
+    const start = {
+      x: Math.floor(source.x + source.width / 2),
+      y: source.y + source.height - 1,
+    };
+    const end = {
+      x: Math.floor(target.x + target.width / 2),
+      y: target.y,
+    };
+    const middleY = Math.floor((start.y + end.y) / 2);
+    edges.push({
+      id: edgeIds[index] ?? `edge:${index}`,
+      sections: [[start, { x: start.x, y: middleY }, { x: end.x, y: middleY }, end]],
+      labels: [],
+    });
+  });
+  const rows = Math.ceil(graph.nodes.length / columns);
+  return {
+    width: columns * cellWidth + Math.max(1, spacing),
+    height: rows * cellHeight + Math.max(1, spacing),
+    nodes: [...positions.values()],
+    edges,
+  };
+}
+
 async function layoutTerminalGeometry(
   graph: GraphDocument,
   direction: GraphDirection,
@@ -204,6 +244,11 @@ async function layoutTerminalGeometry(
   workerUrl = "",
 ): Promise<GraphGeometry> {
   const edgeIds = resolveEdgeIds(graph.edges);
+  // Full repository graphs can be thousands of nodes. Layered ELK makes a very
+  // wide strip there; a bounded grid keeps both axes paintable. Small focused
+  // graphs keep the familiar layered contour.
+  const compact = graph.nodes.length > 500;
+  if (compact) return layoutTerminalGrid(graph, spacing, maxNodeWidth);
   const elkGraph: ElkNode = {
     id: graph.id ?? "orchgraph",
     layoutOptions: {
@@ -263,9 +308,6 @@ async function layoutTerminalGeometry(
 function renderCanvas(graph: GraphDocument, layout: GraphGeometry): TerminalCanvas {
   const width = Math.max(1, layout.width + 2);
   const height = Math.max(1, layout.height + 2);
-  if (width * height > MAX_TERMINAL_CELLS) {
-    throw new TerminalCanvasTooLargeError(width, height, graph.nodes.length);
-  }
   const cells = Array.from({ length: height }, () => Array.from({ length: width }, () => " "));
   const put = (x: number, y: number, value: string): void => {
     if (y < 0 || y >= height || x < 0 || x >= width) return;

@@ -119,6 +119,9 @@ export class GraphLoader {
     state.setup.refProject = state.setup.project;
 
     const entry = state.setup.entry.trim();
+    if (state.current.view.mode === "unlock") {
+      state.current.view.focusArmed = Boolean(entry);
+    }
     if (!entry) {
       state.current.load.symbol = false;
       state.current.detail.symbol = null;
@@ -216,6 +219,7 @@ export class GraphLoader {
     const id = ++this.graphRequestId;
     if (state.current.view.granularity !== "file") setPathToWorkspaceRoot(state);
     state.current.load.graph = true;
+    if (state.current.view.mode === "unlock") state.current.view.focusArmed = false;
     state.current.status.graphError = "";
     state.current.status.graphFix = null;
     state.current.status.error = "";

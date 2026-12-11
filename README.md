@@ -58,15 +58,13 @@ default and may be open together. Loading is never modal.
 The footer has one `mode` select:
 
 ```text
-full   full graph; selection only affects detail/highlight
-focus  selected node's caller/callee region; changes with selection
-lock   anchor the current focus region; selection changes do not re-root it
+unlock  follow the active node; no active node shows the loaded graph (root/full)
+lock    anchor the active node; selection changes do not re-root the graph
 ```
 
-`lock → focus` is deliberately lazy: it does not re-layout until the next node
-activation, so a stray click cannot rebuild the graph. From `full`, choosing
-`lock` arms a pending lock; the next node click becomes the anchor. `full/focus`
-persist; `lock` is runtime-only.
+`lock` is runtime-only. `unlock` is the old focus mode, and the root/full view
+is just unlock with no active node: clear the selection or enter
+`projectName//` in the path bar. There is no separate `full` mode.
 
 ### Tree by
 
@@ -127,8 +125,8 @@ qualified names and `#id` remain accepted. See
   Camera movement is bounded by the node bbox expanded 100% on each side.
 - D3 supports ELK **layered**, **force** and **grid**; depth is any positive
   integer, or empty for the full reachable graph (bounded by the 500-node
-  safety budget). Full mode paints a grid first, then replaces it with the
-  selected ELK result from a cancellable Rust/WASM Web Worker. VS Code uses the
+  safety budget). The unlocked root paints a grid first, then replaces it with
+  the selected ELK result from a cancellable Rust/WASM Web Worker. VS Code uses the
   bundled JS fallback because its webview assets are cross-origin. See
   [`docs/layout-pipeline.md`](docs/layout-pipeline.md).
 - Full repository uses cbm `/api/repository-map`. Every returned semantic node
@@ -267,7 +265,7 @@ bun run tui
 
 Fresh commands: **Open (cbm)**, **Open (SCIP)**, **Set Entry**, **Show Keys**,
 **Toggle Sync On Workspace Change**. In a graph, the first line is the toolbar
-(`[H] Help`, `[E] Entry`, `[R] Reload`, `[C] Close`); `?` shows all keys.
+(`[?] Help`, `[E] Entry`, `[R] Reload`, `[C] Close`); `?` shows all keys.
 See [`docs/tui.md`](docs/tui.md).
 
 ## Development

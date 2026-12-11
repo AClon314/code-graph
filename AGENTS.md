@@ -44,9 +44,9 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
   不引入 `@vscode-elements/elements`。
 - `GraphView` 的相机/缩放状态留在组件内；低频状态才进 `codeGraph`。
 - 复制逻辑：用户有文本选区时 **不要拦截 Ctrl/Cmd+C**，交给浏览器原生复制。
-- `focus` 三态：`full | focus | lock`（见 `src/lib/graph/view-mode.ts`）。
-  `lock` 记录 anchor，不是冻结 layout；换选中节点只更新详情/高亮。
-  `full -> lock` 是 pending：下一次点击节点才设 anchor。
+- view mode 只有 `unlock | lock`（见 `src/lib/graph/view-mode.ts`）。
+  `unlock` 跟随当前 node；无 active node 时显示项目根/全图。`lock` 记录 anchor，
+  不是冻结 layout；换选中节点只更新详情/高亮。`full` 不再是独立模式。
 - repository 默认仍是 **平铺 symbol**；`granularity: file + treeBy: directory` 是可选投影，不要改默认。
   文件投影的文件夹折叠只隐藏后代并 rollup 边，不改变原始图。
 
