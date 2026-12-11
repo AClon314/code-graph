@@ -3,7 +3,7 @@
 These journeys describe what a developer is trying to accomplish, not which
 button or handler implements it. Tests should assert observable outcomes
 (visible graph, stable counts, persisted controls, no loading flash) and should
-not pin internal states such as `lock pending`.
+not pin internal states such as a pending lock.
 
 ## Primary journeys
 
@@ -12,7 +12,7 @@ not pin internal states such as `lock pending`.
 | J1 | Fix one area of the call graph while reading it | Full graph → select a node → lock → click another node: the graph skeleton stays the same and only detail/highlight changes | `tests/web/focus.spec.ts` |
 | J2 | Return to the same reading context after a refresh | Lock/unlock → reload: graph is still local, depth/layout/tree/filter preferences survive | `tests/web/focus.spec.ts`, `tests/web/preferences.spec.ts` |
 | J3 | Restoring a local view is not slower than opening the full view | Full repository → local/lock → reload: restore stays in the same time order and shows progress rather than a blank screen | performance budget on the same journey; not a hard DOM assertion |
-| J4 | View controls remember each other | Set depth=2 → change layout/direction/nodes/treeBy/filter → focus path-bar then leave: depth remains 2 | `tests/web/preferences.spec.ts` |
+| J4 | View controls remember each other | Set depth=2 → change layout/nodes/treeBy/filter → focus path-bar then leave: depth remains 2 | `tests/web/preferences.spec.ts` |
 | J5 | Touching the path bar does not rebuild the graph | Load graph → focus path bar without editing → leave: node/edge counts and camera do not change | `SymbolPathField` commit guard + `commitSetupPath` before/after check; extend with a request/load counter when the source is network-backed |
 | J6 | Path completion is usable on every viewport | Type/chevron completion over the dock and status bar: list is visible, hit-testable, and reopens after Escape | `tests/web/pathbar.spec.ts` |
 | J7 | Discover file/folder views from the overview | First open → find `nodes` and `treeBy` controls → switch to files/folders: file cards and collapsible folders appear | design review; light assertion that the controls exist in the overview state |
@@ -26,7 +26,7 @@ not pin internal states such as `lock pending`.
 - Start from the user's real entry point: URL/overview or a loaded graph, not a
   synthetic state injected through internals.
 - Assert business observables: graph counts, visible nodes/folders, status text,
-  control values, tooltip hit-testing. Avoid asserting `lock pending`,
+  control values, tooltip hit-testing. Avoid asserting a pending lock,
   `focusArmed`, or other state-machine fields directly.
 - A no-op interaction must assert **no observable change**: counts, camera,
   and absence of a loading state. Do not rely only on "handler not called".

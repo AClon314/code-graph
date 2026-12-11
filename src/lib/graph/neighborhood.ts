@@ -14,7 +14,12 @@ export type NeighborhoodDirection = "both" | "callers" | "callees";
 export type NeighborhoodDepth = number | null;
 
 export interface NeighborhoodOptions {
+  /** Total hop limit; null is unlimited. */
   depth?: NeighborhoodDepth;
+  /** Caller-only hop limit; undefined inherits `depth`. */
+  depthCallers?: NeighborhoodDepth;
+  /** Callee-only hop limit; undefined inherits `depth`. */
+  depthCallees?: NeighborhoodDepth;
   direction?: NeighborhoodDirection;
   maxNodes?: number;
   /** Already-fetched root bundle; avoids a redundant /api/symbol request. */
@@ -33,6 +38,8 @@ interface LoadedRecord {
   /** Reference used to fetch the record (`qn` or `#id`). */
   ref: string;
   depth: number;
+  callerHops: number;
+  calleeHops: number;
   bundle: SymbolBundle;
 }
 
@@ -65,6 +72,10 @@ export async function loadNeighborhood(
   options: NeighborhoodOptions = {},
 ): Promise<GraphViewData> {
   const depth = normalizeDepth(options.depth);
+  const callerDepth =
+    options.depthCallers === undefined ? depth : normalizeDepth(options.depthCallers);
+  const calleeDepth =
+    options.depthCallees === undefined ? depth : normalizeDepth(options.depthCallees);
   const direction = options.direction ?? "both";
   const maxNodes = normalizeMaxNodes(options.maxNodes);
   const report = options.onProgress ?? (() => {});
@@ -92,6 +103,21 @@ export async function loadNeighborhood(
   }
 
   const rootRecord = makeRootRecord(root, rootBundle);
+
+  function blockedByDepth(record: LoadedRecord, side: "caller" | "callee"): boolean {
+    if (depth !== null && record.depth >= depth) return true;
+    if (side === "caller" && callerDepth !== null && record.callerHops >= callerDepth) {
+      return true;
+    }
+    if (side === "callee" && calleeDepth !== null && record.calleeHops >= calleeDepth) {
+      return true;
+    }
+    return false;
+  }
+
+  function canFollow(record: LoadedRecord, side: "caller" | "callee"): boolean {
+    return !blockedByDepth(record, side);
+  }
   let fetched = 1;
   let total = Math.max(rootTotal(rootBundle, direction), options.knownTotal ?? 0);
   const nodes = new Map<string, GraphViewNode>();
@@ -110,6 +136,7 @@ export async function loadNeighborhood(
     if (depth !== null && current.depth >= depth) continue;
 
     for (const entry of connectionsFor(current.bundle, direction)) {
+      if (!canFollow(current, entry.side)) continue;
       const connection = entry.connection;
       const ref = connectionRef(connection);
       if (!ref) continue;
@@ -159,6 +186,8 @@ export async function loadNeighborhood(
         id,
         ref,
         depth: current.depth + 1,
+        callerHops: current.callerHops + (entry.side === "caller" ? 1 : 0),
+        calleeHops: current.calleeHops + (entry.side === "callee" ? 1 : 0),
         bundle,
       };
       addRecord(record);
@@ -169,10 +198,10 @@ export async function loadNeighborhood(
 
   // The depth boundary is also a budget. Look at bundles on the last layer:
   // if they still have an unfetched connection, the graph is incomplete.
-  if (!truncated && depth !== null) {
+  if (!truncated && (depth !== null || callerDepth !== null || calleeDepth !== null)) {
     for (const record of records.values()) {
-      if (record.depth !== depth) continue;
       for (const entry of connectionsFor(record.bundle, direction)) {
+        if (!blockedByDepth(record, entry.side)) continue;
         const ref = connectionRef(entry.connection);
         if (ref && ref !== record.id && !records.has(ref)) {
           truncated = true;
@@ -252,6 +281,8 @@ function makeRootRecord(root: string, bundle: SymbolBundle): LoadedRecord {
     id: bundleId(bundle, root),
     ref: root,
     depth: 0,
+    callerHops: 0,
+    calleeHops: 0,
     bundle,
   };
 }

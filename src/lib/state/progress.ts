@@ -27,8 +27,22 @@ export class ProgressController {
     this.timer = setInterval(() => this.refresh(), 250);
   }
 
-  key(project: string, root: string, depth: number | null, direction: string): string {
-    return [project, root, depth ?? "*", direction].join("|");
+  key(
+    project: string,
+    root: string,
+    depth: number | null,
+    direction: string,
+    depthCallers?: number,
+    depthCallees?: number,
+  ): string {
+    return [
+      project,
+      root,
+      depth ?? "*",
+      direction,
+      depthCallers ?? "*",
+      depthCallees ?? "*",
+    ].join("|");
   }
 
   knownTotal(key: string): number | undefined {

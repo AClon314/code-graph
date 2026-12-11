@@ -17,6 +17,8 @@ describe("persisted UI state", () => {
     state.setup.backend = "scip";
     state.setup.path = "p//src/a.ts#Fn";
     state.current.view.depth = 3;
+    state.current.view.depthCallers = 2;
+    state.current.view.depthCallees = 4;
     state.current.view.layout = "force";
     state.current.ui.setupOpen = true;
     state.current.ui.copyMode = "markdown";
@@ -28,6 +30,8 @@ describe("persisted UI state", () => {
     expect(snapshot.source).toBe("cbm");
     expect(snapshot.backend).toBe("scip");
     expect(snapshot.view.depth).toBe(3);
+    expect(snapshot.view.depthCallers).toBe(2);
+    expect(snapshot.view.depthCallees).toBe(4);
     expect(snapshot.view.granularity).toBe("symbol");
     expect(snapshot.view.treeBy).toBe("none");
     expect(snapshot.view.collapsedFolders).toEqual([]);
@@ -39,33 +43,45 @@ describe("persisted UI state", () => {
 
   test("invalid fields fall back instead of breaking startup", () => {
     const parsed = parseUiState({
-      version: 3,
+      version: 4,
       path: null,
       source: "wat",
       backend: "nope",
-      view: { depth: 0, layout: "radial", direction: "sideways", renderer: "canvas" },
+      view: {
+        depth: 0,
+        depthCallers: 0,
+        depthCallees: -1,
+        layout: "radial",
+        direction: "sideways",
+        renderer: "canvas",
+      },
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
     expect(parsed?.view.mode).toBe("unlock");
     expect(parsed?.view.depth).toBeNull();
+    expect(parsed?.view.depthCallers).toBeUndefined();
+    expect(parsed?.view.depthCallees).toBeUndefined();
     expect(parsed?.view.layout).toBe("layered");
     expect(parsed?.ui.setupOpen).toBe(false);
     expect(parsed?.ui.copyMode).toBe("svg");
     expect(parseUiState({ version: 0 })).toBeNull();
     expect(parseUiState({ version: 1 })).toBeNull();
     expect(parseUiState({ version: 2 })).toBeNull();
+    expect(parseUiState({ version: 3 })).toBeNull();
   });
 
   test("restores view/ui but leaves path resolution to the state bridge", () => {
     const state = createGraphUiState();
     state.setup.path = "demo//old.ts#Old";
     restoreUiState(state, {
-      version: 3,
+      version: 4,
       path: "p//src/a.ts#Fn",
       source: "cbm",
       backend: "scip",
       view: {
         depth: 2,
+        depthCallers: 1,
+        depthCallees: 3,
         direction: "callers",
         layout: "force",
         renderer: "orchgraph",
@@ -93,6 +109,8 @@ describe("persisted UI state", () => {
     expect(state.setup.project).toBe("demo");
     expect(state.setup.path).toBe("demo//old.ts#Old");
     expect(state.current.view.direction).toBe("callers");
+    expect(state.current.view.depthCallers).toBe(1);
+    expect(state.current.view.depthCallees).toBe(3);
     expect(state.current.view.granularity).toBe("file");
     expect(state.current.view.treeBy).toBe("directory");
     expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);

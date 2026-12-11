@@ -112,6 +112,28 @@ test("direction callers only walks incoming edges", async () => {
   expect(data.edges.map(edgeKey)).toEqual(["b->a:CALLS"]);
 });
 
+test("caller depth can be narrowed independently of callees", async () => {
+  const source = new FakeSource(graph());
+  const data = await loadNeighborhood(source, "p", "a", {
+    depth: 2,
+    depthCallers: 0,
+  });
+
+  expect(data.nodes.map((node) => node.id).sort()).toEqual(["a", "c", "d"]);
+  expect(data.edges.map(edgeKey).sort()).toEqual(["a->c:CALLS", "c->a:CALLS", "c->d:CALLS"]);
+});
+
+test("callee depth can be narrowed independently of callers", async () => {
+  const source = new FakeSource(graph());
+  const data = await loadNeighborhood(source, "p", "a", {
+    depth: 1,
+    depthCallees: 0,
+  });
+
+  expect(data.nodes.map((node) => node.id).sort()).toEqual(["a", "b"]);
+  expect(data.edges.map(edgeKey)).toEqual(["b->a:CALLS"]);
+});
+
 test("maxNodes stops the budget and marks truncated", async () => {
   const source = new FakeSource(graph());
   const data = await loadNeighborhood(source, "p", "a", {

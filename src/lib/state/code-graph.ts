@@ -53,7 +53,13 @@ export interface SetupState {
 }
 
 export interface ViewState {
+  /** Total hop limit; null is unlimited. */
   depth: Depth;
+  /** Optional caller-only hop limit; undefined inherits depth. */
+  depthCallers?: number;
+  /** Optional callee-only hop limit; undefined inherits depth. */
+  depthCallees?: number;
+  /** Internal direction filter; the merged depth row always loads both. */
   direction: NeighborhoodDirection;
   layout: LayoutAlgorithm;
   renderer: GraphRenderer;

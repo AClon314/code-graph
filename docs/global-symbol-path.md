@@ -103,8 +103,8 @@ are escaped too. The parser also accepts a raw `#` when it receives a search
 string directly (for example from tests), but browsers split it into the
 fragment before the app sees it.
 
-Depth, direction, layout, renderer, panel visibility and copy modes are not in
-the URL. They are remembered per runtime through the host storage API, so a
+Directional depth fields, layout, renderer, panel visibility and copy modes are
+not in the URL. They are remembered per runtime through the host storage API, so a
 browser viewing `computed` and Fresh viewing `cbm` keep independent preferences.
 
 Legacy backend QNs and `#id` entries remain accepted in the path bar for

@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { GraphViewData } from "../../graph/types";
   import type { LoadProgress } from "../../graph/loading";
-  import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { Depth, GraphRenderer, LayoutAlgorithm } from "../../graph/url-state";
   import type { SettingsFix } from "../../settings-fix";
   import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
@@ -25,12 +24,12 @@
     jumpStatus: string;
     jumpError: string;
     depth: Depth;
-    direction: NeighborhoodDirection;
+    depthCallers?: number;
+    depthCallees?: number;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
     overlay: MetricOverlay;
-    lockPending: boolean;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
     labels: string[];
@@ -38,7 +37,8 @@
     treeByAvailable: boolean;
     fixBusy: boolean;
     ondepth: (event: Event) => void;
-    ondirection: (value: string) => void;
+    oncallerdepth: (event: Event) => void;
+    oncalleedepth: (event: Event) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
@@ -67,12 +67,12 @@
     jumpStatus,
     jumpError,
     depth,
-    direction,
+    depthCallers,
+    depthCallees,
     layout,
     renderer,
     viewMode,
     overlay,
-    lockPending,
     granularity,
     treeBy,
     labels,
@@ -80,7 +80,8 @@
     treeByAvailable,
     fixBusy,
     ondepth,
-    ondirection,
+    oncallerdepth,
+    oncalleedepth,
     onlayout,
     onrenderer,
     ongranularity,
@@ -165,11 +166,6 @@
     {/if}
     {#if graph}
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-      {#if lockPending}
-        <span class="badge">lock pending</span>
-      {:else}
-        <span class="badge">{viewMode === "lock" ? "locked" : "unlocked"}</span>
-      {/if}
     {:else}
       <span>No graph</span>
     {/if}
@@ -182,7 +178,8 @@
 
   <GraphViewControls
     {depth}
-    {direction}
+    {depthCallers}
+    {depthCallees}
     {layout}
     {renderer}
     {viewMode}
@@ -193,7 +190,8 @@
     {hiddenLabels}
     {treeByAvailable}
     {ondepth}
-    {ondirection}
+    {oncallerdepth}
+    {oncalleedepth}
     {onlayout}
     {onrenderer}
     {ongranularity}

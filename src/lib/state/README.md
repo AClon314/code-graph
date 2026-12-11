@@ -17,7 +17,7 @@ codeGraph.setup.globalCssPath;
 codeGraph.setup.globalRendererPath;
 codeGraph.current.graph;      // GraphViewData | null
 codeGraph.current.selection;  // { id, node }
-codeGraph.current.view;       // depth, direction, layout, renderer, mode, overlay
+codeGraph.current.view;       // depth (+caller/callee), layout, renderer, mode, overlay
 codeGraph.current.load;       // progress + symbol/graph/layout flags
 codeGraph.current.ui;         // setupOpen, inspectorOpen, searchOpen, search,
                               // copyMode, saveMode, detailMode, mdPage, mdPageSize
@@ -33,7 +33,7 @@ codeGraph.current.ui;         // setupOpen, inspectorOpen, searchOpen, search,
   renderer.
 - `src/lib/state/progress.ts` owns the 250 ms ETA timer and writes only
   `current.load.progress`; the state object itself has no timers.
-- `UI_STATE_VERSION = 3` is the only accepted storage schema. Older snapshots
+- `UI_STATE_VERSION = 4` is the only accepted storage schema. Older snapshots
   are discarded instead of migrated; this is a greenfield project, not a
   compatibility surface.
 - `src/lib/state/url-sync.ts` translates the single `?path=` parameter into the

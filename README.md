@@ -55,27 +55,38 @@ default and may be open together. Loading is never modal.
 
 ### View modes
 
-The footer has one `mode` select:
+The footer has one `mode` toggle button:
 
 ```text
-unlock  follow the active node; no active node shows the loaded graph (root/full)
-lock    anchor the active node; selection changes do not re-root the graph
+🔒  lock    anchor the active node; selection changes do not re-root the graph
+🔓  unlock  follow the active node; no active node shows the loaded graph
 ```
 
-`lock` is runtime-only and always selectable. With no active node it enters
-`lock pending`; the next node click supplies the anchor. `unlock` is the old
-focus mode, and the root/full view is just unlock with no active node: clear
-the selection or enter `projectName//` in the path bar. There is no separate
-`full` mode.
+The button shows the current mode. Locked uses the accent background; the
+unlocked icon is rendered grayscale. `lock` is runtime-only and always
+selectable. With no active node it enters a pending lock; the next node click
+supplies the anchor. `unlock` is the old focus mode, and the root/full view is
+just unlock with no active node: clear the selection or enter `projectName//`
+in the path bar. There is no separate `full` mode and no duplicated lock badge
+in the status text.
 
 ### Tree by
 
-The footer has two independent controls:
+Two-state controls are buttons that show the current state; only the
+multi-state `layout` and `overlay` selectors stay native select elements.
+Active toggles use the theme accent background, inactive toggles use the
+neutral control background.
 
 ```text
-nodes:  symbol | files     what a leaf node represents
-treeBy: none   | folders   whether leaves are grouped by folder path
+nodes:  f() | 📄          symbol leaves or file cards
+treeBy: 📂 (color) | 📂 (gray)  folder containers or flat graph
+render: 📊 D3 | orchgraph
 ```
+
+Depth is one row of three fields: `callees → both → callers`. A blank side
+takes the `both` value as its placeholder; an empty `both` means ∞. The `both`
+field remains the total hop cap, while side fields narrow caller/callee hops
+independently. This replaces the old separate direction selector.
 
 Defaults are `symbol + none` (flat semantic graph). `files + folders` is the
 Code Canvas-style file tree; `files + none` gives flat file cards. Folder `−/+`
@@ -125,9 +136,9 @@ qualified names and `#id` remain accepted. See
 
 - Wheel zooms around the pointer; drag pans; pinch/pan uses D3 touch gestures.
   Camera movement is bounded by the node bbox expanded 100% on each side.
-- D3 supports ELK **layered**, **force** and **grid**; depth is any positive
-  integer, or empty for the full reachable graph (bounded by the 500-node
-  safety budget). The unlocked root paints a grid first, then replaces it with
+- D3 supports ELK **layered**, **force** and **grid**; each depth field is any
+  positive integer, or empty for the full reachable graph (bounded by the
+  500-node safety budget). The unlocked root paints a grid first, then replaces it with
   the selected ELK result from a cancellable Rust/WASM Web Worker. VS Code uses the
   bundled JS fallback because its webview assets are cross-origin. See
   [`docs/layout-pipeline.md`](docs/layout-pipeline.md).

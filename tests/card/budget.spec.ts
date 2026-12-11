@@ -78,7 +78,8 @@ test("1587 nodes switch to the LOD path and remain selectable", async ({ page })
 
 test("orchgraph renders a large repository", async ({ page }) => {
   await openFixture(page, 800);
-  await page.getByLabel("Graph renderer").selectOption("orchgraph");
+  await page.getByLabel("Graph renderer").click();
+  await expect(page.getByLabel("Graph renderer")).toHaveText("orchgraph");
   await expect(page.locator(".terminal-art-text")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".graph-overlay.error")).toHaveCount(0);
   await expect(page.locator(".terminal-node-hit")).not.toHaveCount(0);

@@ -215,8 +215,9 @@
     changeMdPage,
     changeMdPageSize,
     onDepthChange,
+    onCallerDepthChange,
+    onCalleeDepthChange,
     changeLayout,
-    changeDirection,
   } = viewControls;
 
   const loader = new GraphLoader(codeGraph, {
@@ -874,7 +875,8 @@
         jumpStatus={codeGraph.current.status.jump}
         jumpError={codeGraph.current.status.jumpError}
         depth={codeGraph.current.view.depth}
-        direction={codeGraph.current.view.direction}
+        depthCallers={codeGraph.current.view.depthCallers}
+        depthCallees={codeGraph.current.view.depthCallees}
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
@@ -884,10 +886,10 @@
         labels={availableLabels}
         hiddenLabels={codeGraph.current.view.hiddenLabels}
         {treeByAvailable}
-        lockPending={isLockPending(codeGraph.current.view)}
         {fixBusy}
         ondepth={onDepthChange}
-        ondirection={changeDirection}
+        oncallerdepth={onCallerDepthChange}
+        oncalleedepth={onCalleeDepthChange}
         onlayout={changeLayout}
         onrenderer={changeRenderer}
         ontreeby={changeTreeBy}

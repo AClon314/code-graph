@@ -13,7 +13,8 @@ test("the orchgraph renderer loads its terminal layout in the browser", async ({
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await page.getByLabel("Graph renderer").selectOption("orchgraph");
+  await page.getByLabel("Graph renderer").click();
+  await expect(page.getByLabel("Graph renderer")).toHaveText("orchgraph");
 
   await expect(page.locator(".terminal-art-text")).toBeVisible();
   await expect(page.locator(".graph-overlay.error")).toHaveCount(0);

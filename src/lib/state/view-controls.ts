@@ -38,8 +38,9 @@ export interface ViewControls {
   changeMdPage(value: number): void;
   changeMdPageSize(value: number | null): void;
   onDepthChange(event: Event): void;
+  onCallerDepthChange(event: Event): void;
+  onCalleeDepthChange(event: Event): void;
   changeLayout(value: string): void;
-  changeDirection(value: string): void;
 }
 
 type Context = ViewControlsDeps;
@@ -63,9 +64,10 @@ export function createViewControls(deps: ViewControlsDeps): ViewControls {
     changeOverlay: (value) => changeOverlay(deps, value),
     changeMdPage: (value) => changeMdPage(deps, value),
     changeMdPageSize: (value) => changeMdPageSize(deps, value),
-    onDepthChange: (event) => onDepthChange(deps, event),
+    onDepthChange: (event) => onDepthChange(deps, event, "both"),
+    onCallerDepthChange: (event) => onDepthChange(deps, event, "callers"),
+    onCalleeDepthChange: (event) => onDepthChange(deps, event, "callees"),
     changeLayout: (value) => changeLayout(deps, value),
-    changeDirection: (value) => changeDirection(deps, value),
   };
 }
 
@@ -100,8 +102,8 @@ function reproject({ state, sourceGraph }: SourceContext): void {
 }
 
 function lockGraphAt({ state, reloadGraph }: ReloadContext, anchor: string): void {
-  // Do not overwrite the user's depth/direction controls: the initial lock
-  // load is explicitly unbounded, while the status bar keeps its memory.
+  // Do not overwrite the user's depth controls: the initial lock load is
+  // explicitly unbounded, while the status bar keeps its depth memory.
   if (state.current.graph?.repository) return;
   void reloadGraph(false, { root: anchor, unbounded: true, direction: "both" });
 }
@@ -211,40 +213,41 @@ function changeMdPageSize({ state }: StateContext, value: number | null): void {
   state.current.ui.mdPage = 1;
 }
 
-function onDepthChange({ state, reloadGraph }: ReloadContext, event: Event): void {
+function onDepthChange(
+  { state, reloadGraph }: ReloadContext,
+  event: Event,
+  field: "both" | "callers" | "callees",
+): void {
   const input = event.currentTarget as HTMLInputElement;
+  const view = state.current.view;
+  const current =
+    field === "both" ? view.depth : field === "callers" ? view.depthCallers : view.depthCallees;
   if (input.validity.badInput) {
-    input.value = String(state.current.view.depth ?? "");
+    input.value = current === undefined ? "" : String(current ?? "");
     return;
   }
   const text = input.value.trim();
-  if (!text) {
-    state.current.view.depth = null;
+  const update = (value: number | null | undefined): void => {
+    if (field === "both") view.depth = value ?? null;
+    else if (field === "callers") view.depthCallers = value ?? undefined;
+    else view.depthCallees = value ?? undefined;
     syncGraphUrl(state);
     void reloadGraph();
+  };
+  if (!text) {
+    update(field === "both" ? null : undefined);
     return;
   }
   const next = Number(text);
   if (!Number.isInteger(next) || next < 1) {
-    input.value = String(state.current.view.depth ?? "");
+    input.value = current === undefined ? "" : String(current ?? "");
     return;
   }
-  const reuseRootBundle = state.current.view.depth === null;
-  state.current.view.depth = next;
-  syncGraphUrl(state);
-  void reloadGraph(reuseRootBundle);
+  update(next);
 }
 
 function changeLayout({ state }: StateContext, value: string): void {
   if (!(LAYOUT_ALGORITHMS as readonly string[]).includes(value)) return;
   state.current.view.layout = value as LayoutAlgorithm;
   syncGraphUrl(state);
-}
-
-function changeDirection({ state, reloadGraph }: ReloadContext, value: string): void {
-  if (value !== "both" && value !== "callers" && value !== "callees") return;
-  const reuseRootBundle = state.current.view.depth === null;
-  state.current.view.direction = value;
-  syncGraphUrl(state);
-  void reloadGraph(reuseRootBundle);
 }

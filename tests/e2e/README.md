@@ -3,7 +3,7 @@
 Business-level journeys and the test-to-journey map live in
 [`docs/e2e-journeys.md`](../../docs/e2e-journeys.md). Assert observable outcomes
 (graph counts, visible controls, tooltip hit-testing), not internal state such
-as `lock pending`.
+as an internal pending-lock flag.
 
 The same user journey is checked through the three shells that share `App.svelte`:
 

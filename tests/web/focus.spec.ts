@@ -12,34 +12,34 @@ test("unlock follows the active node and lock anchors it", async ({ page }, test
   await timed(testInfo, "load graph", 4_000, async () => {
     await page.goto(startUrl);
     await expect(graph(page)).toBeVisible();
-    await expect(page.getByLabel("View mode")).toHaveValue("unlock");
-    await expect(page.locator(".statusbar .badge")).toHaveText("unlocked");
+    await expect(page.getByLabel("View mode")).toHaveText("🔓");
+    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
   });
 
   await timed(testInfo, "unlock follows selection", 3_000, async () => {
     await page.getByRole("button", { name: /UserRepo/ }).first().click();
-    await expect(page.getByLabel("View mode")).toHaveValue("unlock");
+    await expect(page.getByLabel("View mode")).toHaveText("🔓");
   });
 
   await timed(testInfo, "lock ignores selection changes", 3_000, async () => {
-    await page.getByLabel("View mode").selectOption("lock");
-    await expect(page.getByLabel("View mode")).toHaveValue("lock");
-    await expect(page.locator(".statusbar .badge")).toHaveText("locked");
+    await page.getByLabel("View mode").click();
+    await expect(page.getByLabel("View mode")).toHaveText("🔒");
+    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
 
     const nodeCount = await page.locator(".code-graph-node").count();
     await page.getByRole("button", { name: /main/ }).first().click();
     await expect(page.locator(".code-graph-node")).toHaveCount(nodeCount);
-    await expect(page.getByLabel("View mode")).toHaveValue("lock");
+    await expect(page.getByLabel("View mode")).toHaveText("🔒");
   });
 
   await timed(testInfo, "unlock resumes following the selection", 3_000, async () => {
-    await page.getByLabel("View mode").selectOption("unlock");
-    await expect(page.getByLabel("View mode")).toHaveValue("unlock");
-    await expect(page.locator(".statusbar .badge")).toHaveText("unlocked");
+    await page.getByLabel("View mode").click();
+    await expect(page.getByLabel("View mode")).toHaveText("🔓");
+    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
 
     await page.getByRole("button", { name: /UserRepo/ }).first().click();
-    await expect(page.getByLabel("View mode")).toHaveValue("unlock");
+    await expect(page.getByLabel("View mode")).toHaveText("🔓");
   });
 
   finishPageIssues(issues, testInfo);
@@ -52,12 +52,12 @@ test("clearing the active node returns unlock to the project root", async ({
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await expect(page.getByLabel("View mode")).toHaveValue("unlock");
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
 
   await page.locator(".graph-svg").dispatchEvent("click");
   await expect(page).toHaveURL(/\?path=demo\/\/$/);
   await expect(page.getByLabel("Path bar")).toHaveValue("demo");
-  await expect(page.getByLabel("View mode")).toHaveValue("unlock");
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
   await expect(page.getByRole("group", { name: /Call graph for all entries/ })).toBeVisible();
 
   finishPageIssues(issues, testInfo);
@@ -69,8 +69,8 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
   await page.getByRole("button", { name: /UserRepo/ }).first().click();
-  await page.getByLabel("View mode").selectOption("lock");
-  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
 
   await page.getByLabel("Path bar").click();
@@ -78,36 +78,29 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   await entry.press("Control+A");
   await entry.pressSequentially("demo//src/nope.ts#Nope");
   await entry.press("Enter");
-  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
 
   await entry.press("Control+A");
   await entry.pressSequentially("demo//");
   await entry.press("Enter");
-  await expect(page.getByLabel("View mode")).toHaveValue("unlock");
-  await expect(page.locator(".statusbar .badge")).toHaveText("unlocked");
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
 
   finishPageIssues(issues, testInfo);
 });
 
-test("the project root is unlocked full and lock needs an active node", async ({
-  page,
-}, testInfo) => {
+test("the project root can arm a pending lock", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await page.goto("/?path=demo//");
   await expect(graph(page)).toBeVisible();
-  await expect(page.getByLabel("View mode")).toHaveValue("unlock");
-  await expect(page.locator(".statusbar .badge")).toHaveText("unlocked");
-  await expect(
-    page.getByLabel("View mode").locator('option[value="lock"]'),
-  ).not.toHaveAttribute("disabled", "");
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
 
-  await page.getByLabel("View mode").selectOption("lock");
-  await expect(page.getByLabel("View mode")).toHaveValue("lock");
-  await expect(page.locator(".statusbar .badge")).toHaveText("lock pending");
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
+  await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
 
   await page.locator(".code-graph-node").first().click();
-  await expect(page.locator(".statusbar .badge")).toHaveText("locked");
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
 
   finishPageIssues(issues, testInfo);
 });
@@ -133,28 +126,30 @@ test("granularity and treeBy support flat and grouped file cards", async ({ page
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await expect(page.getByLabel("Node granularity")).toHaveValue("symbol");
-  await expect(page.getByLabel("Tree by")).toHaveValue("none");
+  await expect(page.getByLabel("Node granularity")).toHaveText("f()");
+  await expect(page.getByLabel("Tree by")).toHaveText("📂");
+  await expect(page.getByLabel("Tree by")).toHaveAttribute("aria-pressed", "false");
 
-  await page.getByLabel("Tree by").selectOption("directory");
+  await page.getByLabel("Tree by").click();
   await expect(page.locator(".code-graph-folder").first()).toBeVisible();
   await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
 
-  await page.getByLabel("Node granularity").selectOption("file");
-  await page.getByLabel("Tree by").selectOption("directory");
-  await expect(page.getByLabel("Node granularity")).toHaveValue("file");
-  await expect(page.getByLabel("Tree by")).toHaveValue("directory");
+  await page.getByLabel("Node granularity").click();
+  await expect(page.getByLabel("Node granularity")).toHaveText("📄");
+  await expect(page.getByLabel("Node granularity")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByLabel("Tree by")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".code-graph-folder").first()).toBeVisible();
   await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("Path bar")).not.toHaveValue(/#/);
 
   await page.reload();
-  await expect(page.getByLabel("Node granularity")).toHaveValue("file");
-  await expect(page.getByLabel("Tree by")).toHaveValue("directory");
+  await expect(page.getByLabel("Node granularity")).toHaveText("📄");
+  await expect(page.getByLabel("Tree by")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".code-graph-folder").first()).toBeVisible();
 
-  await page.getByLabel("Tree by").selectOption("none");
+  await page.getByLabel("Tree by").click();
+  await expect(page.getByLabel("Tree by")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".code-graph-folder")).toHaveCount(0);
   await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
 
@@ -169,16 +164,16 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
 
   await page.getByLabel("Neighborhood depth").fill("2");
   await page.getByLabel("Neighborhood depth").press("Enter");
-  await page.getByLabel("View mode").selectOption("lock");
+  await page.getByLabel("View mode").click();
   await page.locator(".code-graph-node").first().click();
-  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
 
   await page.reload();
   await expect(graph(page)).toBeVisible();
   // Lock is runtime-only; storage restores unlock, but the depth setting must
   // not be destroyed by entering lock.
-  await expect(page.getByLabel("View mode")).toHaveValue("unlock");
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
   await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
 
   finishPageIssues(issues, testInfo);

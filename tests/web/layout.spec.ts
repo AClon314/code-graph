@@ -15,7 +15,7 @@ test("full layout starts from grid and asks ELK's worker for the final pass", as
 
   const layout = page.getByLabel("Layout algorithm");
   await expect(layout).toHaveValue("layered");
-  await expect(layout.locator("option")).toHaveText(["layered", "force", "grid"]);
+  await expect(layout.locator("option")).toHaveText(["↴ layered", "🕸 force", "田 grid"]);
   await layout.selectOption("grid");
   await expect(layout).toHaveValue("grid");
 

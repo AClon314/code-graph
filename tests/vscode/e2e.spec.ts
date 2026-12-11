@@ -79,7 +79,7 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
 
   // The webview cannot load the WASM worker; this stays on the bundled ElkJs
   // fallback and must still produce the terminal renderer output.
-  await app.getByLabel("Graph renderer").selectOption("orchgraph");
+  await app.getByLabel("Graph renderer").press("Enter");
   await expect(app.locator(".terminal-art-text")).toBeVisible();
   await expect(app.locator(".graph-overlay.error")).toHaveCount(0);
 

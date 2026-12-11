@@ -1,13 +1,13 @@
 <script lang="ts">
   import { LAYOUT_ALGORITHMS, type Depth, type GraphRenderer, type LayoutAlgorithm } from "../../graph/url-state";
-  import type { NeighborhoodDirection } from "../../graph/neighborhood";
   import type { GraphGranularity, GraphTreeBy } from "../../graph/projection";
   import type { ViewMode } from "../../graph/view-mode";
   import type { MetricOverlay } from "../../graph/metrics";
 
   interface Props {
     depth: Depth;
-    direction: NeighborhoodDirection;
+    depthCallers?: number;
+    depthCallees?: number;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
@@ -18,7 +18,8 @@
     hiddenLabels: string[];
     treeByAvailable: boolean;
     ondepth: (event: Event) => void;
-    ondirection: (value: string) => void;
+    oncallerdepth: (event: Event) => void;
+    oncalleedepth: (event: Event) => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
@@ -30,7 +31,8 @@
 
   let {
     depth,
-    direction,
+    depthCallers,
+    depthCallees,
     layout,
     renderer,
     viewMode,
@@ -41,7 +43,8 @@
     hiddenLabels,
     treeByAvailable,
     ondepth,
-    ondirection,
+    oncallerdepth,
+    oncalleedepth,
     onlayout,
     onrenderer,
     ongranularity,
@@ -50,37 +53,64 @@
     onviewmode,
     onoverlay,
   }: Props = $props();
+
+  const LAYOUT_PREFIX: Record<LayoutAlgorithm, string> = {
+    layered: "↴",
+    force: "🕸",
+    grid: "田",
+  };
+  const OVERLAY_PREFIX: Record<MetricOverlay, string> = {
+    none: "◌",
+    traffic: "🚦",
+    fragility: "🫧",
+    risk: "⚠",
+  };
+
+  const callerPlaceholder = $derived(depth === null ? "∞" : String(depth));
+  const modeTitle = $derived(
+    viewMode === "lock"
+      ? "Locked; click to unlock"
+      : "Unlocked; click to lock at the active node",
+  );
+
+  function commit(event: KeyboardEvent): void {
+    if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur();
+  }
 </script>
 
-<!-- Controls follow the graph pipeline: treeBy -> region -> mode -> geometry -> renderer. -->
+<!-- Controls follow the graph pipeline: projection -> depth -> mode -> geometry -> renderer. -->
 <div class="view-controls" aria-label="View options">
   {#if treeByAvailable}
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Symbol leaves or file cards">
+    <div class="view-control" title="Symbol leaves or file cards">
       <span>nodes</span>
-      <select
-        class="granularity-select"
-        value={granularity}
+      <button
+        type="button"
+        class="view-toggle"
+        class:active={granularity === "symbol"}
         aria-label="Node granularity"
-        onchange={(event: Event) => ongranularity((event.currentTarget as HTMLSelectElement).value)}
+        aria-pressed={granularity === "symbol"}
+        title={granularity === "symbol" ? "Symbol nodes; click for files" : "File cards; click for symbols"}
+        onclick={() => ongranularity(granularity === "symbol" ? "file" : "symbol")}
       >
-        <option value="symbol">symbol</option>
-        <option value="file">files</option>
-      </select>
-    </label>
+        <span class="toggle-glyph">{granularity === "symbol" ? "f()" : "📄"}</span>
+      </button>
+    </div>
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Flat graph or folder containers">
+    <div class="view-control" title="Flat graph or folder containers">
       <span>treeBy</span>
-      <select
-        class="treeby-select"
-        value={treeBy}
+      <button
+        type="button"
+        class="view-toggle"
+        class:active={treeBy === "directory"}
         aria-label="Tree by"
-        onchange={(event: Event) => ontreeby((event.currentTarget as HTMLSelectElement).value)}
+        aria-pressed={treeBy === "directory"}
+        title={treeBy === "directory" ? "Folder containers; click to flatten" : "Flat graph; click for folders"}
+        onclick={() => ontreeby(treeBy === "directory" ? "none" : "directory")}
       >
-        <option value="none">none</option>
-        <option value="directory">folders</option>
-      </select>
-    </label>
+        <span class="toggle-glyph">📂</span>
+      </button>
+    </div>
   {/if}
   {#if labels.length > 0}
     <details class="symbol-filter">
@@ -100,54 +130,68 @@
       </div>
     </details>
   {/if}
-  <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Neighborhood depth">
+  <!-- merges the old direction select and depth input into directional depth -->
+  <div class="view-control depth-control" title="Hop limits: callees → both → callers; blank side inherits both">
     <span>depth</span>
-    <input
-      class="depth-input"
-      type="number"
-      min="1"
-      step="1"
-      placeholder="∞"
-      value={depth ?? ""}
-      aria-label="Neighborhood depth"
-      title="Neighborhood depth (empty = full graph)"
-      onchange={ondepth}
-      onkeydown={(event: KeyboardEvent) => {
-        if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur();
-      }}
-    />
-  </label>
+    <div class="depth-chain">
+      <input
+        class="depth-input depth-side"
+        type="number"
+        min="1"
+        step="1"
+        placeholder={callerPlaceholder}
+        value={depthCallees ?? ""}
+        aria-label="Callee depth"
+        title="Callee hops (blank follows both)"
+        onchange={oncalleedepth}
+        onkeydown={commit}
+      />
+      <span class="depth-arrow" aria-hidden="true">→</span>
+      <input
+        class="depth-input depth-both"
+        type="number"
+        min="1"
+        step="1"
+        placeholder="∞"
+        value={depth ?? ""}
+        aria-label="Neighborhood depth"
+        title="Total hops (empty = full graph)"
+        onchange={ondepth}
+        onkeydown={commit}
+      />
+      <span class="depth-arrow" aria-hidden="true">→</span>
+      <input
+        class="depth-input depth-side"
+        type="number"
+        min="1"
+        step="1"
+        placeholder={callerPlaceholder}
+        value={depthCallers ?? ""}
+        aria-label="Caller depth"
+        title="Caller hops (blank follows both)"
+        onchange={oncallerdepth}
+        onkeydown={commit}
+      />
+    </div>
+  </div>
   <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Edge direction">
-    <span>edges</span>
-    <select
-      class="direction-select"
-      value={direction}
-      aria-label="Edge direction"
-      onchange={(event: Event) => ondirection((event.currentTarget as HTMLSelectElement).value)}
-    >
-      <option value="both">both</option>
-      <option value="callers">callers</option>
-      <option value="callees">callees</option>
-    </select>
-  </label>
-  <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Follow the active node, or lock the current anchor">
+  <div class="view-control">
     <span>mode</span>
-    <select
-      class="mode-select"
-      value={viewMode}
+    <button
+      type="button"
+      class="view-toggle"
+      class:active={viewMode === "lock"}
       aria-label="View mode"
-      onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
+      aria-pressed={viewMode === "lock"}
+      title={modeTitle}
+      onclick={() => onviewmode(viewMode === "lock" ? "unlock" : "lock")}
     >
-      <option value="unlock">unlock</option>
-      <option value="lock">lock</option>
-    </select>
-  </label>
+      <span class="toggle-glyph">{viewMode === "lock" ? "🔒" : "🔓"}</span>
+    </button>
+  </div>
   {#if renderer === "d3"}
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="Secondary-analysis overlay">
+    <div class="view-control" title="Secondary-analysis overlay">
       <span>overlay</span>
       <select
         class="overlay-select"
@@ -155,16 +199,16 @@
         aria-label="Metric overlay"
         onchange={(event: Event) => onoverlay((event.currentTarget as HTMLSelectElement).value)}
       >
-        <option value="none">none</option>
-        <option value="traffic">traffic</option>
-        <option value="fragility">fragility</option>
-        <option value="risk">risk</option>
+        <option value="none">{OVERLAY_PREFIX.none} none</option>
+        <option value="traffic">{OVERLAY_PREFIX.traffic} traffic</option>
+        <option value="fragility">{OVERLAY_PREFIX.fragility} fragility</option>
+        <option value="risk">{OVERLAY_PREFIX.risk} risk</option>
       </select>
-    </label>
+    </div>
   {/if}
   {#if renderer === "d3"}
     <!-- svelte-ignore a11y_label_has_associated_control -->
-    <label class="view-control" title="ELK layout algorithm">
+    <div class="view-control" title="ELK layout algorithm">
       <span>layout</span>
       <select
         class="layout-select"
@@ -174,23 +218,25 @@
       >
         {#each LAYOUT_ALGORITHMS as algorithm}
           <option value={algorithm} disabled={algorithm === "grid" && treeBy === "directory"}>
-            {algorithm}
+            {LAYOUT_PREFIX[algorithm]} {algorithm}
           </option>
         {/each}
       </select>
-    </label>
+    </div>
   {/if}
   <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label class="view-control" title="Graph renderer">
+  <div class="view-control" title="Graph renderer">
     <span>render</span>
-    <select
-      class="renderer-select"
-      value={renderer}
+    <button
+      type="button"
+      class="view-toggle"
+      class:active={renderer === "d3"}
       aria-label="Graph renderer"
-      onchange={(event: Event) => onrenderer((event.currentTarget as HTMLSelectElement).value)}
+      aria-pressed={renderer === "d3"}
+      title={renderer === "d3" ? "D3 renderer; click for orchgraph" : "Orchgraph renderer; click for D3"}
+      onclick={() => onrenderer(renderer === "d3" ? "orchgraph" : "d3")}
     >
-      <option value="d3">D3</option>
-      <option value="orchgraph">orchgraph</option>
-    </select>
-  </label>
+      <span class="toggle-glyph">{renderer === "d3" ? "📊 D3" : "orchgraph"}</span>
+    </button>
+  </div>
 </div>
