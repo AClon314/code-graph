@@ -11,7 +11,7 @@
   dependency、`granularity × treeBy`、node label filter 已完成。
 - **配置**：`built-in < global < workspace`；workspace 隐藏配置替代可见配置；
   `graph` / `labels.hide` / `ui` 写回 JSONC；Setup 显示 effective/ignored。
-- **画布**：ELK compound、folder 容器、full/focus/lock、EdgeLayer SVG 批次、
+- **画布**：ELK compound、folder 容器、unlock/lock、EdgeLayer SVG 批次、
   >2,000 边 Canvas2D、nearest-edge 命中、camera 边界。选择态用两个 opacity 层
   和三种卡片样式；手动 edge 用单强调色虚线 marching ants。
 - **导出**：`renderGraphLayoutSvg()` 纯数据 snapshot，支持 folder/custom renderer/
@@ -43,7 +43,7 @@ Agent 原生，优先级不是“再加一个面板”，而是让同一份图�
 5. **稳定契约**：节点/边 ID、字段名、`schemaVersion` 稳定；破坏性变更显式升版。
 6. **本地确定性**：metrics/digest 不依赖新的后端端点；可先由 CLI/Node 复用纯函数。
 7. **CLI 消融格式参数**：digest 不设计 `--format md|json`；直接提供两个入口：
-   `code-graph digest-md` / `code-graph digest-json`。
+   `code-graph md` / `code-graph json`。
 8. **不做通用查询语言**：Agent 需要 typed query（neighborhood/rank/diff），
    不是把 Cypher 暴露出去。
 
@@ -55,8 +55,10 @@ Agent 原生，优先级不是“再加一个面板”，而是让同一份图�
 - [ ] 核实/完成 web 构建 main/WASM 双份 asset 去重（旧 TODO 状态与文案不一致）。
 - [x] web orchgraph 改用 ELK worker，不再加载 direct-WASM 的虚拟资产 URL；
       `tests/web/orchgraph.spec.ts` 覆盖。
-- [x] terminal canvas 超过 4,000,000 单元格时给专用提示（不抛 Map 错误），
-      引导用 focus/lock 或 D3；大图仍不做全量字符画。
+- [x] 移除 orchgraph 的“focused graphs only”硬限制；full 会被执行。
+- [x] >500 nodes 的 terminal 布局改用 bounded grid，避免 layered 的 28k 宽字符画；
+      1912 nodes 现在是约 1650×415 格，可渲染。
+- [ ] terminal LOD / 视口裁剪 / Canvas2D 文本层；大图仍会一次性生成完整字符画。
 - [ ] 可选：VSCode extension host native ELK runner；仅在 webview 全量布局成为
       瓶颈时做。VSIX 需携带平台 `@openedges/elk-layout-*` addon。
 
@@ -81,15 +83,15 @@ Agent 原生，优先级不是“再加一个面板”，而是让同一份图�
 
 #### M1.2 CLI 入口（无 `--format`）
 
-- [ ] `code-graph digest-md [scope...]`：输出 Markdown（适合直接进上下文）。
-- [ ] `code-graph digest-json [scope...]`：输出 JSON（适合程序消费）。
+- [ ] `code-graph md [scope...]`：输出 Markdown（适合直接进上下文）。
+- [ ] `code-graph json [scope...]`：输出 JSON（适合程序消费）。
 - [ ] 两个命令共享 scope 参数：
       `--project`、`--path`、`--depth`、`--overlay`、`--page`、`--page-size`、
       `--max-nodes`；不提供 `--format`。
 - [ ] 复用 `ai-context.ts` 的排行/分页语义；Markdown 保留有序列表和空 section
       的 `none` 约定。
 - [ ] 日志进 stderr，stdout 只放 digest；错误用非零退出码。
-- [ ] 增加 CLI 快照测试：`digest-md` / `digest-json` 各一份，保证字段和格式稳定。
+- [ ] 增加 CLI 快照测试：`md` / `json` 各一份，保证字段和格式稳定。
 
 #### M1.3 新鲜度与完整性
 
@@ -126,8 +128,8 @@ Agent 的 review 工作流比 CanvasShell/v2 更依赖 diff。
       `files [{ path, hash }]`、`edges [{ source, target, type, count }]`。
 - [ ] `scripts/graph-snapshot.ts` 导出/导入 JSON。
 - [ ] `snapshot-diff.ts` 按 `(source, target, type)` 比较 added/removed/changed。
-- [ ] CLI：`code-graph diff-md` / `code-graph diff-json`（沿用 digest 的无
-      `--format` 约定）；`--from` / `--to`。
+- [ ] CLI：`code-graph diff-md` / `code-graph diff-json`（沿用无 `--format` 约定）；
+      `--from` / `--to`。
 - [ ] UI diff overlay：先文件级，不接符号级；added/removed/changed 用不同线条/
       端点标记，不把颜色作为唯一通道。
 - [ ] snapshot 缺失时再 materialize git archive / jj workspace；重命名先按 path
@@ -184,7 +186,27 @@ Agent 的 review 工作流比 CanvasShell/v2 更依赖 diff。
 - [ ] `F` 指针处放大，`Shift+F` fit all，双击 fly-in。
 - [ ] 平板预算：卡片 ≤400、图层元素 ≤6,000、默认聚合视图 216 卡。
 
-#### M5.3 配置平台化
+#### M5.3 Runtime 交互统一
+
+目标：web D3、web orchgraph、Fresh 共享同一套 user action 语义，只有 camera/
+viewport 实现不同。
+
+- [ ] 把节点/边点击、激活、跳转、清除选择收敛到纯 action 模块；渲染器只负责
+      命中测试和调用 `GraphViewHandle`。
+- [x] orchgraph web 暴露 `fit` / `focusNode` / `panScreen` / `zoomBy`，与 D3 的
+      `GraphViewHandle` 同名。
+- [ ] Fresh 的 camera adapter 补齐同一组 API；`snapshot` 仍未统一。
+- [x] 抽出 `clickEdge()` 两步语义，D3 已使用。
+- [ ] orchgraph 边命中与 Fresh 边操作接入同一个 helper。
+- [ ] orchgraph web 增加边命中（沿用 `TerminalCanvas.edges[].cells`）并复用
+      统一 action；未命中时清除选择。
+- [ ] Fresh 的 camera/action adapter 与 web 同名 API；Fresh 只保留 `editor.*`
+      side effects。
+- [x] Fresh 顶部改为 `[?] Help`；鼠标点击或 native cursor 在该 label 上按 Enter
+      都进入帮助界面，Fresh e2e 覆盖。
+- [x] Fresh 的 `[?]`、toolbar hit testing 已收敛到 `panel-chrome`。
+
+#### M5.4 配置平台化
 
 - [ ] 删除 storage 中仍重复的 `view/ui` 缓存，只保留 session 状态。
 - [ ] `platform / hosts` 分组：cbm baseUrl/端口等机器级字段收敛到 global-only；
@@ -230,13 +252,24 @@ Agent 的 review 工作流比 CanvasShell/v2 更依赖 diff。
       不为降 fan-in 强行拆。
 - [ ] 每次拆分先补测试；功能改动和模块化重构分开提交。
 
+### M9. Web 布局系统（远期，独立基础库）
+
+- [ ] 不做 dockview；目标是 niri 式滚动平铺 + 自定义重设计。
+- [ ] 面板可调整大小、拖动、重排、折叠；布局状态可序列化。
+- [ ] 预计单独开一个基础库 git 仓库；code-graph 只消费它，不把布局算法塞进
+      graph-ui-svelte。
+- [ ] 在基础库出现前，不为了未来布局改动当前数据契约或 GraphView API。
+
 ## 3. 已确认决策
 
 - 新 path 的 project 无效：保持 lock + 报错，不切模式。
-- `lock -> focus` 后未点 node 时改 layout/depth/filter：允许围绕 anchor 主动重算。
+- `lock -> unlock` 后改 layout/depth/filter：允许围绕当前 active node 主动重算。
 - lock 下换选中节点不重算 region/layout；换 project/path 走 `full_or_focus`。
 - snapshot diff 以 `GraphSnapshot` 为单元；worktree 只是 materializer。
 - 控制流只标 `CALLS`；嵌套只高亮同级，不展开 flow stack。
+- 视图只有 `unlock` / `lock`；unlock 跟随当前 node，无 active node 时显示项目根/全图；
+  通过清空选择或 `project//` 回到根。`full` 不再是独立模式。
+- 交互语义（节点/边点击、reveal、help）必须跨 runtime 共用；camera 实现可不同。
 - direction 用箭头/端点/线宽编码，颜色只辅助。
 - edge ≤2000 走 SVG 批处理，>2000 走 Canvas2D；命中用图坐标 `nearestEdge()`。
 - 导出必须走纯数据 `renderGraphLayoutSvg()`。
