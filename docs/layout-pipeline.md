@@ -30,8 +30,10 @@ layout effect
 Vite cannot publish the package's stock worker URL because its WASM asset is
 resolved relative to node_modules. `elk-worker.openedges.ts` imports the
 unoptimized WASM glue and `?url` asset, then speaks the same tiny `elk-api`
-worker protocol. Node/TUI omit `workerUrl` and use the package's native addon
-(or Node WASM fallback).
+worker protocol. The web `OrchgraphView` passes the same URL; its direct browser
+WASM path would resolve through Vite's optimized dependency URL and receive
+`index.html` instead of the binary. Node/TUI omit `workerUrl` and use the
+package's native addon (or Node WASM fallback).
 
 This is multi-threading for CPU work. Async alone cannot interrupt a running
 layout traversal; `AbortSignal` without a worker only ignores the final result.
