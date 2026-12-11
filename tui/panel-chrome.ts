@@ -4,7 +4,7 @@ export type ToolbarAction = "help" | "entry" | "index" | "reload" | "config" | "
 export const HEADER_ROWS = 2;
 
 const TOOLBAR_KEYS: Record<ToolbarAction, string> = {
-  help: "H",
+  help: "?",
   entry: "E",
   index: "I",
   reload: "R",
@@ -26,7 +26,7 @@ const TOOLBAR_ACTIONS: Array<{ label: string; action: ToolbarAction }> = [
 export const HELP_LINES = [
   "Code Graph — keys",
   "",
-  "  ? / [Help]    toggle this help",
+  "  ? / [?] Help  toggle this help",
   "  e / [Entry]   pick a project root",
   "  i / [Index]   index a cbm folder (path + project prompt)",
   "  ↑↓/PgUp/PgDn  native cursor movement in the root picker",

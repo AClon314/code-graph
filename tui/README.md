@@ -163,7 +163,7 @@ either the node budget or the depth boundary is hit.
 The graph panel starts with a clickable toolbar:
 
 ```text
-[H] Help  [E] Entry  [I] Index  [R] Reload  [F] Config  [T] Render  [C] Close
+[?] Help  [E] Entry  [I] Index  [R] Reload  [F] Config  [T] Render  [C] Close
 ```
 
 Keys:

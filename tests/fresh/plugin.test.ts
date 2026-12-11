@@ -20,7 +20,12 @@ test(
       });
 
       await timedFresh("help", 1_000, async () => {
-        await app.press("?");
+        await app.getByText("[?] Help").click();
+        await app.getByText("Code Graph — keys").expect();
+        await app.press("Escape");
+        // The native cursor is still on the [?] label; Enter is the keyboard
+        // equivalent of clicking that toolbar action.
+        await app.press("Enter");
         await app.getByText("Code Graph — keys").expect();
         await app.press("Escape");
       });

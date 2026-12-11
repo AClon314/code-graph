@@ -67,24 +67,17 @@ const RENDER_SCRIPT = REPO + "/tui/render.ts";
 const ENTRY_SCRIPT = REPO + "/tui/entries.ts";
 const CACHE_LINK_SCRIPT = REPO + "/tui/cache-link.ts";
 const CBM_PROJECT =
-  (globalThis as any).CODE_NAV_CBM_PROJECT ||
-  (globalThis as any).CODE_NAV_PROJECT ||
-  "";
+  (globalThis as any).CODE_NAV_CBM_PROJECT || (globalThis as any).CODE_NAV_PROJECT || "";
 const SCIP_PROJECT =
   (globalThis as any).CODE_NAV_SCIP_PROJECT || (CBM_PROJECT ? CBM_PROJECT + "-scip" : "");
 const CONFIG_ENTRY =
-  (globalThis as any).CODE_NAV_ENTRY ||
-  (globalThis as any).CODE_NAV_SYMBOL_ENTRY ||
-  "";
-const FRAME_MODE =
-  (globalThis as any).CODE_NAV_FRAME_MODE === "static" ? "static" : "cbm";
+  (globalThis as any).CODE_NAV_ENTRY || (globalThis as any).CODE_NAV_SYMBOL_ENTRY || "";
+const FRAME_MODE = (globalThis as any).CODE_NAV_FRAME_MODE === "static" ? "static" : "cbm";
 const DEPTH = Number((globalThis as any).CODE_NAV_DEPTH || 2);
 const DIRECTION = (globalThis as any).CODE_NAV_DIRECTION || "both";
 const MAX_NODES = Number((globalThis as any).CODE_NAV_MAX_NODES || 60);
-const BRIDGE_URL =
-  (globalThis as any).CODE_NAV_BRIDGE || "http://127.0.0.1:9752";
-const JUMP_TMP =
-  (globalThis as any).CODE_NAV_JUMP_TMP || "/tmp/code-nav-jump.json";
+const BRIDGE_URL = (globalThis as any).CODE_NAV_BRIDGE || "http://127.0.0.1:9752";
+const JUMP_TMP = (globalThis as any).CODE_NAV_JUMP_TMP || "/tmp/code-nav-jump.json";
 const JUMP_CLIENT = REPO + "/tools/jump-client.ts";
 const SYNC_KEY = "codeNav.syncOnWorkspaceChange";
 
@@ -139,6 +132,18 @@ function toolbarHit(panel: PanelState, column: number): void {
   if (action) runToolbarAction(panel, action);
 }
 
+/** Enter on the toolbar acts on the label under the native cursor. */
+function toolbarActionAtCursor(panel: PanelState): ToolbarAction | null {
+  const cursor = editor.getPrimaryCursor();
+  if (!cursor || cursor.line !== 0) return null;
+  const text = panel.lineTexts[0] ?? "";
+  const raw =
+    (cursor as { col?: number; column?: number }).col ??
+    (cursor as { column?: number }).column ??
+    0;
+  return toolbarActionAt(panel.helpVisible, byteToChar(text, raw));
+}
+
 function runToolbarAction(panel: PanelState, action: ToolbarAction): void {
   if (action === "help") {
     toggleHelp(panel);
@@ -190,20 +195,24 @@ function framePath(root: string, backend: Backend): string {
 
 async function loadPanelConfig(panel: PanelState): Promise<boolean> {
   try {
-    const loaded = await loadOrCreateProjectConfig(panel.root, {
-      // Fresh returns null for a missing file in the common case, but some
-      // remote/virtual backends throw or return "". Treat both as absent so an
-      // optional config never prevents the graph from opening.
-      readFile: (path) => {
-        try {
-          const text = editor.readFile(path);
-          return typeof text === "string" && text.trim() ? text : null;
-        } catch {
-          return null;
-        }
+    const loaded = await loadOrCreateProjectConfig(
+      panel.root,
+      {
+        // Fresh returns null for a missing file in the common case, but some
+        // remote/virtual backends throw or return "". Treat both as absent so an
+        // optional config never prevents the graph from opening.
+        readFile: (path) => {
+          try {
+            const text = editor.readFile(path);
+            return typeof text === "string" && text.trim() ? text : null;
+          } catch {
+            return null;
+          }
+        },
+        writeFile: (path, content) => editor.writeFile(path, content),
       },
-      writeFile: (path, content) => editor.writeFile(path, content),
-    }, typeof process !== "undefined" ? globalConfigRoot(process.env, process.platform) : undefined);
+      typeof process !== "undefined" ? globalConfigRoot(process.env, process.platform) : undefined,
+    );
     panel.config = loaded.config;
     panel.configPath = loaded.paths.jsonc;
     panel.rendererPath = loaded.paths.renderer;
@@ -237,11 +246,7 @@ function activeRoot(): string {
   return activeWindow()?.root || (globalThis as any).CODE_NAV_ROOT || REPO;
 }
 
-function stateFor(
-  windowId: number,
-  backend: Backend,
-  root: string,
-): PanelState {
+function stateFor(windowId: number, backend: Backend, root: string): PanelState {
   const key = panelKey(windowId, backend);
   const existing = panels.get(key);
   if (existing) {
@@ -301,9 +306,7 @@ function findBuffer(windowId: number, backend: Backend): BufferInfo | null {
   return (
     (editor.listBuffers() as BufferInfo[]).find(
       (buffer) =>
-        buffer.window_id === windowId &&
-        buffer.is_virtual === true &&
-        buffer.name === name,
+        buffer.window_id === windowId && buffer.is_virtual === true && buffer.name === name,
     ) ?? null
   );
 }
@@ -317,9 +320,7 @@ function frameToEntries(value: Frame): Record<string, unknown>[] {
       const rgb = run.fg ? hexToRgb(run.fg) : null;
       if (rgb) style.fg = rgb;
       if (run.bold) style.bold = true;
-      entries.push(
-        Object.keys(style).length > 0 ? { text: run.t, style } : { text: run.t },
-      );
+      entries.push(Object.keys(style).length > 0 ? { text: run.t, style } : { text: run.t });
     }
     entries.push({ text: "\n" });
   }
@@ -405,10 +406,7 @@ function rootPickerActions(panel: PanelState): RootPickerActions {
 }
 
 async function promptEntry(panel: PanelState): Promise<void> {
-  const picked = await editor.prompt(
-    "Code Graph entry (qualified name)",
-    entryFor(panel),
-  );
+  const picked = await editor.prompt("Code Graph entry (qualified name)", entryFor(panel));
   if (!picked || !picked.trim()) {
     extensionApi.setStatus("Code Graph: entry unchanged");
     return;
@@ -443,7 +441,11 @@ async function promptIndex(panel: PanelState): Promise<void> {
     extensionApi.setStatus("Code Graph: index cancelled");
     return;
   }
-  const suggested = root.replace(/[/\\]+$/, "").split(/[/\\]+/).at(-1) ?? "";
+  const suggested =
+    root
+      .replace(/[/\\]+$/, "")
+      .split(/[/\\]+/)
+      .at(-1) ?? "";
   const project = (await editor.prompt("Code Graph cbm project", suggested))?.trim();
   if (!project) {
     extensionApi.setStatus("Code Graph: index cancelled");
@@ -572,11 +574,7 @@ function selectNode(panel: PanelState, id: string): void {
     );
   } else {
     extensionApi.setStatus(
-      "Code Graph (" +
-        panel.backend +
-        "): " +
-        (meta ? meta.label : id) +
-        " (no file metadata)",
+      "Code Graph (" + panel.backend + "): " + (meta ? meta.label : id) + " (no file metadata)",
     );
   }
 }
@@ -602,7 +600,10 @@ function renderFrame(panel: PanelState): void {
   panel.headerRows = HEADER_ROWS;
   // Content replacement invalidates byte offsets stored in old overlays.
   editor.clearNamespace(panel.bufferId, SELECT_NS);
-  const lines = [...headerLines(panel.helpVisible), ...value.lines.map((runs) => runs.map((run) => run.t).join(""))];
+  const lines = [
+    ...headerLines(panel.helpVisible),
+    ...value.lines.map((runs) => runs.map((run) => run.t).join("")),
+  ];
   setPanelContent(panel, lines, [...headerEntries(panel.helpVisible), ...frameToEntries(value)]);
   extensionApi.setStatus(
     "Code Graph (" +
@@ -625,11 +626,7 @@ function missingFrameMessage(panel: PanelState): string {
       " · generate it with tui/render.ts, or unset CODE_NAV_FRAME_MODE=static"
     );
   }
-  return (
-    "Code Graph: no frame at " +
-    panel.framePath +
-    " · press r to render (cbm mode)"
-  );
+  return "Code Graph: no frame at " + panel.framePath + " · press r to render (cbm mode)";
 }
 
 async function ensureFrame(panel: PanelState): Promise<void> {
@@ -692,9 +689,7 @@ async function openPanel(backend: Backend, focus: boolean): Promise<void> {
       background: !focus,
     });
     panel.bufferId =
-      result && typeof result.bufferId === "number"
-        ? result.bufferId
-        : (result as any);
+      result && typeof result.bufferId === "number" ? result.bufferId : (result as any);
     panel.renderSeq++;
   } catch (error) {
     extensionApi.setStatus("Code Graph: cannot open panel — " + String(error));
@@ -728,9 +723,9 @@ async function reloadFrame(panel: PanelState): Promise<void> {
         ".project in " +
         panel.root +
         "/code-graph.config.jsonc, then press r.\n" +
-        "Example: { \"backends\": { \"" +
+        'Example: { "backends": { "' +
         panel.backend +
-        "\": { \"project\": \"my-project\" } } }",
+        '": { "project": "my-project" } } }',
     );
     return;
   }
@@ -826,8 +821,7 @@ function loadRoots(panel: PanelState): Promise<RootCandidate[]> {
 function entryFlowHost(panel: PanelState): EntryFlowHost {
   return {
     loadRoots: () => loadRoots(panel),
-    paintRoots: (roots) =>
-      paintRootPickerContent(panel, roots, 0, rootPickerActions(panel)),
+    paintRoots: (roots) => paintRootPickerContent(panel, roots, 0, rootPickerActions(panel)),
     promptEntry: () => promptEntry(panel),
     setStatus: (message) => extensionApi.setStatus(message),
   };
@@ -872,9 +866,7 @@ function openSelectedNode(): void {
   extensionApi.openLocation({ path: meta.file, line, column: 1 }).then(
     () => extensionApi.setStatus("Code Graph: opened " + meta.file + ":" + line),
     (error) =>
-      extensionApi.setStatus(
-        "Code Graph: could not open " + meta.file + " — " + String(error),
-      ),
+      extensionApi.setStatus("Code Graph: could not open " + meta.file + " — " + String(error)),
   );
 }
 
@@ -991,9 +983,7 @@ function toggleSync(): void {
   const current = Boolean(editor.getGlobalState(SYNC_KEY) ?? false);
   const next = !current;
   editor.setGlobalState(SYNC_KEY, next);
-  extensionApi.setStatus(
-    "Code Graph: sync on workspace change " + (next ? "ON" : "OFF"),
-  );
+  extensionApi.setStatus("Code Graph: sync on workspace change " + (next ? "ON" : "OFF"));
 }
 
 // ── registration ──────────────────────────────────────────────────────────
@@ -1040,7 +1030,13 @@ registerHandler("code_nav_help", () => {
 registerHandler("code_nav_open_node", openSelectedNode);
 registerHandler("code_nav_pick_accept", () => {
   const panel = activePanel();
-  if (panel) acceptRootPicker(panel, rootPickerActions(panel));
+  if (!panel) return;
+  const action = toolbarActionAtCursor(panel);
+  if (action) {
+    runToolbarAction(panel, action);
+    return;
+  }
+  acceptRootPicker(panel, rootPickerActions(panel));
 });
 registerHandler("code_nav_pick_custom", () => {
   const panel = activePanel();

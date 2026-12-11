@@ -21,7 +21,7 @@ Fresh commands:
 Inside an open graph, the first line is a clickable toolbar:
 
 ```text
-[H] Help   [E] Entry   [R] Reload   [C] Close
+[?] Help   [E] Entry   [R] Reload   [C] Close
 ```
 
 Press `?` for keyboard/mouse help, `e` for the root picker, `r` to reload, `q` to
