@@ -31,9 +31,9 @@ export function isLocked(state: ViewModeState): boolean {
   return state.mode === "lock";
 }
 
-/** Lock needs a node to anchor; the root overview itself has no anchor yet. */
-export function canLock(state: ViewModeState, activeId: string): boolean {
-  return Boolean(activeId || state.lockAnchorId);
+/** Lock is always selectable; a lock without an anchor waits for a node. */
+export function isLockPending(state: ViewModeState): boolean {
+  return state.mode === "lock" && !state.lockAnchorId;
 }
 
 export function anchorForLock(state: ViewModeState, activeId: string): string | undefined {
@@ -41,15 +41,14 @@ export function anchorForLock(state: ViewModeState, activeId: string): string | 
 }
 
 /**
- * Switch between the two modes. Lock is deferred only in the sense that it
- * requires an active node; unlock immediately follows the active selection.
+ * Switch between the two modes. Lock is always available; without an active
+ * node it becomes a pending lock and the next node click supplies the anchor.
  */
 export function setViewMode(state: ViewModeState, next: ViewMode, activeId = ""): ViewModeState {
   if (next === state.mode) return state;
   if (next === "lock") {
     const anchor = anchorForLock(state, activeId);
-    if (!anchor) return state;
-    return { mode: "lock", focusArmed: false, lockAnchorId: anchor };
+    return { mode: "lock", focusArmed: false, ...(anchor ? { lockAnchorId: anchor } : {}) };
   }
   return { mode: "unlock", focusArmed: Boolean(activeId) };
 }

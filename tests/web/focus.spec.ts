@@ -100,12 +100,14 @@ test("the project root is unlocked full and lock needs an active node", async ({
   await expect(page.locator(".statusbar .badge")).toHaveText("unlocked");
   await expect(
     page.getByLabel("View mode").locator('option[value="lock"]'),
-  ).toHaveAttribute("disabled", "");
+  ).not.toHaveAttribute("disabled", "");
+
+  await page.getByLabel("View mode").selectOption("lock");
+  await expect(page.getByLabel("View mode")).toHaveValue("lock");
+  await expect(page.locator(".statusbar .badge")).toHaveText("lock pending");
 
   await page.locator(".code-graph-node").first().click();
-  await expect(
-    page.getByLabel("View mode").locator('option[value="lock"]'),
-  ).not.toHaveAttribute("disabled", "");
+  await expect(page.locator(".statusbar .badge")).toHaveText("locked");
 
   finishPageIssues(issues, testInfo);
 });

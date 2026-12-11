@@ -62,9 +62,11 @@ unlock  follow the active node; no active node shows the loaded graph (root/full
 lock    anchor the active node; selection changes do not re-root the graph
 ```
 
-`lock` is runtime-only. `unlock` is the old focus mode, and the root/full view
-is just unlock with no active node: clear the selection or enter
-`projectName//` in the path bar. There is no separate `full` mode.
+`lock` is runtime-only and always selectable. With no active node it enters
+`lock pending`; the next node click supplies the anchor. `unlock` is the old
+focus mode, and the root/full view is just unlock with no active node: clear
+the selection or enter `projectName//` in the path bar. There is no separate
+`full` mode.
 
 ### Tree by
 

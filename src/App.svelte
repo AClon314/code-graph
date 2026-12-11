@@ -62,7 +62,7 @@
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
   import { parseGraphPath } from "./lib/graph/url-state";
-  import { canLock } from "./lib/graph/view-mode";
+  import { anchorForLock, isLockPending } from "./lib/graph/view-mode";
   import {
     createUiStatePersistence,
     loadPersistedUiState,
@@ -171,9 +171,6 @@
     },
   ));
 
-  const lockAvailable = $derived(
-    canLock(codeGraph.current.view, codeGraph.current.selection.id),
-  );
   const searchHits = $derived(graphSearchHits(codeGraph.current.graph, codeGraph.current.ui.search));
   const searchResults = $derived(graphSearchResultNodes(codeGraph.current.graph, searchHits));
   const searchCurrent = $derived(
@@ -207,6 +204,7 @@
   const {
     reproject,
     changeViewMode,
+    lockGraphAt,
     leaveLockForPath,
     changeGranularity,
     changeTreeBy,
@@ -455,17 +453,22 @@
     options: { preservePath?: boolean } = {},
   ): Promise<void> {
     if (!options.preservePath) navigationPath = [node.id];
+    const pendingLock = isLockPending(codeGraph.current.view);
     const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
     // A node selected in the repository view is a focus target, not a new BFS
     // root; keep reload on the repository until the path bar enters a symbol.
-    if (!locked) {
+    if (!locked || pendingLock) {
       if (!codeGraph.current.graph?.repository) {
         codeGraph.setup.entry = node.qualifiedName || node.id;
       }
       codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-      codeGraph.current.view.focusArmed = true;
+      if (!locked) codeGraph.current.view.focusArmed = true;
+    }
+    if (pendingLock) {
+      codeGraph.current.view.lockAnchorId = anchorForLock(codeGraph.current.view, node.id);
+      lockGraphAt(node.id);
     }
     syncGraphUrl(codeGraph);
     if (codeGraph.current.ui.inspectorOpen) {
@@ -881,7 +884,7 @@
         labels={availableLabels}
         hiddenLabels={codeGraph.current.view.hiddenLabels}
         {treeByAvailable}
-        {lockAvailable}
+        lockPending={isLockPending(codeGraph.current.view)}
         {fixBusy}
         ondepth={onDepthChange}
         ondirection={changeDirection}

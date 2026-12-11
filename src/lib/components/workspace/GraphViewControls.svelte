@@ -17,7 +17,6 @@
     labels: string[];
     hiddenLabels: string[];
     treeByAvailable: boolean;
-    lockAvailable: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
     onlayout: (value: string) => void;
@@ -41,7 +40,6 @@
     labels,
     hiddenLabels,
     treeByAvailable,
-    lockAvailable,
     ondepth,
     ondirection,
     onlayout,
@@ -144,7 +142,7 @@
       onchange={(event: Event) => onviewmode((event.currentTarget as HTMLSelectElement).value)}
     >
       <option value="unlock">unlock</option>
-      <option value="lock" disabled={!lockAvailable}>lock</option>
+      <option value="lock">lock</option>
     </select>
   </label>
   {#if renderer === "d3"}

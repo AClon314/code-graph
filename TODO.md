@@ -268,7 +268,8 @@ viewport 实现不同。
 - snapshot diff 以 `GraphSnapshot` 为单元；worktree 只是 materializer。
 - 控制流只标 `CALLS`；嵌套只高亮同级，不展开 flow stack。
 - 视图只有 `unlock` / `lock`；unlock 跟随当前 node，无 active node 时显示项目根/全图；
-  通过清空选择或 `project//` 回到根。`full` 不再是独立模式。
+  通过清空选择或 `project//` 回到根。`full` 不再是独立模式。lock 永远可选，
+  无 active node 时是 pending，下一次点击才设 anchor。
 - 交互语义（节点/边点击、reveal、help）必须跨 runtime 共用；camera 实现可不同。
 - direction 用箭头/端点/线宽编码，颜色只辅助。
 - edge ≤2000 走 SVG 批处理，>2000 走 Canvas2D；命中用图坐标 `nearestEdge()`。

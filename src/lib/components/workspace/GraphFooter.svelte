@@ -30,12 +30,12 @@
     renderer: GraphRenderer;
     viewMode: ViewMode;
     overlay: MetricOverlay;
+    lockPending: boolean;
     granularity: GraphGranularity;
     treeBy: GraphTreeBy;
     labels: string[];
     hiddenLabels: string[];
     treeByAvailable: boolean;
-    lockAvailable: boolean;
     fixBusy: boolean;
     ondepth: (event: Event) => void;
     ondirection: (value: string) => void;
@@ -72,12 +72,12 @@
     renderer,
     viewMode,
     overlay,
+    lockPending,
     granularity,
     treeBy,
     labels,
     hiddenLabels,
     treeByAvailable,
-    lockAvailable,
     fixBusy,
     ondepth,
     ondirection,
@@ -165,7 +165,11 @@
     {/if}
     {#if graph}
       <span>{graph.nodes.length} nodes · {graph.edges.length} edges</span>
-      <span class="badge">{viewMode === "lock" ? "locked" : "unlocked"}</span>
+      {#if lockPending}
+        <span class="badge">lock pending</span>
+      {:else}
+        <span class="badge">{viewMode === "lock" ? "locked" : "unlocked"}</span>
+      {/if}
     {:else}
       <span>No graph</span>
     {/if}
@@ -188,7 +192,6 @@
     {labels}
     {hiddenLabels}
     {treeByAvailable}
-    {lockAvailable}
     {ondepth}
     {ondirection}
     {onlayout}

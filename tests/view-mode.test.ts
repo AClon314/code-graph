@@ -3,9 +3,9 @@ import { describe, expect, test } from "bun:test";
 import {
   activateViewNode,
   anchorForLock,
-  canLock,
   graphRootForMode,
   initialViewMode,
+  isLockPending,
   modeForPath,
   setViewMode,
 } from "../src/lib/graph/view-mode";
@@ -16,17 +16,19 @@ describe("lock/unlock view mode", () => {
     expect(initialViewMode(true)).toEqual({ mode: "unlock", focusArmed: true });
   });
 
-  test("lock requires an active node and captures its anchor", () => {
+  test("lock is always available and can wait for its anchor", () => {
     const unlock = initialViewMode(true);
-    expect(canLock(unlock, "")).toBe(false);
-    expect(canLock(unlock, "a")).toBe(true);
     expect(anchorForLock(unlock, "a")).toBe("a");
     expect(setViewMode(unlock, "lock", "a")).toEqual({
       mode: "lock",
       focusArmed: false,
       lockAnchorId: "a",
     });
-    expect(setViewMode(unlock, "lock", "")).toEqual(unlock);
+
+    const pending = setViewMode(unlock, "lock", "");
+    expect(pending).toEqual({ mode: "lock", focusArmed: false });
+    expect(isLockPending(pending)).toBe(true);
+    expect(isLockPending(unlock)).toBe(false);
   });
 
   test("unlock follows the active node and drops the lock anchor", () => {
