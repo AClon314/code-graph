@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { TerminalCanvas } from "orchgraph";
 
-  import { buildTerminalCanvas } from "../graph/terminal";
+  import { buildTerminalCanvas, TerminalCanvasTooLargeError } from "../graph/terminal";
+  import { ELK_WORKER_URL } from "../graph/layout-worker";
   import { focusSubgraph } from "../graph/selection";
   import type { GraphViewData, GraphViewNode } from "../graph/types";
   import type { ViewMode } from "../graph/view-mode";
@@ -39,6 +40,7 @@
   let pre = $state<HTMLPreElement | null>(null);
   let canvas = $state<TerminalCanvas | null>(null);
   let layoutError = $state("");
+  let layoutNotice = $state("");
   let scale = $state(1);
   let offsetX = $state(0);
   let offsetY = $state(0);
@@ -79,16 +81,21 @@
     let cancelled = false;
     canvas = null;
     layoutError = "";
+    layoutNotice = "";
     onlayoutstatus?.(true);
 
-    void buildTerminalCanvas(current)
+    void buildTerminalCanvas(current, { workerUrl: ELK_WORKER_URL })
       .then((next) => {
         if (!cancelled) canvas = next;
       })
       .catch((cause: unknown) => {
         if (cancelled) return;
         canvas = null;
-        layoutError = cause instanceof Error ? cause.message : String(cause);
+        if (cause instanceof TerminalCanvasTooLargeError) {
+          layoutNotice = cause.message;
+        } else {
+          layoutError = cause instanceof Error ? cause.message : String(cause);
+        }
       })
       .finally(() => {
         if (!cancelled) onlayoutstatus?.(false);
@@ -230,6 +237,8 @@
     </div>
   {:else if layoutError}
     <p class="graph-overlay error compact">Layout failed: {layoutError}</p>
+  {:else if layoutNotice}
+    <p class="graph-overlay compact" role="status">{layoutNotice}</p>
   {:else}
     <p class="graph-overlay">Laying out graph…</p>
   {/if}

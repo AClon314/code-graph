@@ -33,6 +33,21 @@ const MIN_NODE_WIDTH = 14;
 const DEFAULT_MAX_NODE_WIDTH = 48;
 const MIN_SPACING = 2;
 const MAX_SPACING = 20;
+/** A terminal canvas is a real character grid; beyond this it cannot paint. */
+const MAX_TERMINAL_CELLS = 4_000_000;
+
+export class TerminalCanvasTooLargeError extends Error {
+  constructor(
+    readonly width: number,
+    readonly height: number,
+    readonly nodes: number,
+  ) {
+    super(
+      `Terminal view supports focused graphs; this graph needs ${width}×${height} cells (${nodes} nodes). Use focus/lock or the D3 renderer.`,
+    );
+    this.name = "TerminalCanvasTooLargeError";
+  }
+}
 
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -164,11 +179,12 @@ function geometryFromElk(layout: ElkNode): GraphGeometry {
       const extended = edge as ElkExtendedEdge;
       return {
         id: extended.id,
-        sections: (extended.sections ?? []).map((section) => [
-          section.startPoint,
-          ...(section.bendPoints ?? []),
-          section.endPoint,
-        ].map((point) => ({ x: rounded(point.x), y: rounded(point.y) }))),
+        sections: (extended.sections ?? []).map((section) =>
+          [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map((point) => ({
+            x: rounded(point.x),
+            y: rounded(point.y),
+          })),
+        ),
         labels: (extended.labels ?? []).map((label) => ({
           x: rounded(label.x),
           y: rounded(label.y),
@@ -185,6 +201,7 @@ async function layoutTerminalGeometry(
   direction: GraphDirection,
   spacing: number,
   maxNodeWidth: number,
+  workerUrl = "",
 ): Promise<GraphGeometry> {
   const edgeIds = resolveEdgeIds(graph.edges);
   const elkGraph: ElkNode = {
@@ -227,9 +244,16 @@ async function layoutTerminalGeometry(
     }),
   };
 
-  const elk = createElk();
-  const result = await elk.layout(elkGraph);
-  return geometryFromElk(result);
+  const elk = createElk(workerUrl);
+  try {
+    const result = await elk.layout(elkGraph);
+    return geometryFromElk(result);
+  } finally {
+    // A web caller passes the same worker entry as the D3 renderer. The
+    // direct browser WASM path cannot load its asset through Vite's optimized
+    // dependency URL, so keep this renderer on the worker path.
+    if (workerUrl) elk.terminateWorker();
+  }
 }
 
 /**
@@ -239,6 +263,9 @@ async function layoutTerminalGeometry(
 function renderCanvas(graph: GraphDocument, layout: GraphGeometry): TerminalCanvas {
   const width = Math.max(1, layout.width + 2);
   const height = Math.max(1, layout.height + 2);
+  if (width * height > MAX_TERMINAL_CELLS) {
+    throw new TerminalCanvasTooLargeError(width, height, graph.nodes.length);
+  }
   const cells = Array.from({ length: height }, () => Array.from({ length: width }, () => " "));
   const put = (x: number, y: number, value: string): void => {
     if (y < 0 || y >= height || x < 0 || x >= width) return;
@@ -414,7 +441,12 @@ function renderCanvas(graph: GraphDocument, layout: GraphGeometry): TerminalCanv
     }
     const text = layoutNodeText(node, nodeWidth);
     text.labelLines.forEach((value, index) => {
-      putText(x + 2, y + 1 + index, index === 0 ? `${markerForState(node.state ?? "idle")} ${value}` : `  ${value}`, nodeWidth - 3);
+      putText(
+        x + 2,
+        y + 1 + index,
+        index === 0 ? `${markerForState(node.state ?? "idle")} ${value}` : `  ${value}`,
+        nodeWidth - 3,
+      );
     });
     text.detailLines.forEach((value, index) => {
       putText(x + 2, y + 1 + text.labelLines.length + index, value, nodeWidth - 3);
@@ -539,6 +571,8 @@ export interface TerminalLayoutOptions {
   direction?: GraphDirection;
   spacing?: number;
   maxNodeWidth?: number;
+  /** Browser worker URL; omit for Bun/Node direct mode. */
+  workerUrl?: string;
 }
 
 /** Build the same character canvas the TUI consumes, without Node-only imports. */
@@ -555,6 +589,7 @@ export async function buildTerminalCanvas(
     options.direction ?? graph.direction ?? "DOWN",
     normalizedSpacing(options.spacing ?? 3),
     Math.max(MIN_NODE_WIDTH, options.maxNodeWidth ?? 32),
+    options.workerUrl ?? "",
   );
   const canvas = renderCanvas(graph, geometry);
   const nodeStates: Record<string, NodeState> = { [view.root]: "running" };

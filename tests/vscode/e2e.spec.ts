@@ -68,10 +68,20 @@ test("opens the computed Code Graph webview", async ({ page }, testInfo) => {
   await expect(details).toBeVisible();
   await expect(details.locator(".ai-raw")).toContainText("UserRepo");
   await timed(testInfo, "jump to source", 10_000, async () => {
-    await app.getByRole("button", { name: /UserRepo/ }).first().dblclick();
+    await app
+      .getByRole("button", { name: /UserRepo/ })
+      .first()
+      .dblclick();
     await expect(page.getByRole("tab", { name: /user-repo\.ts/ })).toBeVisible({
       timeout: 30_000,
     });
   });
+
+  // The webview cannot load the WASM worker; this stays on the bundled ElkJs
+  // fallback and must still produce the terminal renderer output.
+  await app.getByLabel("Graph renderer").selectOption("orchgraph");
+  await expect(app.locator(".terminal-art-text")).toBeVisible();
+  await expect(app.locator(".graph-overlay.error")).toHaveCount(0);
+
   finishPageIssues(issues, testInfo);
 });
