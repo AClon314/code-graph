@@ -68,30 +68,31 @@ Agent 原生，优先级不是“再加一个面板”，而是让同一份图�
 
 #### M1.1 共享分析入口
 
-- [ ] 把 `ai-context.ts` / `metrics.ts` 中与 DOM 无关的逻辑收敛到
-      `src/lib/analysis/`（或同等 headless 入口），UI 和 CLI 共用。
-- [ ] 定义 `DigestDocument`：
+- [x] 新建 `src/lib/analysis/` headless 入口；digest 直接复用
+      `metrics.ts` 的 deterministic metrics / ranking，不再另写一套。
+      `ai-context.ts` 的纯行构造仍待迁移。
+- [x] 定义 `DigestDocument`：
       `schemaVersion`、`project`、`root`、`commit`、`dirty`、`indexedAt`、
-      `scope`、`nodes`、`edges`、`coverage`、`truncated`。
-- [ ] 节点字段：稳定 id、`kind`、`qualifiedName`、`name`、`file`、`line`、
-      `metrics`、`reasons`。
-- [ ] 边字段：`source`、`target`、`type`、`count`；可选 `provenance`/`confidence`。
-- [ ] 默认分页/截断：`page=1`、`pageSize=20`；返回 `total`、`returned`、
-      `truncatedReason`；不把全量 9k 边一次塞给模型。
-- [ ] 增加 characterization tests：固定 fixture 的 JSON 字段、排序、分页、
+      `scope`、`nodes`、`edges`、`coverage`、`truncatedReason`。
+- [x] 节点字段：稳定 id（qualified name）、`kind`、`qualifiedName`、`name`、
+      `path`、`file`、`line`、`column`、`metrics`、`reasons`。
+- [x] 边字段：`source`、`target`、`type`、`count`；重复关系聚合计数。
+- [x] 默认分页/截断：`page=1`、`pageSize=20`；返回 `total`、`returned`、
+      `truncatedReason`；只把当前页诱导出的边放进 digest。
+- [x] 增加 characterization tests：固定 fixture 的 JSON 字段、排序、分页、
       `pageSize=∞`、空图、截断图。
 
 #### M1.2 CLI 入口（无 `--format`）
 
-- [ ] `code-graph md [scope...]`：输出 Markdown（适合直接进上下文）。
-- [ ] `code-graph json [scope...]`：输出 JSON（适合程序消费）。
-- [ ] 两个命令共享 scope 参数：
+- [x] `code-graph md [scope...]`：输出 Markdown（适合直接进上下文）。
+- [x] `code-graph json [scope...]`：输出 JSON（适合程序消费）。
+- [x] 两个命令共享 scope 参数：
       `--project`、`--path`、`--depth`、`--overlay`、`--page`、`--page-size`、
       `--max-nodes`；不提供 `--format`。
-- [ ] 复用 `ai-context.ts` 的排行/分页语义；Markdown 保留有序列表和空 section
+- [x] 复用 deterministic 排行/分页语义；Markdown 保留有序列表和空 section
       的 `none` 约定。
-- [ ] 日志进 stderr，stdout 只放 digest；错误用非零退出码。
-- [ ] 增加 CLI 快照测试：`md` / `json` 各一份，保证字段和格式稳定。
+- [x] 日志进 stderr，stdout 只放 digest；错误用非零退出码。
+- [x] 增加 CLI 快照测试：`md` / `json` 各一份，保证字段和格式稳定。
 
 #### M1.3 新鲜度与完整性
 

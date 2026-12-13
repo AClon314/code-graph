@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -85,6 +86,35 @@ describe("CLI output paths", () => {
     });
     expect(result.files).toEqual([]);
     expect(result.stdout).toContain("main");
+  });
+});
+
+describe("CLI agent digest", () => {
+  test("md and json commands share one fixture and keep stdout parseable", () => {
+    const md = spawnSync(
+      "bun",
+      ["bin/run.ts", "md", "--graph", "tui/fixture-graph.json", "--page-size", "2"],
+      { encoding: "utf8" },
+    );
+    expect(md.status).toBe(0);
+    expect(md.stdout).toContain("## Scope");
+    expect(md.stdout).toContain("## Nodes ranked by PageRank");
+    expect(md.stdout).toContain("Page 1; use --page");
+    expect(md.stderr).toContain("Digest repository");
+
+    const json = spawnSync(
+      "bun",
+      ["bin/run.ts", "json", "--graph", "tui/fixture-graph.json", "--page-size", "2"],
+      { encoding: "utf8" },
+    );
+    expect(json.status).toBe(0);
+    const digest = JSON.parse(json.stdout) as Record<string, any>;
+    expect(digest.schemaVersion).toBe(1);
+    expect(digest.scope.pageSize).toBe(2);
+    expect(digest.nodes).toHaveLength(2);
+    expect(digest.coverage.nodes.returned).toBe(2);
+    expect(digest.coverage.pageTruncated).toBe(true);
+    expect(digest.coverage.unresolvedEdges).toBeNull();
   });
 });
 

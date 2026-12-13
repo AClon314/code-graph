@@ -111,6 +111,23 @@ ignored while streaming.
 
 Logs and child-process stdout go to stderr; stdout stays parseable.
 
+## Agent digest
+
+The agent-facing read path is two commands, not a `--format` flag:
+
+```bash
+code-graph md   --path 'graph-ui-svelte//src/lib/graph/metrics.ts#metricFor'
+code-graph json --path 'graph-ui-svelte//' --overlay traffic --page 2 --page-size 20
+code-graph md   --graph tui/fixture-graph.json --page-size all
+```
+
+They share `--project`, `--path`, `--depth`, `--overlay`, `--page`,
+`--page-size` and `--max-nodes`. `--path` accepts a symbol path, a file path or
+a project/folder scope; a file scope keeps only nodes/edges in that file. The
+schema is documented next to the code in
+[`src/lib/analysis/README.md`](../src/lib/analysis/README.md). stdout is always
+the digest; logs go to stderr and errors exit non-zero.
+
 ## Shell completion
 
 Completion uses `@bomb.sh/tab`'s Commander adapter (zsh, bash, fish,

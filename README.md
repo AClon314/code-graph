@@ -116,7 +116,9 @@ qualified names and `#id` remain accepted. See
 ### Selection, search, MDjson
 
 - Selecting a node spotlights connected nodes/edges and fades unrelated ones.
-- Background click clears selection; a drag beyond 4 px is panning, not a click.
+- Background click clears selection; middle-drag always pans. Left-drag pans only
+  from blank canvas, so dragging text inside a card selects it instead; a drag
+  beyond 4 px is panning, not a click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
 - Double-click a node opens its source location. Clicking an edge highlights it;
@@ -135,7 +137,8 @@ qualified names and `#id` remain accepted. See
 
 ### Mouse, touch, layout
 
-- Wheel zooms around the pointer; drag pans; pinch/pan uses D3 touch gestures.
+- Wheel zooms around the pointer; middle-drag pans anywhere; left-drag pans from
+  blank canvas; pinch/pan uses D3 touch gestures.
   Camera movement is bounded by the node bbox expanded 100% on each side.
 - D3 supports ELK **layered**, **force** and **grid**; each depth field is any
   positive integer, or empty for the full reachable graph (bounded by the
@@ -305,7 +308,8 @@ module map, invariants, testing rules, and links to design notes.
 
 - [`AGENTS.md`](AGENTS.md) — development context
 - [`TODO.md`](TODO.md) — roadmap
-- [`docs/cli.md`](docs/cli.md) — CLI/indexing/cache
+- [`docs/cli.md`](docs/cli.md) — CLI/indexing/cache, `md`/`json` digest
+- [`src/lib/analysis/README.md`](src/lib/analysis/README.md) — agent digest schema
 - [`docs/tui.md`](docs/tui.md) — Fresh/TUI
 - [`docs/code-server.md`](docs/code-server.md) — remote GUI harness
 - [`docs/global-symbol-path.md`](docs/global-symbol-path.md) — path identity

@@ -16,6 +16,8 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
   用 `tests/*.test.ts` 覆盖。文件投影看 `file-deps.ts` / `file-graph.ts` /
   `projection.ts` 的 `granularity + treeBy`、`symbol-tree.ts` 和
   `node-kind.ts`，折叠看 `collapse.ts`，复合布局看 `layout.ts`。
+- `src/lib/analysis/`：无 DOM/Svelte 的 agent digest；CLI `md`/`json` 与未来
+  MCP/UI 共用。
 - `src/lib/components/`：Svelte 视图。`GraphView.svelte` 是 SVG 画布，
   `workspace/` 是底部 dock、Setup、MDjson、路径栏。
 - `src/lib/state/`：JSON-safe UI 状态、URL 同步、持久化。

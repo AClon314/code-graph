@@ -3,6 +3,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { attachCompletion } from "./completion.ts";
+import {
+  buildDigest,
+  renderDigestJson,
+  renderDigestMarkdown,
+} from "../lib/analysis/digest.ts";
+import { loadDigestGraph, readGitState } from "./lib/digest.ts";
 import { runIndex } from "./lib/indexer.ts";
 import { renderResolved, resolveOutputMode } from "./lib/output.ts";
 import { resolveProject } from "./lib/project.ts";
@@ -30,6 +36,7 @@ export function createProgram(): Command {
   addIndexCommand(program);
   addGraphCommand(program);
   addRenderCommand(program);
+  addDigestCommands(program);
   addEntriesCommand(program);
   addProjectsCommand(program);
   addRmProjectsCommand(program);
@@ -198,6 +205,66 @@ function addRenderCommand(program: Command): void {
       spacing: options.spacing,
       maxNodeWidth: options.maxNodeWidth,
     });
+  });
+}
+
+function addDigestCommands(program: Command): void {
+  addDigestCommand(program, "md", "Print a Markdown graph digest for an agent");
+  addDigestCommand(program, "json", "Print a JSON graph digest for an agent");
+}
+
+function addDigestCommand(program: Command, name: "md" | "json", description: string): void {
+  const command = program
+    .command(name)
+    .description(description)
+    .addOption(choice("-b, --backend <backend>", "graph backend", ["cbm", "scip"], "cbm"))
+    .option("--root <path>", "workspace root", process.cwd())
+    .option("--project <name>", "cbm-native project name")
+    .option("--scip-project <name>", "SCIP project name")
+    .option("--cbm <url>", "explicit local cbm base URL")
+    .option("--path <path>", "global symbol path, file path, or project// scope")
+    .option("--graph <path>", "GraphViewData JSON fixture")
+    .option("--depth <n>", "symbol BFS depth", positiveInteger, 2)
+    .option("--max-nodes <n>", "symbol BFS node budget", integer, 200)
+    .addOption(choice("--overlay <overlay>", "ranking overlay", ["none", "traffic", "fragility", "risk"], "none"))
+    .option("--page <n>", "page number", positiveInteger, 1)
+    .option("--page-size <n|all>", "nodes per page; all = no page limit", "20");
+  command.action(async (options) => {
+    const root = resolve(options.root);
+    const loaded = await loadDigestGraph({
+      root,
+      backend: options.backend,
+      project: options.project,
+      scipProject: options.scipProject,
+      cbm: options.cbm,
+      path: options.path,
+      graph: options.graph,
+      depth: options.depth,
+      maxNodes: options.maxNodes,
+    });
+    const git = readGitState(root);
+    const pageSize =
+      options.pageSize === "all" || options.pageSize === "0" || options.pageSize === "∞"
+        ? null
+        : positiveInteger(options.pageSize);
+    const digest = buildDigest(loaded.graph, {
+      project: loaded.project,
+      workspace: root,
+      scopeKind: loaded.scopeKind,
+      scopePath: loaded.scopePath,
+      overlay: options.overlay,
+      page: options.page,
+      pageSize,
+      commit: git.commit,
+      dirty: git.dirty,
+      indexedAt: null,
+    });
+    process.stdout.write(name === "md" ? renderDigestMarkdown(digest) : renderDigestJson(digest));
+    console.error(
+      `Digest ${loaded.scopeKind} ${loaded.scopePath}: ` +
+        `${digest.coverage.nodes.returned}/${digest.coverage.nodes.total} nodes, ` +
+        `${digest.coverage.edges.returned}/${digest.coverage.edges.total} edges`,
+    );
   });
 }
 
