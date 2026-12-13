@@ -254,7 +254,13 @@ viewport 实现不同。
 
 ### M9. Web 布局系统（远期，独立基础库）
 
-- [ ] 不做 dockview；目标是 niri 式滚动平铺 + 自定义重设计。
+- [x] 不做 dockview；目标是 niri 式滚动平铺 + 自定义重设计。
+- [x] 评估结论：不 fork dockview。dockview-core 约 96.5KB gzip + 12.8KB CSS、
+      43k 生产 LOC，其中约 60% 是 tab/group/floating/popout；固定视口 + tab 模型
+      与 niri 的滚动列冲突。Golden Layout / FlexLayout / rc-dock / Lumino 仍是
+      tab/视口模型，不能省掉重写。plancia 只作为 niri 交互参考。
+- [ ] 方向：独立 `graph-layout` 基础库，headless TS core（LayoutDoc + 命令 +
+      校验/迁移）+ Svelte 5 adapter；先做纯命令与 round-trip 测试，再接 UI。
 - [ ] 面板可调整大小、拖动、重排、折叠；布局状态可序列化。
 - [ ] 预计单独开一个基础库 git 仓库；code-graph 只消费它，不把布局算法塞进
       graph-ui-svelte。
@@ -278,7 +284,7 @@ viewport 实现不同。
 - 二次分析是 review 候选，不是质量判决；本地确定性计算。
 - MDjson 面板：`{MD}` 单一 copy 目标，跟随 raw/preview→Markdown、json→JSON。
 - 空闲排行按 overlay 排序；page 默认 1，pageSize 默认 20，空 pageSize = ∞。
-- Greenfield：`UI_STATE_VERSION=2` 是唯一 schema，旧快照丢弃不迁移。
+- Greenfield：`persisted.ts` 的 `UI_STATE_VERSION` 是唯一 schema，旧快照丢弃不迁移。
 - CLI 的 digest/diff/export 不共享 `--format`；用独立命令表达输出类型。
 - cbm 负责索引和原始图查询；code-graph 负责投影/rollup/metrics/digest/diff/UI。
 - 不给 Agent 暴露通用 Cypher；提供 typed neighborhood/rank/diff 入口。
