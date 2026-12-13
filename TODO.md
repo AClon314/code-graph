@@ -17,8 +17,9 @@
 - **导出**：`renderGraphLayoutSvg()` 纯数据 snapshot，支持 folder/custom renderer/
   selection；GraphView 不 clone 实时 DOM。
 - **路径/搜索**：`?path=` 单一状态、全局符号路径、path-bar 模糊补全、跳转源码。
-- **二次分析**：`traffic` / `fragility` / `risk` overlay；本地确定性 metrics；
-  空闲时 MDjson 按 overlay 排行并分页。
+- **二次分析**：`traffic` / `fragility` / `risk` / `balance` overlay；本地确定性
+  metrics；空闲时 MDjson 按 overlay 排行并分页。`balance` 是调用树深宽平衡的
+  review 候选，模型与来源见 [`docs/metric-balance.md`](docs/metric-balance.md)。
 - **测试**：单元、web e2e、Fresh、VS Code webview 均有覆盖；性能 reporter 只告警。
 
 已知结构基线（2026-12-11，cbm 自索引）：
@@ -139,6 +140,16 @@ Agent 的 review 工作流比 CanvasShell/v2 更依赖 diff。
 
 ### M3. 指标 rollup 与解释（P1）
 
+- [x] 新增 `balance` 二次分析 demo：CALLS 子树的 `reachable` / `callDepth` /
+      `idealDepth`，用平衡 b 叉树做 null model；区分 `deep` / `flat` / `leaf`。
+      UI 用长虚线/点线 + 文本编码方向；CLI `md|json --overlay balance`；
+      digest 增加 `balance`、`balanceKind`、`reachable`、`callDepth`、`idealDepth`
+      与 review reason。测试节点按 DAMP 原则排除，不强行“修”测试复用。
+- [ ] 为 `balance` 建 GitHub/corpus 反馈循环：snapshot + review/refactor 结果，
+      拟合 `branching` / `deepWeight` / `flatWeight` 与阈值；训练/保留集、
+      分语言切片、参数版本进入 snapshot/digest。
+- [ ] 把 `balance` 与 duplication/interface complexity/provenance 合并前，先补
+      “缺边会让链条看起来更短”的 coverage 提示，避免把缺数据当结构结论。
 - [ ] file / package rollup 后的同一套 metrics：fan-in、fan-out、instability、
       cycle、dead、PageRank。
 - [ ] 每个结论带 `reasons`：dead 的无 caller/非 export/test/entry 判定；

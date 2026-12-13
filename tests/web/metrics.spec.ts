@@ -24,6 +24,13 @@ test("secondary-analysis overlays decorate the current graph", async ({ page }, 
   await expect(page.locator(".code-graph-metric-layer.metric-risk")).toBeVisible();
   await expect(page.locator(".graph-metric-legend")).toContainText("cycle");
 
+  await overlay.selectOption("balance");
+  await expect(page.locator(".code-graph-metric-layer.metric-balance")).toBeVisible();
+  await expect(page.locator(".graph-metric-legend")).toContainText("long dash = deep");
+  await expect(page.locator(".code-graph-card-metric").first()).toContainText(
+    /deep|flat|bal|leaf/,
+  );
+
   await overlay.selectOption("");
   await expect(overlay).toHaveValue("");
   await expect(page.locator(".code-graph-metric-layer")).toHaveCount(0);

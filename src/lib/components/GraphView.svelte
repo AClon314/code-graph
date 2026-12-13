@@ -919,7 +919,9 @@
         ? "ring width = callers + callees"
         : overlay === "fragility"
           ? "solid = stable · dashed = unstable"
-          : "dashed = cycle · dotted = dead candidate"}</span>
+          : overlay === "balance"
+            ? "thin = balanced · long dash = deep · dotted = flat"
+            : "dashed = cycle · dotted = dead candidate"}</span>
     </div>
   {/if}
 

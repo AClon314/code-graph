@@ -226,7 +226,7 @@ function addDigestCommand(program: Command, name: "md" | "json", description: st
     .option("--graph <path>", "GraphViewData JSON fixture")
     .option("--depth <n>", "symbol BFS depth", positiveInteger, 2)
     .option("--max-nodes <n>", "symbol BFS node budget", integer, 200)
-    .addOption(choice("--overlay <overlay>", "ranking overlay", ["none", "traffic", "fragility", "risk"], "none"))
+    .addOption(choice("--overlay <overlay>", "ranking overlay", ["none", "traffic", "fragility", "risk", "balance"], "none"))
     .option("--page <n>", "page number", positiveInteger, 1)
     .option("--page-size <n|all>", "nodes per page; all = no page limit", "20");
   command.action(async (options) => {

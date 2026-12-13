@@ -57,7 +57,13 @@ const RENDERERS: readonly GraphRenderer[] = ["d3", "orchgraph"];
 const GRANULARITIES: readonly GraphGranularity[] = ["symbol", "file"];
 const TREE_BYS: readonly GraphTreeBy[] = ["none", "directory"];
 const VIEW_MODES: readonly ViewMode[] = ["unlock"];
-const METRIC_OVERLAYS: readonly MetricOverlay[] = ["none", "traffic", "fragility", "risk"];
+const METRIC_OVERLAYS: readonly MetricOverlay[] = [
+  "none",
+  "traffic",
+  "fragility",
+  "risk",
+  "balance",
+];
 const SOURCES: readonly SourceKind[] = ["computed", "cbm"];
 const BACKENDS: readonly GraphBackend[] = ["cbm", "scip"];
 const COPY_MODES: readonly CopyMode[] = ["svg", "absolute", "relative", "markdown"];

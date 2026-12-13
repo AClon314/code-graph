@@ -34,6 +34,10 @@ document without a second mapper.
   aggregates duplicate `(source, target, type)` rows.
 - `null` in `unresolvedEdges` / `missingResolvers` means **unknown**, not
   "none". The backend has not reported resolver coverage yet.
+- Node metrics include the `balance` review heuristic: `balance`,
+  `balanceKind` (`balanced|deep|flat|leaf`), `reachable`, `callDepth` and
+  `idealDepth`. See [`docs/metric-balance.md`](../../../docs/metric-balance.md).
+  Test nodes are leaves for this metric (DAMP tests are not ranked).
 - `truncatedReason` is the first hard reason (`bfs-budget`,
   `repository-map-nodes`, `repository-map-edges`, then `page`); the individual
   booleans remain in `coverage`.
@@ -43,6 +47,7 @@ document without a second mapper.
 ```bash
 code-graph md --path 'project//src/a.ts#Fn' --depth 2
 code-graph json --path 'project//' --overlay traffic --page 2 --page-size 20
+code-graph md --path 'project//' --overlay balance --page-size 10
 code-graph md --graph tui/fixture-graph.json --page-size all
 ```
 

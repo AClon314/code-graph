@@ -128,3 +128,41 @@ describe("agent digest", () => {
     expect(digest.coverage.edges.total).toBe(2);
   });
 });
+
+test("balance overlay carries the shape and a review reason", () => {
+  const chain: GraphViewData = {
+    root: "pkg.a",
+    truncated: false,
+    nodes: ["a", "b", "c", "d", "e"].map((id) => ({
+      id,
+      label: "Function",
+      name: id,
+      qualifiedName: `pkg.${id}`,
+      filePath: `src/${id}.ts`,
+      startLine: 1,
+    })),
+    edges: [
+      { id: "1", source: "a", target: "b", type: "CALLS" },
+      { id: "2", source: "b", target: "c", type: "CALLS" },
+      { id: "3", source: "c", target: "d", type: "CALLS" },
+      { id: "4", source: "d", target: "e", type: "CALLS" },
+    ],
+  };
+  const digest = buildDigest(chain, {
+    ...options,
+    scopePath: "pkg//",
+    overlay: "balance",
+    pageSize: null,
+  });
+  expect(digest.nodes[0]?.metrics).toMatchObject({
+    balance: 0.5,
+    balanceKind: "deep",
+    reachable: 4,
+    callDepth: 4,
+    idealDepth: 2,
+  });
+  expect(digest.nodes[0]?.reasons).toContain(
+    "balance candidate: call depth 4 exceeds ideal 2",
+  );
+  expect(renderDigestMarkdown(digest)).toContain("balance 0.50 (deep");
+});

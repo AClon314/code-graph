@@ -64,6 +64,7 @@
     traffic: "🚦",
     fragility: "🫧",
     risk: "⚠",
+    balance: "⚖",
   };
 
   const overlayValue = $derived(overlay === "none" ? "" : overlay);
@@ -207,6 +208,7 @@
         <option value="traffic">{OVERLAY_PREFIX.traffic} traffic</option>
         <option value="fragility">{OVERLAY_PREFIX.fragility} fragility</option>
         <option value="risk">{OVERLAY_PREFIX.risk} risk</option>
+        <option value="balance">{OVERLAY_PREFIX.balance} balance</option>
       </select>
     </div>
   {/if}

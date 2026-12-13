@@ -55,6 +55,9 @@ test("overlay and page controls reset pagination deterministically", () => {
   expect(state.current.view.overlay).toBe("traffic");
   expect(state.current.ui.mdPage).toBe(1);
 
+  controls.changeOverlay("balance");
+  expect(state.current.view.overlay).toBe("balance");
+
   state.current.ui.mdPage = 3;
   controls.changeMdPageSize(null);
   expect(state.current.ui.mdPageSize).toBeNull();

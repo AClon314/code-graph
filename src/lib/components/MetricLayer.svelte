@@ -24,9 +24,11 @@
         ? metricLevel(value.traffic, metrics.maxTraffic)
         : metric === "fragility"
           ? Math.min(4, Math.floor(value.instability * 5))
-          : Math.min(4, value.traffic)}
+          : metric === "balance"
+            ? metricLevel(1 - value.balance, 1)
+            : Math.min(4, value.traffic)}
       <rect
-        class={`code-graph-metric-ring metric-${metric} level-${level}${value.cycle ? " is-cycle" : ""}${value.dead ? " is-dead" : ""}`}
+        class={`code-graph-metric-ring metric-${metric} level-${level}${value.cycle ? " is-cycle" : ""}${value.dead ? " is-dead" : ""}${metric === "balance" && (value.balanceKind === "deep" || value.balanceKind === "flat") ? ` is-balance-${value.balanceKind}` : ""}`}
         x={node.x - 2}
         y={node.y - 2}
         width={node.width + 4}
@@ -38,7 +40,9 @@
             ? `callers ${value.fanIn}, callees ${value.fanOut}`
             : metric === "fragility"
               ? `instability ${value.instability.toFixed(2)} (callers ${value.fanIn}, callees ${value.fanOut})`
-              : `${value.cycle ? "cycle" : ""}${value.cycle && value.dead ? ", " : ""}${value.dead ? "dead-code candidate" : ""}`}
+              : metric === "balance"
+                ? `call balance ${value.balance.toFixed(2)}: ${value.balanceKind}, depth ${value.callDepth} vs ideal ${value.idealDepth}, ${value.reachable} downstream`
+                : `${value.cycle ? "cycle" : ""}${value.cycle && value.dead ? ", " : ""}${value.dead ? "dead-code candidate" : ""}`}
         </title>
       </rect>
     {/each}

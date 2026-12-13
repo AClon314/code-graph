@@ -26,10 +26,13 @@ test("the status bar scrolls instead of wrapping on a narrow viewport", async ({
   await page.getByRole("button", { name: "Copy", exact: true }).click();
   const message = page.locator(".status-message");
   await expect(message).toBeVisible();
-  const ratio = await message.evaluate((element) => {
-    const left = element.closest(".status-left");
-    return element.getBoundingClientRect().width / (left?.getBoundingClientRect().width || 1);
+  const width = await message.evaluate((element) => {
+    const bar = element.closest(".statusbar");
+    return {
+      message: element.getBoundingClientRect().width,
+      bar: bar?.getBoundingClientRect().width || 1,
+    };
   });
-  expect(ratio).toBeLessThanOrEqual(0.51);
+  expect(width.message).toBeLessThanOrEqual(width.bar * 0.51);
   finishPageIssues(issues, testInfo);
 });

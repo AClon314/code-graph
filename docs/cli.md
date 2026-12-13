@@ -118,6 +118,7 @@ The agent-facing read path is two commands, not a `--format` flag:
 ```bash
 code-graph md   --path 'graph-ui-svelte//src/lib/graph/metrics.ts#metricFor'
 code-graph json --path 'graph-ui-svelte//' --overlay traffic --page 2 --page-size 20
+code-graph md   --path 'graph-ui-svelte//' --overlay balance --page-size 10
 code-graph md   --graph tui/fixture-graph.json --page-size all
 ```
 

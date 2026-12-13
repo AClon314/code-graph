@@ -95,7 +95,7 @@ collapses or expands its subtree, folded edges roll up into the folder, and
 edges internal to a folded folder disappear. The labels menu hides canonical
 node labels before projection; unknown labels fall into `other` and stay
 visible by default. The status bar `overlay` control adds deterministic
-secondary analysis (`traffic`, `fragility`, `risk`) without changing graph
+secondary analysis (`traffic`, `fragility`, `risk`, `balance`) without changing graph
 membership. The `none` option is intentionally an empty label/value. These choices and collapsed folders are remembered per host.
 
 ### Path bar
@@ -131,7 +131,7 @@ qualified names and `#id` remain accepted. See
 - The `{MD}` button opens **MDjson**: raw Markdown, rendered preview, or JSON.
   Selecting a node does not open it; if open, selection refreshes it.
 - With no active node, MDjson ranks the visible nodes by the `overlay`
-  selector (call traffic, instability, cycles/dead; `none` uses PageRank).
+  selector (call traffic, instability, cycles/dead, call balance; `none` uses PageRank).
   `page` and `page size` are native number inputs at the panel bottom; an empty
   page size means ∞ rows and disables `page`.
 - The copy capsule's `{MD}` option follows the MDjson mode: it copies Markdown
@@ -329,6 +329,7 @@ module map, invariants, testing rules, and links to design notes.
 - [`docs/pitfalls.md`](docs/pitfalls.md) — debugging notes and gotchas
 - [`docs/load-pipeline.md`](docs/load-pipeline.md) — repository vs focus loading
 - [`docs/graph-vocabulary.md`](docs/graph-vocabulary.md) — cbm labels, kinds, overlays
+- [`docs/metric-balance.md`](docs/metric-balance.md) — call-shape balance model and sources
 
 ## Limits
 

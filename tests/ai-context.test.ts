@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildAiContext, buildRankingContext } from "../src/lib/ai-context";
-import type { GraphViewNode, SymbolBundle } from "../src/lib/graph/types";
+import type { GraphViewData, GraphViewNode, SymbolBundle } from "../src/lib/graph/types";
 
 const cwd = "/home/me/gpen-js";
 
@@ -125,4 +125,37 @@ describe("MDjson ranking context", () => {
     expect(context?.json.nodes).toHaveLength(3);
     expect(context?.markdown).toContain("all rows");
   });
+});
+
+test("balance ranking reports the call shape without a backend", () => {
+  const chain: GraphViewData = {
+    root: "pkg.a",
+    truncated: false,
+    nodes: ["a", "b", "c", "d", "e"].map((id) => ({
+      id,
+      label: "Function",
+      name: id,
+      qualifiedName: `pkg.${id}`,
+      filePath: `src/${id}.ts`,
+      startLine: 1,
+    })),
+    edges: [
+      { id: "1", source: "a", target: "b", type: "CALLS" },
+      { id: "2", source: "b", target: "c", type: "CALLS" },
+      { id: "3", source: "c", target: "d", type: "CALLS" },
+      { id: "4", source: "d", target: "e", type: "CALLS" },
+    ],
+  };
+  const context = buildRankingContext(chain, "/workspace", "pkg", {
+    overlay: "balance",
+    pageSize: 2,
+  });
+  expect(context?.json.nodes[0]).toMatchObject({
+    label: "a",
+    balance: 0.5,
+    balanceKind: "deep",
+    callDepth: 4,
+    idealDepth: 2,
+  });
+  expect(context?.markdown).toContain("balance 0.50 (deep");
 });

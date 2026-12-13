@@ -197,7 +197,13 @@ function changeRenderer({ state }: StateContext, value: string): void {
 }
 
 function changeOverlay({ state }: StateContext, value: string): void {
-  if (value !== "none" && value !== "traffic" && value !== "fragility" && value !== "risk") {
+  if (
+    value !== "none" &&
+    value !== "traffic" &&
+    value !== "fragility" &&
+    value !== "risk" &&
+    value !== "balance"
+  ) {
     return;
   }
   state.current.view.overlay = value as MetricOverlay;

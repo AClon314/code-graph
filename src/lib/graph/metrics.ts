@@ -5,10 +5,15 @@
  * nodes/edges, so an overlay should not wait for a new backend endpoint.
  * Metrics are candidates for review, not verdicts about code quality.
  */
+import {
+  computeCallBalances,
+  type BalanceKind,
+  type CallBalanceOptions,
+} from "./balance";
 import { nodeLabelOf } from "./node-kind";
 import type { GraphViewData, GraphViewNode } from "./types";
 
-export type MetricOverlay = "none" | "traffic" | "fragility" | "risk";
+export type MetricOverlay = "none" | "traffic" | "fragility" | "risk" | "balance";
 
 export interface NodeMetric {
   fanIn: number;
@@ -21,6 +26,13 @@ export interface NodeMetric {
   cycle: boolean;
   /** No callers and not obviously an entry/export/test surface. */
   dead: boolean;
+  /** Review heuristic: 1 is closest to a balanced call tree. */
+  balance: number;
+  balanceKind: BalanceKind;
+  /** Downstream nodes and longest shortest CALLS path. */
+  reachable: number;
+  callDepth: number;
+  idealDepth: number;
 }
 
 export interface GraphMetrics {
@@ -43,12 +55,20 @@ const EMPTY: NodeMetric = {
   pageRank: 0,
   cycle: false,
   dead: false,
+  balance: 1,
+  balanceKind: "leaf",
+  reachable: 0,
+  callDepth: 0,
+  idealDepth: 0,
 };
 
 const EXECUTABLE_LABELS = new Set(["function", "method", "constructor"]);
 const DEAD_EXEMPT_LABELS = new Set(["route", "file", "folder"]);
 
-export function computeGraphMetrics(data: GraphViewData): GraphMetrics {
+export function computeGraphMetrics(
+  data: GraphViewData,
+  balanceOptions: CallBalanceOptions = {},
+): GraphMetrics {
   const incoming = new Map<string, Set<string>>();
   const outgoing = new Map<string, Set<string>>();
   const ids = new Set(data.nodes.map((node) => node.id));
@@ -72,6 +92,13 @@ export function computeGraphMetrics(data: GraphViewData): GraphMetrics {
   );
   const cycles = cycleMembers(data.nodes, outgoing, selfCalls);
   const pageRank = computePageRank(data.nodes, outgoing, incoming);
+  // Tests intentionally favour DAMP and duplicated assertions over a deep
+  // production abstraction; do not rank test functions as balance problems.
+  const balances = computeCallBalances(
+    data.nodes.filter((node) => !node.isTest).map((node) => node.id),
+    outgoing,
+    balanceOptions,
+  );
   const nodes = new Map<string, NodeMetric>();
   let maxTraffic = 0;
   let maxPageRank = 0;
@@ -91,6 +118,7 @@ export function computeGraphMetrics(data: GraphViewData): GraphMetrics {
       node.kind !== "folder" &&
       !DEAD_EXEMPT_LABELS.has(label) &&
       EXECUTABLE_LABELS.has(label);
+    const balance = balances.get(node.id);
     nodes.set(node.id, {
       fanIn,
       fanOut,
@@ -99,6 +127,11 @@ export function computeGraphMetrics(data: GraphViewData): GraphMetrics {
       pageRank: rank,
       cycle: cycles.has(node.id),
       dead,
+      balance: balance?.balance ?? 1,
+      balanceKind: balance?.kind ?? "leaf",
+      reachable: balance?.reachable ?? 0,
+      callDepth: balance?.callDepth ?? 0,
+      idealDepth: balance?.idealDepth ?? 0,
     });
     maxTraffic = Math.max(maxTraffic, traffic);
     maxPageRank = Math.max(maxPageRank, rank);
@@ -149,6 +182,12 @@ function compareMetrics(overlay: MetricOverlay, left: NodeMetric, right: NodeMet
         Number(right.dead) - Number(left.dead) ||
         right.traffic - left.traffic
       );
+    case "balance":
+      return (
+        left.balance - right.balance ||
+        right.reachable - left.reachable ||
+        right.traffic - left.traffic
+      );
     default:
       return right.pageRank - left.pageRank || right.traffic - left.traffic;
   }
@@ -162,6 +201,8 @@ export function rankingLabel(metric: MetricOverlay): string {
       return "instability";
     case "risk":
       return "cycles / dead";
+    case "balance":
+      return "call balance";
     default:
       return "PageRank";
   }
@@ -181,6 +222,8 @@ export function metricLabel(metric: MetricOverlay): string {
       return "instability";
     case "risk":
       return "cycles / dead";
+    case "balance":
+      return "call balance";
     default:
       return "no metric";
   }

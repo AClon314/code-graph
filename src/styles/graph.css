@@ -253,6 +253,36 @@ html.is-card-text-selecting .is-text-select-target * {
   opacity: 0.65;
 }
 
+.code-graph-metric-ring.metric-balance {
+  stroke: var(--cg-metric-balance);
+}
+
+.code-graph-metric-ring.metric-balance.level-0,
+.code-graph-metric-ring.metric-balance.level-1 {
+  stroke-width: 1px;
+  opacity: 0.2;
+}
+
+.code-graph-metric-ring.metric-balance.level-2 {
+  stroke-width: 1.75px;
+  opacity: 0.45;
+}
+
+.code-graph-metric-ring.metric-balance.level-3,
+.code-graph-metric-ring.metric-balance.level-4 {
+  stroke-width: 2.5px;
+  opacity: 0.75;
+}
+
+/* Direction is encoded in the dash pattern as well as the badge text. */
+.code-graph-metric-ring.metric-balance.is-balance-deep {
+  stroke-dasharray: 7 3;
+}
+
+.code-graph-metric-ring.metric-balance.is-balance-flat {
+  stroke-dasharray: 1 3;
+}
+
 .code-graph-metric-ring.metric-risk.is-cycle {
   stroke: var(--cg-metric-cycle);
   stroke-width: 3px;
@@ -272,6 +302,10 @@ html.is-card-text-selecting .is-text-select-target * {
 
 .code-graph-card.metric-fragility {
   border-color: var(--cg-metric-stable);
+}
+
+.code-graph-card.metric-balance {
+  border-color: var(--cg-metric-balance);
 }
 
 .code-graph-card.metric-fragility.level-2,
@@ -311,6 +345,10 @@ html.is-card-text-selecting .is-text-select-target * {
 
 .code-graph-card.metric-fragility .code-graph-card-metric {
   color: var(--cg-metric-unstable);
+}
+
+.code-graph-card.metric-balance .code-graph-card-metric {
+  color: var(--cg-metric-balance);
 }
 
 .code-graph-card.is-cycle .code-graph-card-metric {

@@ -15,6 +15,7 @@ import type {
   SymbolConnection,
   SymbolNode,
 } from "./graph/types";
+import type { BalanceKind } from "./graph/balance";
 import {
   computeGraphMetrics,
   rankingLabel,
@@ -71,6 +72,11 @@ export interface AiRankingRow {
   pageRank: number;
   cycle: boolean;
   dead: boolean;
+  balance: number;
+  balanceKind: BalanceKind;
+  reachable: number;
+  callDepth: number;
+  idealDepth: number;
 }
 
 export interface AiRankingJson {
@@ -222,6 +228,11 @@ function rankingRow(
     pageRank: metric.pageRank,
     cycle: metric.cycle,
     dead: metric.dead,
+    balance: metric.balance,
+    balanceKind: metric.balanceKind,
+    reachable: metric.reachable,
+    callDepth: metric.callDepth,
+    idealDepth: metric.idealDepth,
   };
 }
 
@@ -266,6 +277,8 @@ function rankingMetricText(row: AiRankingRow, overlay: MetricOverlay): string {
       const flags = [row.cycle ? "cycle" : "", row.dead ? "dead" : ""].filter(Boolean);
       return flags.length > 0 ? `risk: ${flags.join(", ")}` : "no cycle/dead flags";
     }
+    case "balance":
+      return `balance ${row.balance.toFixed(2)} (${row.balanceKind}, depth ${row.callDepth}/${row.idealDepth}, ${row.reachable} downstream)`;
     default:
       return `PageRank ${row.pageRank.toFixed(4)}`;
   }

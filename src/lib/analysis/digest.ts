@@ -8,6 +8,7 @@
  * The digest is a *view* of one loaded graph, not a second graph model. It
  * reuses the same deterministic metrics and ranking rules as the MDjson panel.
  */
+import type { BalanceKind } from "../graph/balance";
 import { nodeLabelOf } from "../graph/node-kind";
 import {
   computeGraphMetrics,
@@ -49,6 +50,11 @@ export interface DigestNodeMetrics {
   pageRank: number;
   cycle: boolean;
   dead: boolean;
+  balance: number;
+  balanceKind: BalanceKind;
+  reachable: number;
+  callDepth: number;
+  idealDepth: number;
 }
 
 export interface DigestNode {
@@ -240,6 +246,11 @@ function digestNode(
       pageRank: metric.pageRank,
       cycle: metric.cycle,
       dead: metric.dead,
+      balance: metric.balance,
+      balanceKind: metric.balanceKind,
+      reachable: metric.reachable,
+      callDepth: metric.callDepth,
+      idealDepth: metric.idealDepth,
     },
     reasons: metricReasons(metric),
   };
@@ -250,6 +261,15 @@ function metricReasons(metric: NodeMetric): string[] {
   if (metric.cycle) reasons.push("cycle: non-trivial SCC or self-call");
   if (metric.dead) reasons.push("dead candidate: no callers and not exported/entry/test");
   if (metric.instability >= 0.8 && metric.traffic > 0) reasons.push("unstable: fan-out dominates");
+  if (metric.balanceKind === "deep") {
+    reasons.push(
+      `balance candidate: call depth ${metric.callDepth} exceeds ideal ${metric.idealDepth}`,
+    );
+  } else if (metric.balanceKind === "flat") {
+    reasons.push(
+      `balance candidate: call depth ${metric.callDepth} is below ideal ${metric.idealDepth}`,
+    );
+  }
   return reasons;
 }
 
@@ -304,6 +324,8 @@ function metricText(node: DigestNode, overlay: MetricOverlay): string {
       const flags = [metrics.cycle ? "cycle" : "", metrics.dead ? "dead" : ""].filter(Boolean);
       return flags.length > 0 ? `risk: ${flags.join(", ")}` : "no cycle/dead flags";
     }
+    case "balance":
+      return `balance ${metrics.balance.toFixed(2)} (${metrics.balanceKind}, depth ${metrics.callDepth}/${metrics.idealDepth}, ${metrics.reachable} downstream)`;
     default:
       return `PageRank ${metrics.pageRank.toFixed(4)}`;
   }

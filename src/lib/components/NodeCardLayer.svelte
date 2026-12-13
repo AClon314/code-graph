@@ -21,6 +21,10 @@
     node: GraphViewNode;
   }
 
+  function balanceWord(kind: "balanced" | "deep" | "flat" | "leaf"): string {
+    return kind === "balanced" ? "bal" : kind;
+  }
+
   interface Props {
     cards: CardEntry[];
     selection: SelectionRelation | null;
@@ -50,12 +54,18 @@
       ? metricLevel(value.traffic, maxTraffic)
       : metric === "fragility"
         ? Math.min(4, Math.floor(value.instability * 5))
-        : Math.min(4, value.traffic);
+        : metric === "balance"
+          ? metricLevel(1 - value.balance, 1)
+          : Math.min(4, value.traffic);
   }
 
   function metricText(value: ReturnType<typeof metricFor>): string {
     if (metric === "traffic") return `in ${value.fanIn} · out ${value.fanOut}`;
     if (metric === "fragility") return `I ${value.instability.toFixed(2)}`;
+    if (metric === "balance")
+      return value.balanceKind === "leaf"
+        ? "leaf"
+        : `${balanceWord(value.balanceKind)} ${value.callDepth}/${value.idealDepth}`;
     if (value.cycle && value.dead) return "cycle + dead";
     if (value.cycle) return "cycle";
     if (value.dead) return "dead";
@@ -141,7 +151,7 @@
     <div
       role="button"
       tabindex="0"
-      class={`orchgraph-node code-graph-node code-graph-node-card code-graph-card kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${selection ? ` ${nodeRelationshipClass(node, selection)}` : ""}${metric !== "none" ? ` has-metric metric-${metric} level-${metricLevelValue}${metricValue.cycle ? " is-cycle" : ""}${metricValue.dead ? " is-dead" : ""}` : ""}`}
+      class={`orchgraph-node code-graph-node code-graph-node-card code-graph-card kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${selection ? ` ${nodeRelationshipClass(node, selection)}` : ""}${metric !== "none" ? ` has-metric metric-${metric} level-${metricLevelValue}${metricValue.cycle ? " is-cycle" : ""}${metricValue.dead ? " is-dead" : ""}${metric === "balance" && (metricValue.balanceKind === "deep" || metricValue.balanceKind === "flat") ? ` is-balance-${metricValue.balanceKind}` : ""}` : ""}`}
       style:left={`${positioned.x}px`}
       style:top={`${positioned.y}px`}
       style:width={`${positioned.width}px`}
