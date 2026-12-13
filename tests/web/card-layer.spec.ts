@@ -44,8 +44,29 @@ test("standard nodes render as HTML cards and keep keyboard and wheel input", as
   const box = await dragCard.boundingBox();
   expect(box).toBeTruthy();
   const panBefore = await page.locator(".graph-viewport").getAttribute("transform");
+  await page.evaluate(() => {
+    (window as unknown as { __middlePrevented: boolean | null }).__middlePrevented = null;
+    document.addEventListener(
+      "mousedown",
+      (event) => {
+        if (event.button !== 1) return;
+        setTimeout(() => {
+          (window as unknown as { __middlePrevented: boolean | null }).__middlePrevented =
+            event.defaultPrevented;
+        });
+      },
+      true,
+    );
+  });
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down({ button: "middle" });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __middlePrevented: boolean | null }).__middlePrevented,
+      ),
+    )
+    .toBe(false);
   await page.mouse.move(box!.x + box!.width / 2 + 70, box!.y + box!.height / 2 + 30, { steps: 5 });
   await page.mouse.up({ button: "middle" });
   await expect
@@ -111,6 +132,7 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
   await expect.poll(() => viewport.getAttribute("transform")).toBe(held);
 
   const name = card.locator(".code-graph-card-name");
+  await expect(name).toHaveCSS("cursor", "text");
   const nameBox = await name.boundingBox();
   expect(nameBox).toBeTruthy();
   await page.mouse.move(nameBox!.x + 1, nameBox!.y + nameBox!.height / 2);
@@ -118,6 +140,22 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
   await page.mouse.move(nameBox!.x + nameBox!.width - 1, nameBox!.y + nameBox!.height / 2, { steps: 5 });
   await page.mouse.up();
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).not.toBe("");
+
+  // A selection that starts in one card must not spill into another card.
+  const other = page.locator(".code-graph-card").nth(1);
+  const otherName = other.locator(".code-graph-card-name");
+  const otherText = (await otherName.textContent())?.trim() ?? "";
+  const otherBox = await otherName.boundingBox();
+  expect(otherBox).toBeTruthy();
+  await page.mouse.move(nameBox!.x + 1, nameBox!.y + nameBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(otherBox!.x + otherBox!.width / 2, otherBox!.y + otherBox!.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  const spill = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+  expect(spill).not.toBe("");
+  expect(spill).not.toContain(otherText);
 
   finishPageIssues(issues, testInfo);
 });

@@ -117,8 +117,8 @@ qualified names and `#id` remain accepted. See
 
 - Selecting a node spotlights connected nodes/edges and fades unrelated ones.
 - Background click clears selection; middle-drag always pans. Left-drag pans only
-  from blank canvas, so dragging text inside a card selects it instead; a drag
-  beyond 4 px is panning, not a click.
+  from blank canvas, so dragging text inside a card selects it instead; selected
+  text stays inside that card. A drag beyond 4 px is panning, not a click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
 - Double-click a node opens its source location. Clicking an edge highlights it;
@@ -138,7 +138,10 @@ qualified names and `#id` remain accepted. See
 ### Mouse, touch, layout
 
 - Wheel zooms around the pointer; middle-drag pans anywhere; left-drag pans from
-  blank canvas; pinch/pan uses D3 touch gestures.
+  blank canvas; pinch/pan uses D3 touch gestures. Middle click is not
+  `preventDefault`ed, so native autoscroll and middle-paste outside the canvas
+  keep working (a browser that starts autoscroll on press cannot have that
+  native gesture cancelled later by page JS).
   Camera movement is bounded by the node bbox expanded 100% on each side.
 - D3 supports ELK **layered**, **force** and **grid**; each depth field is any
   positive integer, or empty for the full reachable graph (bounded by the

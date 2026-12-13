@@ -152,7 +152,7 @@
   font-family: var(--font-code);
   text-align: left;
   appearance: none;
-  cursor: pointer;
+  cursor: text;
   pointer-events: auto;
   user-select: text;
   content-visibility: auto;
@@ -162,6 +162,15 @@
 
 .code-graph-card:hover {
   border-color: var(--cg-selection, var(--accent));
+}
+
+/* Keep one card's text selection inside that card. The class is set only while
+   the left button is down; removing it afterwards preserves the selection. */
+.graph-svg:has(.code-graph-card.is-text-select-target)
+  .code-graph-card:not(.is-text-select-target),
+.graph-svg:has(.code-graph-card.is-text-select-target)
+  .code-graph-card:not(.is-text-select-target) * {
+  user-select: none;
 }
 
 .code-graph-card:focus-visible {
@@ -512,6 +521,10 @@
   outline: none;
 }
 
+.code-graph-card.orchgraph-node {
+  cursor: text;
+}
+
 /* Stable third-party hooks: `code-graph-node-card` and
    `code-graph-node-glow`; legacy `orchgraph-*` classes remain aliases. */
 .orchgraph-node .code-graph-node-card {
@@ -626,6 +639,7 @@
 /* ---- code-graph.config.mjs (foreignObject) -------------------------- */
 
 .code-graph-node-html {
+  cursor: text;
   user-select: text;
   box-sizing: border-box;
   width: 100%;

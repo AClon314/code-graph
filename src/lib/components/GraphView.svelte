@@ -684,13 +684,6 @@
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
     onpointercancel={onPointerUp}
-    onmousedown={(event: MouseEvent) => {
-      // Keep the browser's middle-click autoscroll/paste out of the canvas.
-      if (event.button === 1) event.preventDefault();
-    }}
-    onauxclick={(event: MouseEvent) => {
-      if (event.button === 1) event.preventDefault();
-    }}
     onclick={onBackgroundClick}
   >
     <title>Call graph for {graphTitle}</title>

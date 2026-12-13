@@ -60,6 +60,23 @@
     if (value.dead) return "dead";
     return "";
   }
+
+  let textTarget: HTMLElement | null = null;
+
+  function beginTextSelection(event: PointerEvent): void {
+    if (event.button !== 0 || event.pointerType === "touch") return;
+    const card = event.currentTarget as HTMLElement;
+    textTarget?.classList.remove("is-text-select-target");
+    card.classList.add("is-text-select-target");
+    textTarget = card;
+    window.addEventListener("pointerup", endTextSelection, { once: true });
+    window.addEventListener("pointercancel", endTextSelection, { once: true });
+  }
+
+  function endTextSelection(): void {
+    textTarget?.classList.remove("is-text-select-target");
+    textTarget = null;
+  }
 </script>
 
 <div class="code-graph-card-layer">
@@ -89,6 +106,7 @@
       aria-pressed={selected}
       aria-label={`${node.name}, ${node.label}, ${node.qualifiedName}`}
       title={`${node.name} — ${node.qualifiedName}`}
+      onpointerdown={beginTextSelection}
       onclick={(event) => {
         event.stopPropagation();
         onactivate(node);
