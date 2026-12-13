@@ -8,6 +8,7 @@ test("Save downloads the pure SVG snapshot", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
   await page.goto("/?path=demo//src/features.ts%23useAlias");
   await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+  await expect(page.locator(".graph-stage")).toHaveAttribute("aria-busy", "false");
 
   const downloadStarted = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save", exact: true }).click();

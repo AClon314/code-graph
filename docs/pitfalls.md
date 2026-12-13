@@ -47,6 +47,16 @@ option is one control for both payloads: when the MDjson panel is in `json` mode
 it copies JSON, otherwise it copies Markdown. Do not add separate md/json
 options to the copy select.
 
+## Card text selection containment
+
+Dragging text from a card must not activate that card, and the selection must
+stay inside it even when the pointer is released over the status bar. Track the
+left-button gesture and suppress the click after a 4px drag. Keep
+`is-text-select-target` plus the root `is-card-text-selecting` class for as long
+as the selection exists, not just while the button is down: Firefox recomputes
+the range when `user-select` changes after pointerup, so removing the
+containment immediately selects every element between the anchor and focus.
+
 ## SVG export and viewport culling
 
 `GraphView` culls nodes/edges above 600 nodes. Copy/export must temporarily set

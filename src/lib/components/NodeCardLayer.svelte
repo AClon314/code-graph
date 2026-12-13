@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { kindClass } from "../graph/markup";
   import { shortQualifiedName } from "../graph/node-subtitle";
   import {
@@ -61,15 +62,23 @@
     return "";
   }
 
+  const CARD_TEXT_SELECTING = "is-card-text-selecting";
   let textTarget: HTMLElement | null = null;
   let textGesture: { card: HTMLElement; x: number; y: number; moved: boolean } | null = null;
 
+  function clearTextTarget(): void {
+    textTarget?.classList.remove("is-text-select-target");
+    textTarget = null;
+    document.documentElement.classList.remove(CARD_TEXT_SELECTING);
+  }
+
   function beginTextSelection(event: PointerEvent): void {
     if (event.button !== 0 || event.pointerType === "touch") return;
+    clearTextTarget();
     const card = event.currentTarget as HTMLElement;
-    textTarget?.classList.remove("is-text-select-target");
     card.classList.add("is-text-select-target");
     textTarget = card;
+    document.documentElement.classList.add(CARD_TEXT_SELECTING);
     textGesture = { card, x: event.clientX, y: event.clientY, moved: false };
     window.addEventListener("pointermove", trackTextSelection);
     window.addEventListener("pointerup", endTextSelection, { once: true });
@@ -85,13 +94,18 @@
 
   function endTextSelection(): void {
     window.removeEventListener("pointermove", trackTextSelection);
-    textTarget?.classList.remove("is-text-select-target");
-    textTarget = null;
-    // The click event follows pointerup; keep the gesture long enough for
-    // `handleCardClick` to suppress activation after a real text drag.
+    // Keep the target and containment styles while the selection exists.
+    // Firefox recomputes the range when `user-select` changes after pointerup,
+    // which would otherwise pull every element between anchor and focus in.
     setTimeout(() => {
       textGesture = null;
     }, 0);
+  }
+
+  function handleSelectionChange(): void {
+    if (textGesture) return;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) clearTextTarget();
   }
 
   function handleCardClick(event: MouseEvent, node: GraphViewNode): void {
@@ -101,9 +115,17 @@
       textGesture = null;
       return;
     }
+    clearTextTarget();
     event.stopPropagation();
     onactivate(node);
   }
+
+  document.addEventListener("selectionchange", handleSelectionChange);
+  onDestroy(() => {
+    document.removeEventListener("selectionchange", handleSelectionChange);
+    window.removeEventListener("pointermove", trackTextSelection);
+    clearTextTarget();
+  });
 </script>
 
 <div class="code-graph-card-layer">

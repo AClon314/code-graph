@@ -118,8 +118,11 @@ qualified names and `#id` remain accepted. See
 - Selecting a node spotlights connected nodes/edges and fades unrelated ones.
 - Background click clears selection; middle-drag always pans. Left-drag pans only
   from blank canvas, so dragging text inside a card selects it instead; selected
-  text stays inside that card and a text drag does not activate the card. A
-  drag beyond 4 px is panning, not a click.
+  text stays inside that card (including when the pointer is released over the
+  status bar) and a text drag does not activate the card. The containment lasts
+  while the selection exists, because Firefox recomputes the range when
+  `user-select` changes after pointerup. A drag beyond 4 px is panning, not a
+  click.
 - `/` opens search. Typing only highlights; **Enter** / **›** navigates,
   **Shift+Enter** / **‹** goes back, with wrap-around.
 - Double-click a node opens its source location. Clicking an edge highlights it;

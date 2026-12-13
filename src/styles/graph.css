@@ -164,13 +164,18 @@
   border-color: var(--cg-selection, var(--accent));
 }
 
-/* Keep one card's text selection inside that card. The class is set only while
-   the left button is down; removing it afterwards preserves the selection. */
-.graph-svg:has(.code-graph-card.is-text-select-target)
-  .code-graph-card:not(.is-text-select-target),
-.graph-svg:has(.code-graph-card.is-text-select-target)
-  .code-graph-card:not(.is-text-select-target) * {
+/* Keep a card's text selection inside that card. The target class and the
+   root class stay set for as long as the selection lives: Firefox recomputes
+   the range when `user-select` changes after pointerup, which would otherwise
+   select every element between the anchor and focus. */
+html.is-card-text-selecting,
+html.is-card-text-selecting * {
   user-select: none;
+}
+
+html.is-card-text-selecting .is-text-select-target,
+html.is-card-text-selecting .is-text-select-target * {
+  user-select: text;
 }
 
 .code-graph-card:focus-visible {

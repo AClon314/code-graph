@@ -168,6 +168,20 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
     selectedBefore ?? "",
   );
 
+  // Releasing the pointer outside the graph must not pull the status bar in.
+  const statusBox = await page.locator(".statusbar").boundingBox();
+  expect(statusBox).toBeTruthy();
+  await page.mouse.move(nameBox!.x + 1, nameBox!.y + nameBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(statusBox!.x + statusBox!.width / 2, statusBox!.y + statusBox!.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  const contained = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+  expect(contained).not.toBe("");
+  expect(contained).not.toContain("nodes");
+  expect(contained).not.toContain(otherText);
+
   finishPageIssues(issues, testInfo);
 });
 
