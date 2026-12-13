@@ -30,19 +30,11 @@ export class ProgressController {
   key(
     project: string,
     root: string,
-    depth: number | null,
     direction: string,
-    depthCallers?: number,
-    depthCallees?: number,
+    depthCallers: number | null,
+    depthCallees: number | null,
   ): string {
-    return [
-      project,
-      root,
-      depth ?? "*",
-      direction,
-      depthCallers ?? "*",
-      depthCallees ?? "*",
-    ].join("|");
+    return [project, root, direction, depthCallers ?? "*", depthCallees ?? "*"].join("|");
   }
 
   knownTotal(key: string): number | undefined {

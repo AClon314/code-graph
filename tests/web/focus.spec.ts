@@ -71,7 +71,8 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   await page.getByRole("button", { name: /UserRepo/ }).first().click();
   await page.getByLabel("View mode").click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
-  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("");
+  await expect(page.getByLabel("Caller depth")).toHaveValue("");
+  await expect(page.getByLabel("Callee depth")).toHaveValue("");
 
   await page.getByLabel("Path bar").click();
   const entry = page.getByRole("combobox", { name: "Path bar" });
@@ -127,7 +128,7 @@ test("granularity and treeBy support flat and grouped file cards", async ({ page
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
   await expect(page.getByLabel("Node granularity")).toHaveText("f()");
-  await expect(page.getByLabel("Tree by")).toHaveText("📂");
+  await expect(page.getByLabel("Tree by")).toHaveText("🗁");
   await expect(page.getByLabel("Tree by")).toHaveAttribute("aria-pressed", "false");
 
   await page.getByLabel("Tree by").click();
@@ -162,19 +163,21 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
 
-  await page.getByLabel("Neighborhood depth").fill("2");
-  await page.getByLabel("Neighborhood depth").press("Enter");
+  await page.getByLabel("Caller depth").fill("2");
+  await page.getByLabel("Caller depth").press("Enter");
   await page.getByLabel("View mode").click();
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
-  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
+  await expect(page.getByLabel("Caller depth")).toHaveValue("2");
+  await expect(page.getByLabel("Callee depth")).toHaveValue("2");
 
   await page.reload();
   await expect(graph(page)).toBeVisible();
   // Lock is runtime-only; storage restores unlock, but the depth setting must
   // not be destroyed by entering lock.
   await expect(page.getByLabel("View mode")).toHaveText("🔓");
-  await expect(page.getByLabel("Neighborhood depth")).toHaveValue("2");
+  await expect(page.getByLabel("Caller depth")).toHaveValue("2");
+  await expect(page.getByLabel("Callee depth")).toHaveValue("2");
 
   finishPageIssues(issues, testInfo);
 });

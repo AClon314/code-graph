@@ -8,8 +8,11 @@ export function configPatchForState(state: GraphUiState): ConfigPatch {
   const ui = state.current.ui;
   return {
     graph: {
-      // `undefined` removes the key; omitted depth means the full graph.
-      depth: view.depth ?? undefined,
+      // `undefined` removes the key. Asymmetric depths stay in UI storage.
+      depth:
+        view.depthSync && view.depthCallers === view.depthCallees
+          ? (view.depthCallers ?? undefined)
+          : undefined,
       direction: view.direction,
       layout: view.layout,
       renderer: view.renderer,
@@ -46,7 +49,9 @@ export function applyConfiguredView(state: GraphUiState, config: ProjectConfig):
   const graph = config.graph;
   if (graph) {
     if (typeof graph.depth === "number" && Number.isInteger(graph.depth) && graph.depth > 0) {
-      state.current.view.depth = graph.depth;
+      state.current.view.depthCallers = graph.depth;
+      state.current.view.depthCallees = graph.depth;
+      state.current.view.depthSync = true;
     }
     if (allowed(graph.direction, DIRECTIONS)) state.current.view.direction = graph.direction;
     if (allowed(graph.layout, LAYOUTS)) state.current.view.layout = graph.layout;

@@ -16,17 +16,17 @@ import type { MetricOverlay } from "../graph/metrics";
 import type { GraphUiState } from "./code-graph";
 
 export const UI_STATE_STORAGE_KEY = "ui-state";
-export const UI_STATE_VERSION = 4;
+export const UI_STATE_VERSION = 5;
 
 export interface PersistedUiState {
-  version: 4;
+  version: 5;
   path: string;
   source: SourceKind;
   backend: GraphBackend;
   view: {
-    depth: number | null;
-    depthCallers?: number;
-    depthCallees?: number;
+    depthCallers: number | null;
+    depthCallees: number | null;
+    depthSync: boolean;
     direction: NeighborhoodDirection;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
@@ -81,10 +81,6 @@ function depth(value: unknown, fallback: number | null): number | null {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
 }
 
-function optionalDepth(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
-}
-
 function text(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
@@ -117,9 +113,9 @@ export function snapshotUiState(state: GraphUiState): PersistedUiState {
     source: state.setup.source,
     backend: state.setup.backend,
     view: {
-      depth: state.current.view.depth,
       depthCallers: state.current.view.depthCallers,
       depthCallees: state.current.view.depthCallees,
+      depthSync: state.current.view.depthSync,
       direction: state.current.view.direction,
       layout: state.current.view.layout,
       renderer: state.current.view.renderer,
@@ -149,15 +145,18 @@ export function parseUiState(value: unknown): PersistedUiState | null {
   if (!isRecord(value) || value.version !== UI_STATE_VERSION) return null;
   const view = isRecord(value.view) ? value.view : {};
   const ui = isRecord(value.ui) ? value.ui : {};
+  const depthCallers = depth(view.depthCallers, null);
+  const depthSync = bool(view.depthSync, true);
+  const depthCallees = depthSync ? depthCallers : depth(view.depthCallees, null);
   return {
     version: UI_STATE_VERSION,
     path: text(value.path, ""),
     source: oneOf(value.source, SOURCES, "computed"),
     backend: oneOf(value.backend, BACKENDS, "cbm"),
     view: {
-      depth: depth(view.depth, null),
-      depthCallers: optionalDepth(view.depthCallers),
-      depthCallees: optionalDepth(view.depthCallees),
+      depthCallers,
+      depthCallees,
+      depthSync,
       direction: oneOf(view.direction, DIRECTIONS, "both"),
       layout: oneOf(view.layout, LAYOUTS, "layered"),
       renderer: oneOf(view.renderer, RENDERERS, "d3"),
@@ -190,9 +189,9 @@ export function restoreUiState(state: GraphUiState, stored: PersistedUiState): v
   state.current.view.focusArmed = false;
   state.current.view.lockAnchorId = undefined;
   Object.assign(state.current.view, {
-    depth: stored.view.depth,
     depthCallers: stored.view.depthCallers,
     depthCallees: stored.view.depthCallees,
+    depthSync: stored.view.depthSync,
     direction: stored.view.direction,
     layout: stored.view.layout,
     renderer: stored.view.renderer,

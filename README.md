@@ -79,14 +79,15 @@ neutral control background.
 
 ```text
 nodes:  f() | 📄          symbol leaves or file cards
-treeBy: 📂 (color) | 📂 (gray)  folder containers or flat graph
+treeBy: 📂 (filled) | 🗁 (outline)  folder containers or flat graph
 render: 📊 D3 | orchgraph
 ```
 
-Depth is one row of three fields: `callees → both → callers`. A blank side
-takes the `both` value as its placeholder; an empty `both` means ∞. The `both`
-field remains the total hop cap, while side fields narrow caller/callee hops
-independently. This replaces the old separate direction selector.
+Depth is one capsule: `[who calls me] [{🔗] [who I call]`. The middle button
+toggles linked (`{🔗`) and separate (`{`) depths; linked is the default. Empty
+fields mean ∞. Linking keeps both inputs and limits equal; unlinking lets each
+direction use its own hop limit. This replaces the old separate direction
+selector and the third `both` field.
 
 Defaults are `symbol + none` (flat semantic graph). `files + folders` is the
 Code Canvas-style file tree; `files + none` gives flat file cards. Folder `−/+`
@@ -95,7 +96,7 @@ edges internal to a folded folder disappear. The labels menu hides canonical
 node labels before projection; unknown labels fall into `other` and stay
 visible by default. The status bar `overlay` control adds deterministic
 secondary analysis (`traffic`, `fragility`, `risk`) without changing graph
-membership. These choices and collapsed folders are remembered per host.
+membership. The `none` option is intentionally an empty label/value. These choices and collapsed folders are remembered per host.
 
 ### Path bar
 

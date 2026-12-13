@@ -37,9 +37,9 @@ export interface ViewControls {
   changeOverlay(value: string): void;
   changeMdPage(value: number): void;
   changeMdPageSize(value: number | null): void;
-  onDepthChange(event: Event): void;
   onCallerDepthChange(event: Event): void;
   onCalleeDepthChange(event: Event): void;
+  toggleDepthSync(): void;
   changeLayout(value: string): void;
 }
 
@@ -64,9 +64,9 @@ export function createViewControls(deps: ViewControlsDeps): ViewControls {
     changeOverlay: (value) => changeOverlay(deps, value),
     changeMdPage: (value) => changeMdPage(deps, value),
     changeMdPageSize: (value) => changeMdPageSize(deps, value),
-    onDepthChange: (event) => onDepthChange(deps, event, "both"),
     onCallerDepthChange: (event) => onDepthChange(deps, event, "callers"),
     onCalleeDepthChange: (event) => onDepthChange(deps, event, "callees"),
+    toggleDepthSync: () => toggleDepthSync(deps),
     changeLayout: (value) => changeLayout(deps, value),
   };
 }
@@ -216,34 +216,52 @@ function changeMdPageSize({ state }: StateContext, value: number | null): void {
 function onDepthChange(
   { state, reloadGraph }: ReloadContext,
   event: Event,
-  field: "both" | "callers" | "callees",
+  side: "callers" | "callees",
 ): void {
   const input = event.currentTarget as HTMLInputElement;
   const view = state.current.view;
-  const current =
-    field === "both" ? view.depth : field === "callers" ? view.depthCallers : view.depthCallees;
+  const current = side === "callers" ? view.depthCallers : view.depthCallees;
+  const reset = (): void => {
+    input.value = current === null ? "" : String(current);
+  };
   if (input.validity.badInput) {
-    input.value = current === undefined ? "" : String(current ?? "");
+    reset();
     return;
   }
   const text = input.value.trim();
-  const update = (value: number | null | undefined): void => {
-    if (field === "both") view.depth = value ?? null;
-    else if (field === "callers") view.depthCallers = value ?? undefined;
-    else view.depthCallees = value ?? undefined;
-    syncGraphUrl(state);
-    void reloadGraph();
-  };
-  if (!text) {
-    update(field === "both" ? null : undefined);
+  const next = text ? Number(text) : null;
+  if (next !== null && (!Number.isInteger(next) || next < 1)) {
+    reset();
     return;
   }
-  const next = Number(text);
-  if (!Number.isInteger(next) || next < 1) {
-    input.value = current === undefined ? "" : String(current ?? "");
-    return;
+  const changed = view.depthSync
+    ? view.depthCallers !== next || view.depthCallees !== next
+    : (side === "callers" ? view.depthCallers : view.depthCallees) !== next;
+  if (view.depthSync) {
+    view.depthCallers = next;
+    view.depthCallees = next;
+  } else if (side === "callers") {
+    view.depthCallers = next;
+  } else {
+    view.depthCallees = next;
   }
-  update(next);
+  syncGraphUrl(state);
+  if (changed) void reloadGraph();
+}
+
+function toggleDepthSync({ state, reloadGraph }: ReloadContext): void {
+  const view = state.current.view;
+  const next = !view.depthSync;
+  let changed = false;
+  if (next) {
+    const value = view.depthCallers ?? view.depthCallees;
+    changed = view.depthCallers !== value || view.depthCallees !== value;
+    view.depthCallers = value;
+    view.depthCallees = value;
+  }
+  view.depthSync = next;
+  syncGraphUrl(state);
+  if (changed) void reloadGraph();
 }
 
 function changeLayout({ state }: StateContext, value: string): void {

@@ -186,9 +186,8 @@ export class GraphLoader {
     }
     if (options.refreshRepository) this.clearRepositoryCache();
     const signal = this.beginGraphSignal();
-    const depth = options.unbounded ? null : state.current.view.depth;
-    const depthCallers = options.unbounded ? undefined : state.current.view.depthCallers;
-    const depthCallees = options.unbounded ? undefined : state.current.view.depthCallees;
+    const depthCallers = options.unbounded ? null : state.current.view.depthCallers;
+    const depthCallees = options.unbounded ? null : state.current.view.depthCallees;
     const direction = options.direction ?? state.current.view.direction;
     const currentGraph = this.deps.sourceGraph() ?? state.current.graph;
     const rootBundle =
@@ -203,7 +202,6 @@ export class GraphLoader {
       request: null,
       rootBundle,
       signal,
-      depth,
       depthCallers,
       depthCallees,
       direction,
@@ -320,7 +318,6 @@ export class GraphLoader {
       request,
       rootBundle,
       signal,
-      depth: this.state.current.view.depth,
       depthCallers: this.state.current.view.depthCallers,
       depthCallees: this.state.current.view.depthCallees,
       direction: this.state.current.view.direction,
@@ -335,7 +332,6 @@ export class GraphLoader {
     request,
     rootBundle,
     signal,
-    depth,
     depthCallers,
     depthCallees,
     direction,
@@ -347,9 +343,8 @@ export class GraphLoader {
     request: number | null;
     rootBundle?: SymbolBundle;
     signal?: AbortSignal;
-    depth: number | null;
-    depthCallers?: number;
-    depthCallees?: number;
+    depthCallers: number | null;
+    depthCallees: number | null;
     direction: Direction;
     clearAtStart: boolean;
     clearOnError: boolean;
@@ -367,18 +362,20 @@ export class GraphLoader {
       const key = this.progress.key(
         state.setup.project,
         root,
-        depth,
         direction,
         depthCallers,
         depthCallees,
       );
       const localSource = await this.neighborhoodSource(source, root, signal);
       const next = await loadNeighborhood(localSource, state.setup.project, root, {
-        depth,
+        depth: null,
         depthCallers,
         depthCallees,
         direction,
-        maxNodes: depth === null ? MAX_UNBOUNDED_NODES : undefined,
+        maxNodes:
+          depthCallers === null && depthCallees === null
+            ? MAX_UNBOUNDED_NODES
+            : undefined,
         rootBundle,
         knownTotal: this.progress.knownTotal(key),
         onProgress: (update) => this.progress.update(update, key),

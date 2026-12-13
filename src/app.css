@@ -806,20 +806,55 @@ h3 {
   white-space: nowrap;
 }
 
-.view-control .depth-input {
-  width: 4.75ch;
-  min-width: 4.75ch;
+.depth-capsule {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: var(--cg-touch-target);
+  overflow: hidden;
+  border: 1px solid var(--vscode-dropdown-border, var(--line));
+  border-radius: 999px;
+  background: var(--vscode-dropdown-background, var(--panel));
 }
 
-.depth-chain {
-  display: flex;
+.depth-capsule:focus-within {
+  border-color: var(--vscode-focusBorder, var(--accent));
+}
+
+.view-control .depth-capsule .depth-input {
+  width: 4.5ch;
+  min-width: 4.5ch;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.depth-sync {
+  display: inline-flex;
   align-items: center;
-  gap: 0.15ch;
+  justify-content: center;
+  min-width: 3.25ch;
+  padding: 0 0.2ch;
+  border: 0;
+  border-inline: 1px solid var(--vscode-dropdown-border, var(--line));
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--cg-font-mono);
+  font-size: 0.68rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.depth-arrow {
-  color: var(--muted);
-  font-size: 0.65rem;
+.depth-sync:hover,
+.depth-sync:focus-visible {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
+}
+
+.depth-sync.active {
+  background: var(--cg-accent, var(--accent));
+  color: var(--cg-accent-fg, #fff);
 }
 
 .view-toggle {
@@ -1059,9 +1094,9 @@ h3 {
     display: none;
   }
 
-  .view-control .depth-input {
-    width: 4.25ch;
-    min-width: 4.25ch;
+  .view-control .depth-capsule .depth-input {
+    width: 3.75ch;
+    min-width: 3.75ch;
   }
 
   .statusbar {

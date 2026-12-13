@@ -61,21 +61,30 @@ test("overlay and page controls reset pagination deterministically", () => {
   expect(state.current.ui.mdPage).toBe(1);
 });
 
-test("directional depth fields reload through the injected graph loader", () => {
+test("the depth capsule links and unlinks directional fields", () => {
   const { state, controls, reloads } = setup();
   const input = (value: string) =>
     ({ value, validity: { badInput: false } }) as unknown as HTMLInputElement;
 
   controls.onCallerDepthChange({ currentTarget: input("3") } as unknown as Event);
   expect(state.current.view.depthCallers).toBe(3);
+  expect(state.current.view.depthCallees).toBe(3);
+
+  controls.toggleDepthSync();
+  expect(state.current.view.depthSync).toBe(false);
   controls.onCalleeDepthChange({ currentTarget: input("4") } as unknown as Event);
+  expect(state.current.view.depthCallers).toBe(3);
   expect(state.current.view.depthCallees).toBe(4);
-  controls.onDepthChange({ currentTarget: input("2") } as unknown as Event);
-  expect(state.current.view.depth).toBe(2);
-  expect(reloads).toHaveLength(3);
 
   controls.onCallerDepthChange({ currentTarget: input("") } as unknown as Event);
-  expect(state.current.view.depthCallers).toBeUndefined();
+  expect(state.current.view.depthCallers).toBeNull();
+  expect(state.current.view.depthCallees).toBe(4);
+
+  controls.toggleDepthSync();
+  expect(state.current.view.depthSync).toBe(true);
+  expect(state.current.view.depthCallers).toBe(4);
+  expect(state.current.view.depthCallees).toBe(4);
+  expect(reloads).toHaveLength(4);
 });
 
 test("projection reset clears selection and calls navigation/focus resets", () => {

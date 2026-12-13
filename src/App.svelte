@@ -214,9 +214,9 @@
     changeOverlay,
     changeMdPage,
     changeMdPageSize,
-    onDepthChange,
     onCallerDepthChange,
     onCalleeDepthChange,
+    toggleDepthSync,
     changeLayout,
   } = viewControls;
 
@@ -874,9 +874,9 @@
         actionStatus={codeGraph.current.status.action}
         jumpStatus={codeGraph.current.status.jump}
         jumpError={codeGraph.current.status.jumpError}
-        depth={codeGraph.current.view.depth}
         depthCallers={codeGraph.current.view.depthCallers}
         depthCallees={codeGraph.current.view.depthCallees}
+        depthSync={codeGraph.current.view.depthSync}
         layout={codeGraph.current.view.layout}
         renderer={codeGraph.current.view.renderer}
         viewMode={codeGraph.current.view.mode}
@@ -887,9 +887,9 @@
         hiddenLabels={codeGraph.current.view.hiddenLabels}
         {treeByAvailable}
         {fixBusy}
-        ondepth={onDepthChange}
         oncallerdepth={onCallerDepthChange}
         oncalleedepth={onCalleeDepthChange}
+        ontoggledepthsync={toggleDepthSync}
         onlayout={changeLayout}
         onrenderer={changeRenderer}
         ontreeby={changeTreeBy}

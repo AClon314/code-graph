@@ -23,9 +23,9 @@
     actionStatus: string;
     jumpStatus: string;
     jumpError: string;
-    depth: Depth;
-    depthCallers?: number;
-    depthCallees?: number;
+    depthCallers: Depth;
+    depthCallees: Depth;
+    depthSync: boolean;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
@@ -36,9 +36,9 @@
     hiddenLabels: string[];
     treeByAvailable: boolean;
     fixBusy: boolean;
-    ondepth: (event: Event) => void;
     oncallerdepth: (event: Event) => void;
     oncalleedepth: (event: Event) => void;
+    ontoggledepthsync: () => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
@@ -66,9 +66,9 @@
     actionStatus,
     jumpStatus,
     jumpError,
-    depth,
     depthCallers,
     depthCallees,
+    depthSync,
     layout,
     renderer,
     viewMode,
@@ -79,9 +79,9 @@
     hiddenLabels,
     treeByAvailable,
     fixBusy,
-    ondepth,
     oncallerdepth,
     oncalleedepth,
+    ontoggledepthsync,
     onlayout,
     onrenderer,
     ongranularity,
@@ -177,9 +177,9 @@
   </div>
 
   <GraphViewControls
-    {depth}
     {depthCallers}
     {depthCallees}
+    {depthSync}
     {layout}
     {renderer}
     {viewMode}
@@ -189,9 +189,9 @@
     {labels}
     {hiddenLabels}
     {treeByAvailable}
-    {ondepth}
     {oncallerdepth}
     {oncalleedepth}
+    {ontoggledepthsync}
     {onlayout}
     {onrenderer}
     {ongranularity}

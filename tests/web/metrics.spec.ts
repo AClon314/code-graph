@@ -9,6 +9,8 @@ test("secondary-analysis overlays decorate the current graph", async ({ page }, 
   await expect(page.locator(".graph-stage")).toHaveAttribute("aria-busy", "false");
 
   const overlay = page.getByLabel("Metric overlay");
+  await expect(overlay).toHaveValue("");
+  await expect(overlay.locator("option").first()).toHaveText("");
   await overlay.selectOption("traffic");
   await expect(page.locator(".code-graph-metric-layer.metric-traffic")).toBeVisible();
   await expect(page.locator(".code-graph-card.has-metric").first()).toContainText(/in \d+ · out \d+/);
@@ -22,7 +24,8 @@ test("secondary-analysis overlays decorate the current graph", async ({ page }, 
   await expect(page.locator(".code-graph-metric-layer.metric-risk")).toBeVisible();
   await expect(page.locator(".graph-metric-legend")).toContainText("cycle");
 
-  await overlay.selectOption("none");
+  await overlay.selectOption("");
+  await expect(overlay).toHaveValue("");
   await expect(page.locator(".code-graph-metric-layer")).toHaveCount(0);
   await expect(page.locator(".graph-metric-legend")).toHaveCount(0);
   finishPageIssues(issues, testInfo);

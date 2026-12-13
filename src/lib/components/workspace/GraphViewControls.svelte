@@ -5,9 +5,9 @@
   import type { MetricOverlay } from "../../graph/metrics";
 
   interface Props {
-    depth: Depth;
-    depthCallers?: number;
-    depthCallees?: number;
+    depthCallers: Depth;
+    depthCallees: Depth;
+    depthSync: boolean;
     layout: LayoutAlgorithm;
     renderer: GraphRenderer;
     viewMode: ViewMode;
@@ -17,9 +17,9 @@
     labels: string[];
     hiddenLabels: string[];
     treeByAvailable: boolean;
-    ondepth: (event: Event) => void;
     oncallerdepth: (event: Event) => void;
     oncalleedepth: (event: Event) => void;
+    ontoggledepthsync: () => void;
     onlayout: (value: string) => void;
     onrenderer: (value: string) => void;
     ongranularity: (value: string) => void;
@@ -30,9 +30,9 @@
   }
 
   let {
-    depth,
     depthCallers,
     depthCallees,
+    depthSync,
     layout,
     renderer,
     viewMode,
@@ -42,9 +42,9 @@
     labels,
     hiddenLabels,
     treeByAvailable,
-    ondepth,
     oncallerdepth,
     oncalleedepth,
+    ontoggledepthsync,
     onlayout,
     onrenderer,
     ongranularity,
@@ -60,21 +60,30 @@
     grid: "田",
   };
   const OVERLAY_PREFIX: Record<MetricOverlay, string> = {
-    none: "◌",
+    none: "",
     traffic: "🚦",
     fragility: "🫧",
     risk: "⚠",
   };
 
-  const callerPlaceholder = $derived(depth === null ? "∞" : String(depth));
+  const overlayValue = $derived(overlay === "none" ? "" : overlay);
   const modeTitle = $derived(
     viewMode === "lock"
       ? "Locked; click to unlock"
       : "Unlocked; click to lock at the active node",
   );
+  const syncTitle = $derived(
+    depthSync
+      ? "Caller and callee depths are linked; click to set them separately"
+      : "Caller and callee depths are separate; click to link them",
+  );
 
   function commit(event: KeyboardEvent): void {
     if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur();
+  }
+
+  function changeOverlay(event: Event): void {
+    onoverlay((event.currentTarget as HTMLSelectElement).value || "none");
   }
 </script>
 
@@ -108,7 +117,7 @@
         title={treeBy === "directory" ? "Folder containers; click to flatten" : "Flat graph; click for folders"}
         onclick={() => ontreeby(treeBy === "directory" ? "none" : "directory")}
       >
-        <span class="toggle-glyph">📂</span>
+        <span class="toggle-glyph">{treeBy === "directory" ? "📂" : "🗁"}</span>
       </button>
     </div>
   {/if}
@@ -130,46 +139,41 @@
       </div>
     </details>
   {/if}
-  <!-- merges the old direction select and depth input into directional depth -->
-  <div class="view-control depth-control" title="Hop limits: callees → both → callers; blank side inherits both">
+  <!-- caller depth / sync link / callee depth as one capsule -->
+  <div class="view-control" title="Caller hops / callee hops; empty = ∞">
     <span>depth</span>
-    <div class="depth-chain">
+    <div class="depth-capsule">
       <input
-        class="depth-input depth-side"
-        type="number"
-        min="1"
-        step="1"
-        placeholder={callerPlaceholder}
-        value={depthCallees ?? ""}
-        aria-label="Callee depth"
-        title="Callee hops (blank follows both)"
-        onchange={oncalleedepth}
-        onkeydown={commit}
-      />
-      <span class="depth-arrow" aria-hidden="true">→</span>
-      <input
-        class="depth-input depth-both"
+        class="depth-input"
         type="number"
         min="1"
         step="1"
         placeholder="∞"
-        value={depth ?? ""}
-        aria-label="Neighborhood depth"
-        title="Total hops (empty = full graph)"
-        onchange={ondepth}
+        value={depthCallers ?? ""}
+        aria-label="Caller depth"
+        title="Who calls me: caller hops (empty = ∞)"
+        onchange={oncallerdepth}
         onkeydown={commit}
       />
-      <span class="depth-arrow" aria-hidden="true">→</span>
+      <button
+        type="button"
+        class="depth-sync"
+        class:active={depthSync}
+        aria-label="Sync depth"
+        aria-pressed={depthSync}
+        title={syncTitle}
+        onclick={ontoggledepthsync}
+      >{depthSync ? "{🔗" : "{"}</button>
       <input
-        class="depth-input depth-side"
+        class="depth-input"
         type="number"
         min="1"
         step="1"
-        placeholder={callerPlaceholder}
-        value={depthCallers ?? ""}
-        aria-label="Caller depth"
-        title="Caller hops (blank follows both)"
-        onchange={oncallerdepth}
+        placeholder="∞"
+        value={depthCallees ?? ""}
+        aria-label="Callee depth"
+        title="Who I call: callee hops (empty = ∞)"
+        onchange={oncalleedepth}
         onkeydown={commit}
       />
     </div>
@@ -195,11 +199,11 @@
       <span>overlay</span>
       <select
         class="overlay-select"
-        value={overlay}
+        value={overlayValue}
         aria-label="Metric overlay"
-        onchange={(event: Event) => onoverlay((event.currentTarget as HTMLSelectElement).value)}
+        onchange={changeOverlay}
       >
-        <option value="none">{OVERLAY_PREFIX.none} none</option>
+        <option value=""></option>
         <option value="traffic">{OVERLAY_PREFIX.traffic} traffic</option>
         <option value="fragility">{OVERLAY_PREFIX.fragility} fragility</option>
         <option value="risk">{OVERLAY_PREFIX.risk} risk</option>

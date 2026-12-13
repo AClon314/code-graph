@@ -17,10 +17,12 @@ describe("state URL bridge", () => {
 
   test("keeps view preferences out of the URL", () => {
     const state = createGraphUiState();
-    state.current.view.depth = 4;
+    state.current.view.depthCallers = 4;
+    state.current.view.depthCallees = 4;
     state.current.view.layout = "force";
     applyGraphUrlToState(state, "?path=demo//src/main.ts%23main");
-    expect(state.current.view.depth).toBe(4);
+    expect(state.current.view.depthCallers).toBe(4);
+    expect(state.current.view.depthCallees).toBe(4);
     expect(state.current.view.layout).toBe("force");
   });
 

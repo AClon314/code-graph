@@ -16,9 +16,9 @@ describe("persisted UI state", () => {
     state.setup.source = "cbm";
     state.setup.backend = "scip";
     state.setup.path = "p//src/a.ts#Fn";
-    state.current.view.depth = 3;
     state.current.view.depthCallers = 2;
     state.current.view.depthCallees = 4;
+    state.current.view.depthSync = false;
     state.current.view.layout = "force";
     state.current.ui.setupOpen = true;
     state.current.ui.copyMode = "markdown";
@@ -29,9 +29,9 @@ describe("persisted UI state", () => {
     expect(snapshot.path).toBe("p//src/a.ts#Fn");
     expect(snapshot.source).toBe("cbm");
     expect(snapshot.backend).toBe("scip");
-    expect(snapshot.view.depth).toBe(3);
     expect(snapshot.view.depthCallers).toBe(2);
     expect(snapshot.view.depthCallees).toBe(4);
+    expect(snapshot.view.depthSync).toBe(false);
     expect(snapshot.view.granularity).toBe("symbol");
     expect(snapshot.view.treeBy).toBe("none");
     expect(snapshot.view.collapsedFolders).toEqual([]);
@@ -43,14 +43,14 @@ describe("persisted UI state", () => {
 
   test("invalid fields fall back instead of breaking startup", () => {
     const parsed = parseUiState({
-      version: 4,
+      version: 5,
       path: null,
       source: "wat",
       backend: "nope",
       view: {
-        depth: 0,
         depthCallers: 0,
         depthCallees: -1,
+        depthSync: "yes",
         layout: "radial",
         direction: "sideways",
         renderer: "canvas",
@@ -58,9 +58,9 @@ describe("persisted UI state", () => {
       ui: { setupOpen: "yes", copyMode: "pdf" },
     });
     expect(parsed?.view.mode).toBe("unlock");
-    expect(parsed?.view.depth).toBeNull();
-    expect(parsed?.view.depthCallers).toBeUndefined();
-    expect(parsed?.view.depthCallees).toBeUndefined();
+    expect(parsed?.view.depthCallers).toBeNull();
+    expect(parsed?.view.depthCallees).toBeNull();
+    expect(parsed?.view.depthSync).toBe(true);
     expect(parsed?.view.layout).toBe("layered");
     expect(parsed?.ui.setupOpen).toBe(false);
     expect(parsed?.ui.copyMode).toBe("svg");
@@ -68,20 +68,38 @@ describe("persisted UI state", () => {
     expect(parseUiState({ version: 1 })).toBeNull();
     expect(parseUiState({ version: 2 })).toBeNull();
     expect(parseUiState({ version: 3 })).toBeNull();
+    expect(parseUiState({ version: 4 })).toBeNull();
+  });
+
+  test("linked depth survives storage and normalizes a stale side value", () => {
+    const parsed = parseUiState({
+      version: 5,
+      view: { depthCallers: 2, depthCallees: 5, depthSync: true },
+    });
+    expect(parsed?.view.depthCallers).toBe(2);
+    expect(parsed?.view.depthCallees).toBe(2);
+    expect(parsed?.view.depthSync).toBe(true);
+
+    const unlinked = parseUiState({
+      version: 5,
+      view: { depthCallers: 2, depthCallees: 5, depthSync: false },
+    });
+    expect(unlinked?.view.depthCallers).toBe(2);
+    expect(unlinked?.view.depthCallees).toBe(5);
   });
 
   test("restores view/ui but leaves path resolution to the state bridge", () => {
     const state = createGraphUiState();
     state.setup.path = "demo//old.ts#Old";
     restoreUiState(state, {
-      version: 4,
+      version: 5,
       path: "p//src/a.ts#Fn",
       source: "cbm",
       backend: "scip",
       view: {
-        depth: 2,
         depthCallers: 1,
         depthCallees: 3,
+        depthSync: false,
         direction: "callers",
         layout: "force",
         renderer: "orchgraph",
@@ -111,6 +129,7 @@ describe("persisted UI state", () => {
     expect(state.current.view.direction).toBe("callers");
     expect(state.current.view.depthCallers).toBe(1);
     expect(state.current.view.depthCallees).toBe(3);
+    expect(state.current.view.depthSync).toBe(false);
     expect(state.current.view.granularity).toBe("file");
     expect(state.current.view.treeBy).toBe("directory");
     expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);

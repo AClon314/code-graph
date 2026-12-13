@@ -9,7 +9,9 @@ import {
 describe("config persistence", () => {
   test("writes graph/UI preferences but not session state", () => {
     const state = createGraphUiState();
-    state.current.view.depth = 2;
+    state.current.view.depthCallers = 2;
+    state.current.view.depthCallees = 2;
+    state.current.view.depthSync = true;
     state.current.view.granularity = "file";
     state.current.view.treeBy = "directory";
     state.current.view.hiddenLabels = ["variable"];
@@ -27,7 +29,9 @@ describe("config persistence", () => {
 
   test("omits null depth and applies only present config keys", () => {
     const state = createGraphUiState();
-    state.current.view.depth = null;
+    state.current.view.depthCallers = null;
+    state.current.view.depthCallees = null;
+    state.current.view.depthSync = true;
     const patch = configPatchForState(state) as Record<string, any>;
     expect("depth" in patch.graph).toBe(true);
     expect(patch.graph.depth).toBeUndefined();
@@ -37,7 +41,9 @@ describe("config persistence", () => {
       graph: { depth: 3, layout: "force" },
       ui: { detailMode: "json" },
     });
-    expect(applied.current.view.depth).toBe(3);
+    expect(applied.current.view.depthCallers).toBe(3);
+    expect(applied.current.view.depthCallees).toBe(3);
+    expect(applied.current.view.depthSync).toBe(true);
     expect(applied.current.view.layout).toBe("force");
     expect(applied.current.view.treeBy).toBe("none");
     expect(applied.current.ui.detailMode).toBe("json");

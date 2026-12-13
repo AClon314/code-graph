@@ -53,13 +53,13 @@ export interface SetupState {
 }
 
 export interface ViewState {
-  /** Total hop limit; null is unlimited. */
-  depth: Depth;
-  /** Optional caller-only hop limit; undefined inherits depth. */
-  depthCallers?: number;
-  /** Optional callee-only hop limit; undefined inherits depth. */
-  depthCallees?: number;
-  /** Internal direction filter; the merged depth row always loads both. */
+  /** How far to walk towards callers (who calls me); null is unlimited. */
+  depthCallers: Depth;
+  /** How far to walk towards callees (who I call); null is unlimited. */
+  depthCallees: Depth;
+  /** Keep the caller/callee depth fields in lockstep. */
+  depthSync: boolean;
+  /** Internal direction filter; the depth capsule always loads both. */
   direction: NeighborhoodDirection;
   layout: LayoutAlgorithm;
   renderer: GraphRenderer;
@@ -194,10 +194,12 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
       graph: null,
       selection: { id: "", node: null },
       detail: { symbol: null, loading: false, error: "" },
-      // An empty depth is the full reachable graph (bounded by
+      // Empty depth fields mean the full reachable graph (bounded by
       // MAX_UNBOUNDED_NODES in the loader), not "no graph".
       view: {
-        depth: null,
+        depthCallers: null,
+        depthCallees: null,
+        depthSync: true,
         direction: "both",
         layout: "layered",
         renderer: "d3",
