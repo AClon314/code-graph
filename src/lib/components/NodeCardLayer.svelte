@@ -62,6 +62,7 @@
   }
 
   let textTarget: HTMLElement | null = null;
+  let textGesture: { card: HTMLElement; x: number; y: number; moved: boolean } | null = null;
 
   function beginTextSelection(event: PointerEvent): void {
     if (event.button !== 0 || event.pointerType === "touch") return;
@@ -69,13 +70,39 @@
     textTarget?.classList.remove("is-text-select-target");
     card.classList.add("is-text-select-target");
     textTarget = card;
+    textGesture = { card, x: event.clientX, y: event.clientY, moved: false };
+    window.addEventListener("pointermove", trackTextSelection);
     window.addEventListener("pointerup", endTextSelection, { once: true });
     window.addEventListener("pointercancel", endTextSelection, { once: true });
   }
 
+  function trackTextSelection(event: PointerEvent): void {
+    if (!textGesture) return;
+    if (Math.hypot(event.clientX - textGesture.x, event.clientY - textGesture.y) > 4) {
+      textGesture.moved = true;
+    }
+  }
+
   function endTextSelection(): void {
+    window.removeEventListener("pointermove", trackTextSelection);
     textTarget?.classList.remove("is-text-select-target");
     textTarget = null;
+    // The click event follows pointerup; keep the gesture long enough for
+    // `handleCardClick` to suppress activation after a real text drag.
+    setTimeout(() => {
+      textGesture = null;
+    }, 0);
+  }
+
+  function handleCardClick(event: MouseEvent, node: GraphViewNode): void {
+    if (textGesture?.moved) {
+      event.preventDefault();
+      event.stopPropagation();
+      textGesture = null;
+      return;
+    }
+    event.stopPropagation();
+    onactivate(node);
   }
 </script>
 
@@ -107,10 +134,7 @@
       aria-label={`${node.name}, ${node.label}, ${node.qualifiedName}`}
       title={`${node.name} — ${node.qualifiedName}`}
       onpointerdown={beginTextSelection}
-      onclick={(event) => {
-        event.stopPropagation();
-        onactivate(node);
-      }}
+      onclick={(event) => handleCardClick(event, node)}
       ondblclick={(event) => {
         event.preventDefault();
         event.stopPropagation();

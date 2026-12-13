@@ -131,6 +131,9 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
   await page.mouse.up();
   await expect.poll(() => viewport.getAttribute("transform")).toBe(held);
 
+  const selectedBefore = await page
+    .locator(".code-graph-card.is-selected")
+    .getAttribute("data-node-id");
   const name = card.locator(".code-graph-card-name");
   await expect(name).toHaveCSS("cursor", "text");
   const nameBox = await name.boundingBox();
@@ -140,6 +143,10 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
   await page.mouse.move(nameBox!.x + nameBox!.width - 1, nameBox!.y + nameBox!.height / 2, { steps: 5 });
   await page.mouse.up();
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).not.toBe("");
+  await expect(page.locator(".code-graph-card.is-selected")).toHaveAttribute(
+    "data-node-id",
+    selectedBefore ?? "",
+  );
 
   // A selection that starts in one card must not spill into another card.
   const other = page.locator(".code-graph-card").nth(1);
@@ -156,6 +163,10 @@ test("left drag pans only from blank canvas and keeps card text selectable", asy
   const spill = await page.evaluate(() => window.getSelection()?.toString() ?? "");
   expect(spill).not.toBe("");
   expect(spill).not.toContain(otherText);
+  await expect(page.locator(".code-graph-card.is-selected")).toHaveAttribute(
+    "data-node-id",
+    selectedBefore ?? "",
+  );
 
   finishPageIssues(issues, testInfo);
 });
