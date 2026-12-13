@@ -22,3 +22,6 @@ tui/frame.json
 # test runners
 test-results/
 playwright-report/
+
+# retired terminal test reporter
+termwright-report/

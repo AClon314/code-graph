@@ -338,6 +338,7 @@ module map, invariants, testing rules, and links to design notes.
 - [`docs/multi-workspace.md`](docs/multi-workspace.md) — multi-workspace design
 - [`docs/code-canvas.md`](docs/code-canvas.md) — comparison and trade-offs
 - [`docs/pitfalls.md`](docs/pitfalls.md) — debugging notes and gotchas
+- [`docs/layout-pipeline.md`](docs/layout-pipeline.md) — layout, worker, cancellation
 - [`docs/load-pipeline.md`](docs/load-pipeline.md) — repository vs focus loading
 - [`docs/graph-vocabulary.md`](docs/graph-vocabulary.md) — cbm labels, kinds, overlays
 - [`docs/metric-balance.md`](docs/metric-balance.md) — call-shape balance model and sources

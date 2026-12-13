@@ -5,7 +5,9 @@ Business-level journeys and the test-to-journey map live in
 (graph counts, visible controls, tooltip hit-testing), not internal state such
 as an internal pending-lock flag.
 
-The same user journey is checked through the three shells that share `App.svelte`:
+The same user journey is checked through the three shells that share `App.svelte`.
+The separate card/LOD suite (`tests/card`) uses the same web shell with a larger
+fixture and its own budget assertions; see [`../README.md`](../README.md).
 
 | Journey step | Web (`tests/web`) | VS Code webview (`tests/vscode`) | Fresh (`tests/fresh`) |
 | --- | --- | --- | --- |

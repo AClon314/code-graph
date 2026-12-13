@@ -94,5 +94,9 @@ Jujutsu 不执行 git hooks：提交/推送用 `scripts/jj-commit.sh` /
 - [`docs/offline.md`](docs/offline.md)：离线/预计算边界。
 - [`docs/multi-workspace.md`](docs/multi-workspace.md)：多工作区设计。
 - [`docs/code-canvas.md`](docs/code-canvas.md)：与 Code Canvas 的对比与取舍。
+- [`docs/layout-pipeline.md`](docs/layout-pipeline.md)：布局、worker 与取消。
+- [`docs/load-pipeline.md`](docs/load-pipeline.md)：仓库图与 focus 加载。
+- [`docs/graph-vocabulary.md`](docs/graph-vocabulary.md)：cbm label / kind / overlay。
+- [`docs/metric-balance.md`](docs/metric-balance.md)：调用树平衡模型。
 - [`docs/pitfalls.md`](docs/pitfalls.md)：踩坑与反常识。
 - [`TODO.md`](TODO.md)：路线图；未确认的需求不要提前实现。

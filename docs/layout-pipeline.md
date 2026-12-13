@@ -55,6 +55,26 @@ WASM URL becomes a 401. Until an `asWebviewUri`-aware WASM runner exists, that
 host deliberately uses the bundled JS engine (still with the grid-first /
 progressive contour). Standalone web uses the fast WASM worker.
 
+### Engine choice (summary)
+
+The 2026-12 benchmark compared `elkjs@0.10.2`, `elkjs@0.12.2`, the
+`@openedges/elk-layout` native/WASM builds, and a TeaVM WASM branch on 216,
+500 and 1587-node repository fixtures. Layered output was geometry-identical
+on those fixtures.
+
+- `@openedges` WASM: about 7 / 18 / 134 ms; native: about 4 / 12 / 119 ms.
+- `elkjs@0.10.2`: about 99 / 292 / 5358 ms.
+- `elkjs@0.12.2` was roughly parity with 0.10.2; do not upgrade only for speed.
+- Force layout is much worse in `elkjs`; `@openedges` avoids multi-second/233 s
+  runs on the large fixture.
+
+Trade-offs accepted for the speedup: a ~5.6 MB browser WASM asset, SIMD/reference
+types, worker plumbing, and the `EPL-2.0 OR GPL-3.0-or-later` license review.
+The full benchmark table and temporary artifacts are intentionally not kept in
+the repo; the decision is what matters. VS Code still uses the `elkjs` fallback
+because its cross-origin WASM URL/CSP path is unresolved.
+
+
 ## VS Code multi-threading
 
 VS Code does **not** expose a public worker/multi-threading API. The options are
