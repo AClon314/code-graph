@@ -154,7 +154,7 @@
   appearance: none;
   cursor: pointer;
   pointer-events: auto;
-  user-select: none;
+  user-select: text;
   content-visibility: auto;
   contain-intrinsic-size: 180px 64px;
   transition: border-color 80ms ease, box-shadow 80ms ease;
@@ -626,6 +626,7 @@
 /* ---- code-graph.config.mjs (foreignObject) -------------------------- */
 
 .code-graph-node-html {
+  user-select: text;
   box-sizing: border-box;
   width: 100%;
   height: 100%;

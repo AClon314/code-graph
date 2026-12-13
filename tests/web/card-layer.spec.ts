@@ -26,10 +26,10 @@ test("standard nodes render as HTML cards and keep keyboard and wheel input", as
   await card.focus();
   await page.keyboard.press("Tab");
   const focused = await page.evaluate(() => ({
-    tag: document.activeElement?.tagName,
+    role: document.activeElement?.getAttribute("role"),
     id: (document.activeElement as HTMLElement | null)?.dataset?.nodeId ?? "",
   }));
-  expect(focused.tag).toBe("BUTTON");
+  expect(focused.role).toBe("button");
   expect(focused.id).not.toBe("");
   await page.keyboard.press("Enter");
   await expect(page.locator(`.code-graph-card[data-node-id="${focused.id}"]`)).toHaveAttribute(
@@ -37,7 +37,7 @@ test("standard nodes render as HTML cards and keep keyboard and wheel input", as
     "active",
   );
 
-  // A pan that starts on a card must move the camera without also selecting
+  // Middle-button pan starts on a card and moves the camera without selecting
   // the card under the pointer at mouseup.
   const selectedBeforeDrag = await page.locator(".code-graph-card.is-selected").getAttribute("data-node-id");
   const dragCard = page.locator(`.code-graph-card[data-node-id="${focused.id}"]`);
@@ -45,9 +45,9 @@ test("standard nodes render as HTML cards and keep keyboard and wheel input", as
   expect(box).toBeTruthy();
   const panBefore = await page.locator(".graph-viewport").getAttribute("transform");
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await page.mouse.down();
+  await page.mouse.down({ button: "middle" });
   await page.mouse.move(box!.x + box!.width / 2 + 70, box!.y + box!.height / 2 + 30, { steps: 5 });
-  await page.mouse.up();
+  await page.mouse.up({ button: "middle" });
   await expect
     .poll(() => page.locator(".graph-viewport").getAttribute("transform"))
     .not.toBe(panBefore);
@@ -76,6 +76,48 @@ test("standard nodes render as HTML cards and keep keyboard and wheel input", as
   await expect
     .poll(() => page.locator(".graph-viewport").getAttribute("transform"))
     .not.toBe(before);
+
+  finishPageIssues(issues, testInfo);
+});
+
+test("left drag pans only from blank canvas and keeps card text selectable", async ({
+  page,
+}, testInfo) => {
+  const issues = watchPage(page, testInfo);
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+  await expect(page.locator(".graph-stage")).toHaveAttribute("aria-busy", "false");
+
+  const viewport = page.locator(".graph-viewport");
+  const svg = page.locator(".graph-svg");
+  const svgBox = await svg.boundingBox();
+  expect(svgBox).toBeTruthy();
+  const blank = { x: svgBox!.x + svgBox!.width - 12, y: svgBox!.y + 12 };
+  const panBefore = await viewport.getAttribute("transform");
+  await page.mouse.move(blank.x, blank.y);
+  await page.mouse.down();
+  await page.mouse.move(blank.x - 80, blank.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => viewport.getAttribute("transform")).not.toBe(panBefore);
+
+  const card = page.locator(".code-graph-card").first();
+  const cardBox = await card.boundingBox();
+  expect(cardBox).toBeTruthy();
+  const held = await viewport.getAttribute("transform");
+  await page.mouse.move(cardBox!.x + cardBox!.width / 2, cardBox!.y + cardBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cardBox!.x + cardBox!.width / 2 + 80, cardBox!.y + cardBox!.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => viewport.getAttribute("transform")).toBe(held);
+
+  const name = card.locator(".code-graph-card-name");
+  const nameBox = await name.boundingBox();
+  expect(nameBox).toBeTruthy();
+  await page.mouse.move(nameBox!.x + 1, nameBox!.y + nameBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(nameBox!.x + nameBox!.width - 1, nameBox!.y + nameBox!.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).not.toBe("");
 
   finishPageIssues(issues, testInfo);
 });

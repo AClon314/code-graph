@@ -323,6 +323,15 @@
     updateViewport();
     const behavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.08, 4])
+      .filter((event: MouseEvent | TouchEvent) => {
+        if (event.type === "wheel" || event.type === "touchstart") return true;
+        if (!(event instanceof MouseEvent)) return true;
+        // Middle drag pans anywhere; left drag only starts on blank canvas so
+        // text selection inside cards and edge/node clicks stay native.
+        if (event.button === 1) return true;
+        if (event.button !== 0 || event.ctrlKey) return false;
+        return isPannableTarget(event.target);
+      })
       // d3's default is 0px: one pixel of hand jitter suppresses the click.
       .clickDistance(4)
       .extent(() => {
@@ -566,8 +575,22 @@
     return root?.nodeName.toLowerCase() === "svg" ? (root as unknown as SVGSVGElement) : null;
   }
 
+  function isPannableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    return !target.closest(
+      ".code-graph-node, .code-graph-edge, .code-graph-folder-toggle, .code-graph-folder-label, .code-graph-folder-count, [role='button'], button, a, input, textarea, select",
+    );
+  }
+
   function onPointerDown(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    if (event.pointerType === "mouse") {
+      if (event.button === 1) {
+        pointerStart = { x: event.clientX, y: event.clientY };
+        dragged = false;
+        return;
+      }
+      if (event.button !== 0 || !isPannableTarget(event.target)) return;
+    }
     pointerStart = { x: event.clientX, y: event.clientY };
     dragged = false;
   }
@@ -661,6 +684,13 @@
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
     onpointercancel={onPointerUp}
+    onmousedown={(event: MouseEvent) => {
+      // Keep the browser's middle-click autoscroll/paste out of the canvas.
+      if (event.button === 1) event.preventDefault();
+    }}
+    onauxclick={(event: MouseEvent) => {
+      if (event.button === 1) event.preventDefault();
+    }}
     onclick={onBackgroundClick}
   >
     <title>Call graph for {graphTitle}</title>

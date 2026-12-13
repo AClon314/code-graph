@@ -72,8 +72,9 @@
     {@const metricValue = metricFor(metrics, node.id)}
     {@const metricLevelValue = metricLevelFor(metricValue, metrics.maxTraffic)}
     {@const metricTextValue = metric === "none" ? "" : metricText(metricValue)}
-    <button
-      type="button"
+    <div
+      role="button"
+      tabindex="0"
       class={`orchgraph-node code-graph-node code-graph-node-card code-graph-card kind-${kindClass(node.label)}${selected ? " is-selected" : ""}${hit ? " is-search-hit" : ""}${selection ? ` ${nodeRelationshipClass(node, selection)}` : ""}${metric !== "none" ? ` has-metric metric-${metric} level-${metricLevelValue}${metricValue.cycle ? " is-cycle" : ""}${metricValue.dead ? " is-dead" : ""}` : ""}`}
       style:left={`${positioned.x}px`}
       style:top={`${positioned.y}px`}
@@ -97,6 +98,12 @@
         event.stopPropagation();
         onjump?.(node);
       }}
+      onkeydown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onactivate(node);
+        }
+      }}
     >
       <span class="orchgraph-node-kind code-graph-node-kind code-graph-card-kind">{node.label}</span>
       <strong class="orchgraph-node-label code-graph-node-label code-graph-card-name">{node.name}</strong>
@@ -104,6 +111,6 @@
       {#if metricTextValue}
         <span class="code-graph-card-metric" title={metricTextValue}>{metricTextValue}</span>
       {/if}
-    </button>
+    </div>
   {/each}
 </div>
