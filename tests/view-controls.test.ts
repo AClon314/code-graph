@@ -97,7 +97,34 @@ test("projection reset clears selection and calls navigation/focus resets", () =
   state.current.view.focusArmed = true;
   controls.changeGranularity("file");
   expect(state.current.selection.id).toBe("");
-  expect(state.current.view.mode as string).toBe("unlock");
+  expect(state.current.view.mode as string).toBe("lock");
   expect(state.current.view.focusArmed).toBe(false);
   expect(state.current.graph?.nodes.length).toBeGreaterThan(0);
+});
+
+test("entering lock does not reload an already loaded graph root", () => {
+  const { state, controls, reloads } = setup();
+  state.current.graph = { ...source, root: "a" };
+  state.current.selection.id = "a";
+  state.current.view.mode = "unlock";
+
+  controls.changeViewMode("lock");
+
+  expect(state.current.view.mode as string).toBe("lock");
+  expect(state.current.view.lockAnchorId).toBe("a");
+  expect(reloads).toHaveLength(0);
+});
+
+test("entering lock reloads only when the lock root changes", () => {
+  const { state, controls, reloads } = setup();
+  state.current.graph = { ...source, root: "a" };
+  state.current.selection.id = "b";
+  state.current.view.mode = "unlock";
+
+  controls.changeViewMode("lock");
+
+  expect(state.current.view.lockAnchorId).toBe("b");
+  expect(reloads).toEqual([
+    { reuse: false, options: { root: "b", unbounded: true, direction: "both" } },
+  ]);
 });

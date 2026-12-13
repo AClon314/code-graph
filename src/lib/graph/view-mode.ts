@@ -1,12 +1,13 @@
 /**
  * Lock/unlock state machine.
  *
+ * `lock` is the default: it anchors the graph at one node, so selecting another
+ * node updates details and highlighting but keeps the anchored graph. Without
+ * an anchor it is pending and waits for the first node click.
+ *
  * `unlock` follows the active node (the old focus mode). With no active node
  * it shows the loaded graph as-is; loading with an empty entry is the root
  * repository, so "full" is not a third mode.
- *
- * `lock` anchors the graph at one node: selecting another node updates details
- * and highlighting but keeps the anchored graph.
  */
 export type ViewMode = "unlock" | "lock";
 
@@ -23,8 +24,8 @@ export interface PathResolution {
   projectExists: boolean;
 }
 
-export function initialViewMode(focused = false): ViewModeState {
-  return { mode: "unlock", focusArmed: focused };
+export function initialViewMode(): ViewModeState {
+  return { mode: "lock", focusArmed: false };
 }
 
 export function isLocked(state: ViewModeState): boolean {

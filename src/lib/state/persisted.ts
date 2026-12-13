@@ -191,7 +191,8 @@ export function parseUiState(value: unknown): PersistedUiState | null {
 export function restoreUiState(state: GraphUiState, stored: PersistedUiState): void {
   state.setup.source = stored.source;
   state.setup.backend = stored.backend;
-  state.current.view.mode = "unlock";
+  // Lock is runtime-only and the default. Storage never restores an old mode.
+  state.current.view.mode = "lock";
   state.current.view.focusArmed = false;
   state.current.view.lockAnchorId = undefined;
   Object.assign(state.current.view, {

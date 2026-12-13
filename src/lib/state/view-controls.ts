@@ -76,7 +76,7 @@ function resetProjectionState({ state, resetNavigationPath, resetFocus }: Projec
   state.current.selection.node = null;
   state.current.detail.symbol = null;
   state.current.detail.error = "";
-  state.current.view.mode = "unlock";
+  state.current.view.mode = "lock";
   state.current.view.focusArmed = false;
   state.current.view.lockAnchorId = undefined;
   resetNavigationPath();
@@ -113,10 +113,15 @@ function changeViewMode({ state, reloadGraph }: ReloadContext, value: string): v
   const next = setViewMode(state.current.view, value as ViewMode, state.current.selection.id);
   if (next === state.current.view) return;
   const enteringLock = next.mode === "lock" && state.current.view.mode !== "lock";
+  const currentRoot = state.current.graph?.root ?? "";
   state.current.view.mode = next.mode;
   state.current.view.focusArmed = next.focusArmed;
   state.current.view.lockAnchorId = next.lockAnchorId;
-  if (enteringLock && next.lockAnchorId) lockGraphAt({ state, reloadGraph }, next.lockAnchorId);
+  // Toggling lock only changes who owns re-rooting. If the computed lock node
+  // is already the loaded graph root, keep the graph and its camera/cache.
+  if (enteringLock && next.lockAnchorId && next.lockAnchorId !== currentRoot) {
+    lockGraphAt({ state, reloadGraph }, next.lockAnchorId);
+  }
   syncGraphUrl(state);
 }
 

@@ -62,13 +62,14 @@ The footer has one `mode` toggle button:
 🔓  unlock  follow the active node; no active node shows the loaded graph
 ```
 
-The button shows the current mode. Locked uses the accent background; the
-unlocked icon is rendered grayscale. `lock` is runtime-only and always
-selectable. With no active node it enters a pending lock; the next node click
-supplies the anchor. `unlock` is the old focus mode, and the root/full view is
-just unlock with no active node: clear the selection or enter `projectName//`
-in the path bar. There is no separate `full` mode and no duplicated lock badge
-in the status text.
+The button shows the current mode and starts in `lock`. Locked uses the accent
+background; the unlocked icon is rendered grayscale. `lock` is runtime-only and
+always selectable. With no active node it enters a pending lock; the next node
+click supplies the anchor. Switching back to lock does not reload when the
+computed lock node is already the loaded graph root. `unlock` is the old focus
+mode, and the root/full view is just unlock with no active node: clear the
+selection or enter `projectName//` in the path bar. There is no separate `full`
+mode and no duplicated lock badge in the status text.
 
 ### Tree by
 

@@ -3,12 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { createGraphUiState } from "../src/lib/state/code-graph";
 
 describe("JSON-safe graph state", () => {
-  test("defaults to linked empty depths and the full unlocked graph", () => {
+  test("defaults to linked empty depths and a locked graph", () => {
     const state = createGraphUiState();
     expect(state.current.view.depthCallers).toBeNull();
     expect(state.current.view.depthCallees).toBeNull();
     expect(state.current.view.depthSync).toBe(true);
-    expect(state.current.view.mode).toBe("unlock");
+    expect(state.current.view.mode as string).toBe("lock");
     expect(state.current.view.focusArmed).toBe(false);
   });
 

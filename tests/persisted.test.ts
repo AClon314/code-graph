@@ -133,7 +133,7 @@ describe("persisted UI state", () => {
     expect(state.current.view.granularity).toBe("file");
     expect(state.current.view.treeBy).toBe("directory");
     expect(state.current.view.collapsedFolders).toEqual(["folder:src"]);
-    expect(state.current.view.mode).toBe("unlock");
+    expect(state.current.view.mode as string).toBe("lock");
     expect(state.current.view.overlay).toBe("fragility");
     expect(state.current.view.focusArmed).toBe(false);
     expect(state.current.ui.detailMode).toBe("preview");

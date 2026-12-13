@@ -207,7 +207,9 @@ export function createGraphUiState(init: GraphUiStateInit = {}): GraphUiState {
         treeBy: "none",
         hiddenLabels: [],
         collapsedFolders: [],
-        mode: "unlock",
+        // Lock is the default: exploring a selection must not re-root the
+        // graph. The path bar can still leave lock for a new target.
+        mode: "lock",
         overlay: "none",
         focusArmed: false,
       },

@@ -152,6 +152,9 @@ export class GraphLoader {
       state.current.detail.symbol = symbolResult.value;
       state.current.selection.id = state.current.detail.symbol.node.qualifiedName;
       state.current.selection.node = null;
+      if (state.current.view.mode === "lock" && !state.current.view.lockAnchorId) {
+        state.current.view.lockAnchorId = state.current.selection.id;
+      }
       this.deps.setNavigationPath([state.current.selection.id]);
     } else {
       state.current.detail.symbol = null;

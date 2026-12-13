@@ -6,40 +6,30 @@ const startUrl = "/?path=demo//src/features.ts%23useAlias";
 const graph = (page: import("@playwright/test").Page) =>
   page.getByRole("group", { name: /Call graph for/ });
 
-test("unlock follows the active node and lock anchors it", async ({ page }, testInfo) => {
+test("lock keeps its anchor and unlock follows the active node", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load graph", 4_000, async () => {
     await page.goto(startUrl);
     await expect(graph(page)).toBeVisible();
-    await expect(page.getByLabel("View mode")).toHaveText("🔓");
-    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
-  });
-
-  await timed(testInfo, "unlock follows selection", 3_000, async () => {
-    await page.getByRole("button", { name: /UserRepo/ }).first().click();
-    await expect(page.getByLabel("View mode")).toHaveText("🔓");
+    await expect(page.getByLabel("View mode")).toHaveText("🔒");
+    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
   });
 
   await timed(testInfo, "lock ignores selection changes", 3_000, async () => {
-    await page.getByLabel("View mode").click();
-    await expect(page.getByLabel("View mode")).toHaveText("🔒");
-    await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
-
     const nodeCount = await page.locator(".code-graph-node").count();
-    await page.getByRole("button", { name: /main/ }).first().click();
+    await page.getByRole("button", { name: /UserRepo/ }).first().click();
     await expect(page.locator(".code-graph-node")).toHaveCount(nodeCount);
     await expect(page.getByLabel("View mode")).toHaveText("🔒");
   });
 
-  await timed(testInfo, "unlock resumes following the selection", 3_000, async () => {
+  await timed(testInfo, "unlock follows selection", 3_000, async () => {
     await page.getByLabel("View mode").click();
     await expect(page.getByLabel("View mode")).toHaveText("🔓");
     await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
 
-    await page.getByRole("button", { name: /UserRepo/ }).first().click();
-    await expect(page.getByLabel("View mode")).toHaveText("🔓");
+    await page.getByRole("button", { name: /main/ }).first().click();
+    await expect(page.getByLabel("Path bar")).toHaveValue("demo//src/main.ts#main");
   });
 
   finishPageIssues(issues, testInfo);
@@ -52,6 +42,8 @@ test("clearing the active node returns unlock to the project root", async ({
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
+  await page.getByLabel("View mode").click();
   await expect(page.getByLabel("View mode")).toHaveText("🔓");
 
   await page.locator(".graph-svg").dispatchEvent("click");
@@ -68,8 +60,6 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
-  await page.getByRole("button", { name: /UserRepo/ }).first().click();
-  await page.getByLabel("View mode").click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("Caller depth")).toHaveValue("");
   await expect(page.getByLabel("Callee depth")).toHaveValue("");
@@ -94,9 +84,6 @@ test("the project root can arm a pending lock", async ({ page }, testInfo) => {
 
   await page.goto("/?path=demo//");
   await expect(graph(page)).toBeVisible();
-  await expect(page.getByLabel("View mode")).toHaveText("🔓");
-
-  await page.getByLabel("View mode").click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
 
@@ -165,7 +152,6 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
 
   await page.getByLabel("Caller depth").fill("2");
   await page.getByLabel("Caller depth").press("Enter");
-  await page.getByLabel("View mode").click();
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("Caller depth")).toHaveValue("2");
@@ -173,9 +159,9 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
 
   await page.reload();
   await expect(graph(page)).toBeVisible();
-  // Lock is runtime-only; storage restores unlock, but the depth setting must
-  // not be destroyed by entering lock.
-  await expect(page.getByLabel("View mode")).toHaveText("🔓");
+  // Lock is runtime-only and is the default again after a reload; the depth
+  // setting must survive that transition.
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("Caller depth")).toHaveValue("2");
   await expect(page.getByLabel("Callee depth")).toHaveValue("2");
 
