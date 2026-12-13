@@ -807,13 +807,24 @@ h3 {
 }
 
 .depth-capsule {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
   align-items: stretch;
+  inline-size: calc(4.5ch * 2 + 3.25ch);
   min-height: var(--cg-touch-target);
+  box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--vscode-dropdown-border, var(--line));
   border-radius: 999px;
   background: var(--vscode-dropdown-background, var(--panel));
+}
+
+.depth-capsule.is-sync {
+  grid-template-columns: minmax(0, 1fr) 3.25ch;
+}
+
+.depth-capsule.is-unsync {
+  grid-template-columns: minmax(0, 1fr) 3.25ch minmax(0, 1fr);
 }
 
 .depth-capsule:focus-within {
@@ -821,8 +832,8 @@ h3 {
 }
 
 .view-control .depth-capsule .depth-input {
-  width: 4.5ch;
-  min-width: 4.5ch;
+  inline-size: 100%;
+  min-inline-size: 0;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -834,8 +845,10 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 3.25ch;
-  padding: 0 0.2ch;
+  inline-size: 3.25ch;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  padding: 0;
   border: 0;
   border-inline: 1px solid var(--vscode-dropdown-border, var(--line));
   background: transparent;
@@ -861,11 +874,14 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 7ch;
-  min-height: var(--cg-touch-target);
-  padding: 0.15lh 0.45ch;
+  inline-size: var(--cg-touch-target);
+  block-size: var(--cg-touch-target);
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0;
   border: 1px solid var(--vscode-dropdown-border, var(--line));
-  border-radius: 0.25rem;
+  border-radius: 0.55rem;
   background: var(--vscode-dropdown-background, var(--panel));
   color: var(--muted);
   font-family: inherit;
@@ -883,6 +899,12 @@ h3 {
   border-color: transparent;
   background: var(--cg-accent, var(--accent));
   color: var(--cg-accent-fg, #fff);
+}
+
+.view-toggle.wide {
+  inline-size: auto;
+  min-inline-size: 7ch;
+  padding-inline: 0.45ch;
 }
 
 .view-toggle .toggle-glyph {
@@ -1087,16 +1109,19 @@ h3 {
   }
 
   .view-toggle {
-    min-width: 5.5ch;
+    min-width: 0;
+  }
+
+  .view-toggle.wide {
+    min-inline-size: 7ch;
   }
 
   .view-control > span {
     display: none;
   }
 
-  .view-control .depth-capsule .depth-input {
-    width: 3.75ch;
-    min-width: 3.75ch;
+  .depth-capsule {
+    inline-size: calc(3.75ch * 2 + 3.25ch);
   }
 
   .statusbar {

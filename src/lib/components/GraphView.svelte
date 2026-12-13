@@ -159,6 +159,16 @@
   const displayData = $derived.by(() =>
     focusId ? focusedData(baseData) : baseData,
   );
+  // Keep this derived separate from the layout effect. Toggling lock/unlock
+  // must not re-run the worker when the effective display data is unchanged;
+  // reading `viewMode` directly in the effect made every toggle rebuild the
+  // layout and reset the camera.
+  const progressiveLayout = $derived(
+    viewMode === "unlock" &&
+      !focusArmed &&
+      !displayData.compound &&
+      displayData.nodes.length > 0,
+  );
   const nodeById = $derived(new Map(displayData.nodes.map((node) => [node.id, node])));
   const edgeById = $derived(new Map(displayData.edges.map((edge) => [edge.id, edge])));
   const related = $derived(
@@ -232,8 +242,7 @@
     // In the unlocked root the whole repository should be usable immediately.
     // Paint a deterministic grid, then replace it with the selected ELK
     // algorithm when the worker finishes. Focus/lock keep blocking layout.
-    const progressive =
-      viewMode === "unlock" && !focusArmed && !current.compound && current.nodes.length > 0;
+    const progressive = progressiveLayout;
     if (progressive) layout = gridLayout(current.nodes, current.edges);
     else layout = null;
 

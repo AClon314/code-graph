@@ -17,6 +17,7 @@ test("lock keeps its anchor and unlock follows the active node", async ({ page }
   });
 
   await timed(testInfo, "lock ignores selection changes", 3_000, async () => {
+    await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
     const nodeCount = await page.locator(".code-graph-node").count();
     await page.getByRole("button", { name: /UserRepo/ }).first().click();
     await expect(page.locator(".code-graph-node")).toHaveCount(nodeCount);
@@ -61,8 +62,7 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
-  await expect(page.getByLabel("Caller depth")).toHaveValue("");
-  await expect(page.getByLabel("Callee depth")).toHaveValue("");
+  await expect(page.getByLabel("Both depth")).toHaveValue("");
 
   await page.getByLabel("Path bar").click();
   const entry = page.getByRole("combobox", { name: "Path bar" });
@@ -150,20 +150,18 @@ test("lock does not erase depth memory across refresh", async ({ page }, testInf
   await page.goto(startUrl);
   await expect(graph(page)).toBeVisible();
 
-  await page.getByLabel("Caller depth").fill("2");
-  await page.getByLabel("Caller depth").press("Enter");
+  await page.getByLabel("Both depth").fill("2");
+  await page.getByLabel("Both depth").press("Enter");
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
-  await expect(page.getByLabel("Caller depth")).toHaveValue("2");
-  await expect(page.getByLabel("Callee depth")).toHaveValue("2");
+  await expect(page.getByLabel("Both depth")).toHaveValue("2");
 
   await page.reload();
   await expect(graph(page)).toBeVisible();
   // Lock is runtime-only and is the default again after a reload; the depth
   // setting must survive that transition.
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
-  await expect(page.getByLabel("Caller depth")).toHaveValue("2");
-  await expect(page.getByLabel("Callee depth")).toHaveValue("2");
+  await expect(page.getByLabel("Both depth")).toHaveValue("2");
 
   finishPageIssues(issues, testInfo);
 });
@@ -182,5 +180,26 @@ test("MDjson puts its format switch next to the close button", async ({ page }, 
   await expect(panel.locator(".panel-head .sub")).toHaveCount(0);
   await expect(panel.locator(".panel-head-actions > .icon-button")).toHaveAttribute("aria-label", "Close MDjson");
 
+  finishPageIssues(issues, testInfo);
+});
+
+test("lock toggles keep the camera when the anchor is already the graph root", async ({
+  page,
+}, testInfo) => {
+  const issues = watchPage(page, testInfo);
+  await page.goto(startUrl);
+  await expect(graph(page)).toBeVisible();
+  await expect(page.locator(".graph-stage")).toHaveAttribute("aria-busy", "false");
+  const camera = page.locator(".graph-viewport");
+  const before = await camera.getAttribute("transform");
+
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveText("🔒");
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveText("🔓");
+
+  await expect.poll(() => camera.getAttribute("transform")).toBe(before);
   finishPageIssues(issues, testInfo);
 });

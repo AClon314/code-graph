@@ -143,40 +143,64 @@
   <!-- caller depth / sync link / callee depth as one capsule -->
   <div class="view-control" title="Caller hops / callee hops; empty = ∞">
     <span>depth</span>
-    <div class="depth-capsule">
-      <input
-        class="depth-input"
-        type="number"
-        min="1"
-        step="1"
-        placeholder="∞"
-        value={depthCallers ?? ""}
-        aria-label="Caller depth"
-        title="Who calls me: caller hops (empty = ∞)"
-        onchange={oncallerdepth}
-        onkeydown={commit}
-      />
-      <button
-        type="button"
-        class="depth-sync"
-        class:active={depthSync}
-        aria-label="Sync depth"
-        aria-pressed={depthSync}
-        title={syncTitle}
-        onclick={ontoggledepthsync}
-      >{depthSync ? "{🔗" : "{"}</button>
-      <input
-        class="depth-input"
-        type="number"
-        min="1"
-        step="1"
-        placeholder="∞"
-        value={depthCallees ?? ""}
-        aria-label="Callee depth"
-        title="Who I call: callee hops (empty = ∞)"
-        onchange={oncalleedepth}
-        onkeydown={commit}
-      />
+    <div class="depth-capsule" class:is-sync={depthSync} class:is-unsync={!depthSync}>
+      {#if depthSync}
+        <input
+          class="depth-input"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="∞"
+          value={depthCallers ?? ""}
+          aria-label="Both depth"
+          title="Caller and callee hops (empty = ∞)"
+          onchange={oncallerdepth}
+          onkeydown={commit}
+        />
+        <button
+          type="button"
+          class="depth-sync"
+          class:active={depthSync}
+          aria-label="Sync depth"
+          aria-pressed={depthSync}
+          title={syncTitle}
+          onclick={ontoggledepthsync}
+        >🔗</button>
+      {:else}
+        <input
+          class="depth-input"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="∞"
+          value={depthCallers ?? ""}
+          aria-label="Caller depth"
+          title="Who calls me: caller hops (empty = ∞)"
+          onchange={oncallerdepth}
+          onkeydown={commit}
+        />
+        <button
+          type="button"
+          class="depth-sync"
+          class:active={depthSync}
+          aria-label="Sync depth"
+          aria-pressed={depthSync}
+          title={syncTitle}
+          onclick={ontoggledepthsync}
+        >{"{"}</button>
+        <input
+          class="depth-input"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="∞"
+          value={depthCallees ?? ""}
+          aria-label="Callee depth"
+          title="Who I call: callee hops (empty = ∞)"
+          onchange={oncalleedepth}
+          onkeydown={commit}
+        />
+      {/if}
     </div>
   </div>
   <!-- svelte-ignore a11y_label_has_associated_control -->
@@ -235,7 +259,7 @@
     <span>render</span>
     <button
       type="button"
-      class="view-toggle"
+      class="view-toggle wide"
       class:active={renderer === "d3"}
       aria-label="Graph renderer"
       aria-pressed={renderer === "d3"}

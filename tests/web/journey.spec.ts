@@ -82,10 +82,10 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
   });
 
   await timed(testInfo, "set depth", 2_000, async () => {
-    const depth = page.getByLabel("Caller depth");
+    const depth = page.getByLabel("Both depth");
     await depth.fill("3");
     await depth.press("Enter");
-    await expect(page.getByLabel("Callee depth")).toHaveValue("3");
+    await expect(page.getByLabel("Both depth")).toHaveValue("3");
     await expect(page).not.toHaveURL(/depth=/);
   });
 
@@ -97,8 +97,7 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
   await timed(testInfo, "depth survives path-bar focus", 2_000, async () => {
     await page.getByLabel("Path bar").click();
     await page.keyboard.press("Escape");
-    await expect(page.getByLabel("Caller depth")).toHaveValue("3");
-    await expect(page.getByLabel("Callee depth")).toHaveValue("3");
+    await expect(page.getByLabel("Both depth")).toHaveValue("3");
   });
 
   await timed(testInfo, "remember panels and copy mode", 2_000, async () => {
@@ -109,8 +108,7 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
 
   await timed(testInfo, "reload and restore view", 3_000, async () => {
     await page.reload();
-    await expect(page.getByLabel("Caller depth")).toHaveValue("3");
-    await expect(page.getByLabel("Callee depth")).toHaveValue("3");
+    await expect(page.getByLabel("Both depth")).toHaveValue("3");
     await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
     await expect(page.getByRole("complementary", { name: "Setup" })).toBeVisible();
     await expect(page.getByRole("complementary", { name: "MDjson" })).toBeVisible();
@@ -118,12 +116,11 @@ test("view options survive reload and stay out of the URL", async ({ page }, tes
   });
 
   await timed(testInfo, "empty depth = full graph", 4_000, async () => {
-    await page.getByLabel("Caller depth").fill("");
-    await page.getByLabel("Caller depth").press("Enter");
+    await page.getByLabel("Both depth").fill("");
+    await page.getByLabel("Both depth").press("Enter");
     await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("Caller depth")).toHaveValue("");
-    await expect(page.getByLabel("Callee depth")).toHaveValue("");
+    await expect(page.getByLabel("Both depth")).toHaveValue("");
   });
 
   finishPageIssues(issues, testInfo);

@@ -84,11 +84,21 @@ treeBy: 📂 (filled) | 🗁 (outline)  folder containers or flat graph
 render: 📊 D3 | orchgraph
 ```
 
-Depth is one capsule: `[who calls me] [{🔗] [who I call]`. The middle button
-toggles linked (`{🔗`) and separate (`{`) depths; linked is the default. Empty
-fields mean ∞. Linking keeps both inputs and limits equal; unlinking lets each
-direction use its own hop limit. This replaces the old separate direction
-selector and the third `both` field.
+Mode, granularity and tree buttons are rounded squares; the renderer keeps its
+label width because it shows the renderer name.
+
+Depth is one capsule with two shapes. Linked is the default:
+
+```text
+[ both ] [🔗]                 one input, both directions
+[callers] [{] [callees]      separate inputs
+```
+
+The middle button toggles linked (`🔗`) and separate (`{`) depths. The capsule
+keeps the same width in both shapes; linked gives the single input the space of
+the two separate inputs. Empty fields mean ∞. Linking keeps both inputs and
+limits equal; unlinking lets each direction use its own hop limit. This
+replaces the old separate direction selector and the third `both` field.
 
 Defaults are `symbol + none` (flat semantic graph). `files + folders` is the
 Code Canvas-style file tree; `files + none` gives flat file cards. Folder `−/+`

@@ -8,11 +8,10 @@ test("view preferences keep their values while the user switches controls", asyn
   await timed(testInfo, "load and set depth", 4_000, async () => {
     await page.goto("/?path=demo//src/features.ts%23useAlias");
     await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
-    await page.getByLabel("Caller depth").fill("2");
-    await page.getByLabel("Caller depth").press("Enter");
-    await expect(page.getByLabel("Caller depth")).toHaveValue("2");
-    await expect(page.getByLabel("Callee depth")).toHaveValue("2");
-    await expect(page.getByLabel("Callee depth")).toHaveAttribute("placeholder", "∞");
+    await page.getByLabel("Both depth").fill("2");
+    await page.getByLabel("Both depth").press("Enter");
+    await expect(page.getByLabel("Both depth")).toHaveValue("2");
+    await expect(page.getByLabel("Both depth")).toHaveAttribute("placeholder", "∞");
     await expect(page.getByLabel("Sync depth")).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -20,7 +19,7 @@ test("view preferences keep their values while the user switches controls", asyn
     const layoutOptions = await page.getByLabel("Layout algorithm").locator("option").allTextContents();
     expect(layoutOptions).toEqual(["↴ layered", "🕸 force", "田 grid"]);
     await page.getByLabel("Layout algorithm").selectOption("force");
-    await expect(page.getByLabel("Caller depth")).toHaveValue("2");
+    await expect(page.getByLabel("Both depth")).toHaveValue("2");
     await page.getByLabel("Sync depth").click();
     await expect(page.getByLabel("Sync depth")).toHaveAttribute("aria-pressed", "false");
     await page.getByLabel("Caller depth").fill("3");
