@@ -203,3 +203,17 @@ test("label filtering and path commits keep the rest of the control matrix", () 
   // Cartesian product minus the invalid grid + folder combinations.
   expect(cases).toBe(360);
 });
+
+test("locking a full repository keeps the full graph and no anchor", () => {
+  const full = { ...source, root: "repository", repository: true };
+  const { state, controls, reloads } = setup(full);
+  state.current.graph = full;
+  state.current.selection.id = "a";
+  state.current.view.mode = "unlock";
+
+  controls.changeViewMode("lock");
+
+  expect(state.current.view.mode as string).toBe("lock");
+  expect(state.current.view.lockAnchorId).toBeUndefined();
+  expect(reloads).toHaveLength(0);
+});

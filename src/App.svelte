@@ -62,7 +62,7 @@
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
   import { parseGraphPath } from "./lib/graph/url-state";
-  import { anchorForLock, isLockPending } from "./lib/graph/view-mode";
+  import { anchorForLock, isFullGraph, isLockPending } from "./lib/graph/view-mode";
   import {
     createUiStatePersistence,
     loadPersistedUiState,
@@ -131,6 +131,9 @@
       });
   });
 
+  const fullView = $derived(
+    isFullGraph(codeGraph.current.graph) && !codeGraph.setup.entry.trim(),
+  );
   const selectedNode = $derived(
     codeGraph.current.graph?.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? codeGraph.current.selection.node,
   );
@@ -454,7 +457,11 @@
     options: { preservePath?: boolean } = {},
   ): Promise<void> {
     if (!options.preservePath) navigationPath = [node.id];
-    const pendingLock = isLockPending(codeGraph.current.view);
+    // Lock on the full repository/overview keeps the full graph. Only a loaded
+    // local graph has a lock anchor; activating a node in full view is just a
+    // selection and must not clip the graph to that node's neighborhood.
+    const full = fullView;
+    const pendingLock = !full && isLockPending(codeGraph.current.view);
     const locked = codeGraph.current.view.mode === "lock";
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
@@ -810,6 +817,7 @@
               focusArmed={codeGraph.current.view.focusArmed}
               lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
+              {fullView}
               onselect={(node) => void selectGraphNode(node)}
               onjump={jumpFromNode}
               onlayoutstatus={(value) => (codeGraph.current.load.layout = value)}
@@ -826,6 +834,7 @@
               focusArmed={codeGraph.current.view.focusArmed}
               lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
+              {fullView}
               collapsedFolders={codeGraph.current.view.collapsedFolders}
               overlay={codeGraph.current.view.overlay}
               oncollapse={toggleFolder}

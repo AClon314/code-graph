@@ -11,7 +11,7 @@ import type { MetricOverlay } from "../graph/metrics";
 import { filterGraphByLabels } from "../graph/node-kind";
 import { projectGraph, type GraphGranularity, type GraphTreeBy } from "../graph/projection";
 import { LAYOUT_ALGORITHMS, type LayoutAlgorithm } from "../graph/url-state";
-import { modeForPath, setViewMode, type ViewMode } from "../graph/view-mode";
+import { isFullGraph, modeForPath, setViewMode, type ViewMode } from "../graph/view-mode";
 import type { GraphUiState } from "./code-graph";
 import type { ReloadGraphOptions } from "./graph-loader";
 import { syncGraphUrl } from "./url-sync";
@@ -118,13 +118,17 @@ function changeViewMode({ state, reloadGraph }: ReloadContext, value: string): v
   if (next === state.current.view) return;
   const enteringLock = next.mode === "lock" && state.current.view.mode !== "lock";
   const currentRoot = state.current.graph?.root ?? "";
+  const full = isFullGraph(state.current.graph) && !state.setup.entry.trim();
+  // Locking a full repository/overview pins the full graph. A lock anchor is
+  // meaningful only for a local graph, where it keeps the loaded region.
+  const lockAnchorId = full ? undefined : next.lockAnchorId;
   state.current.view.mode = next.mode;
   state.current.view.focusArmed = next.focusArmed;
-  state.current.view.lockAnchorId = next.lockAnchorId;
+  state.current.view.lockAnchorId = lockAnchorId;
   // Toggling lock only changes who owns re-rooting. If the computed lock node
   // is already the loaded graph root, keep the graph and its camera/cache.
-  if (enteringLock && next.lockAnchorId && next.lockAnchorId !== currentRoot) {
-    lockGraphAt({ state, reloadGraph }, next.lockAnchorId);
+  if (enteringLock && lockAnchorId && lockAnchorId !== currentRoot) {
+    lockGraphAt({ state, reloadGraph }, lockAnchorId);
   }
   syncGraphUrl(state);
 }

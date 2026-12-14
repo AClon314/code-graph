@@ -80,3 +80,18 @@ test("W/S remembers the branch after climbing to an ancestor", async ({ page }) 
   await page.keyboard.press("s");
   await expect.poll(() => selection(page)).toBe("4");
 });
+
+test("activating a node in a locked repository keeps the full graph", async ({ page }) => {
+  await openTree(page);
+  await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(graph(page)).toHaveAccessibleName(/repository: 7 nodes/);
+  const pathBefore = await page.getByLabel("Path bar").inputValue();
+
+  await page.locator('.code-graph-card[data-node-id="5"]').click();
+
+  await expect(page.locator(".code-graph-card.is-selected")).toHaveCount(1);
+  await expect(page.locator(".code-graph-card")).toHaveCount(NODES.length);
+  await expect(graph(page)).toHaveAccessibleName(/repository: 7 nodes/);
+  await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Path bar")).toHaveValue(pathBefore);
+});

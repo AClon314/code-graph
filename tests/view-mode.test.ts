@@ -5,6 +5,7 @@ import {
   anchorForLock,
   graphRootForMode,
   initialViewMode,
+  isFullGraph,
   isLockPending,
   modeForPath,
   setViewMode,
@@ -68,4 +69,11 @@ describe("lock/unlock view mode", () => {
     expect(modeForPath({ nodeExists: false, projectExists: true })).toBe("unlock");
     expect(modeForPath({ nodeExists: false, projectExists: false })).toBeNull();
   });
+});
+
+test("a repository or roots overview is the full graph", () => {
+  expect(isFullGraph({ root: "p.a" })).toBe(false);
+  expect(isFullGraph({ root: "p.a", repository: true })).toBe(true);
+  expect(isFullGraph({ root: "" })).toBe(true);
+  expect(isFullGraph(null)).toBe(false);
 });

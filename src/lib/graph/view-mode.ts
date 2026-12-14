@@ -24,6 +24,11 @@ export interface PathResolution {
   projectExists: boolean;
 }
 
+/** A repository/roots overview is already the full view, so lock must not clip it. */
+export function isFullGraph(graph: { root?: string; repository?: boolean } | null): boolean {
+  return Boolean(graph && (graph.repository || !graph.root));
+}
+
 export function initialViewMode(): ViewModeState {
   return { mode: "lock", focusArmed: false };
 }

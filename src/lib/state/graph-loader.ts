@@ -247,6 +247,9 @@ export class GraphLoader {
       }
       if (signal?.aborted || id !== this.graphRequestId || request !== this.requestId) return;
       if (repository && repository.nodes.length > 0) {
+        // A repository load is the full view; a stale local lock anchor must
+        // not clip it when the mode is still locked.
+        state.current.view.lockAnchorId = undefined;
         this.rememberRepository(state.setup.project, repository);
         this.deps.onLoaded(repository);
         return;
@@ -262,6 +265,7 @@ export class GraphLoader {
         this.deps.onCleared();
         return;
       }
+      state.current.view.lockAnchorId = undefined;
       this.deps.onLoaded(rootsOverview(roots));
     } finally {
       if (id === this.graphRequestId) {

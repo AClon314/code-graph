@@ -278,6 +278,85 @@ viewport 实现不同。
       graph-ui-svelte。
 - [ ] 在基础库出现前，不为了未来布局改动当前数据契约或 GraphView API。
 
+### M10. 多实例 code-graph 与工作台面板（准备）
+
+目标：一个宿主页面/workbench 可以同时挂多个 code-graph 实例，并允许用
+code-graph 审视 code-graph 自己。当前仍是单个 `codeGraph` + 单个 `GraphLoader`
++ 单个 `GraphView`，不要在第 0 个实例上继续叠隐式全局状态。
+
+#### M10.1 数据结构
+
+建议用**有序数组承载实例，Map 只做 id 查找**，而不是把裸 `Array<Map>` 当作
+状态容器直接塞进 Svelte：
+
+```ts
+interface GraphInstanceRuntime {
+  id: string;                    // stable; main 固定为 "main"
+  label: string;
+  state: GraphUiState;           // JSON-safe，单实例
+  loader: GraphLoader;           // 每实例独立 request id / abort / repository cache
+  persistenceKey: string;        // 每实例独立 UI storage key
+  viewHandle?: GraphViewHandle;  // runtime only，不进 state/snapshot
+}
+
+interface GraphWorkspace {
+  instances: GraphInstanceRuntime[]; // [0] 永远是 main
+  activeId: string;
+  byId: Map<string, GraphInstanceRuntime>; // 只做查找，不作为持久化形状
+}
+```
+
+理由：
+
+- 数组负责**顺序/main 不变量/布局槽位**，Map 负责**按 id 查找**；两者职责不同。
+- `GraphUiState` 继续保持 JSON-safe；不能把 loader、DOM handle、camera、abort
+  controller 放进实例 state。
+- 每实例必须独立：path、selection、view controls、detail、loader cache、
+  progress、persistence；共享的是只读 `ExtensionApi` 和静态配置读取。
+- repository map / source 可以 workspace 级缓存，但投影、camera、selection、
+  overlay 仍按实例隔离；先不要为了复用把 `GraphViewData` 变全局可变。
+
+#### M10.2 代码结构
+
+- [ ] 第一步不是改 UI，而是从 `App.svelte` 抽出
+      `createGraphController(initial): GraphInstanceRuntime`：state、loader、
+      actions、persistence、detail request 都归实例；`App` 只做组合和布局。
+- [ ] 第二步引入 `GraphWorkspace`（ordered instances + active id），先让
+      `App` 继续只挂一个 `main`，所有测试保持通过；确认没有行为变化再挂第二个。
+- [ ] 第三步改持久化：`UI_STATE_VERSION` 升到 6，旧单实例快照迁移为
+      `instances[0]`；storage key 可按实例分区，但第 0 个必须稳定为 main。
+- [ ] URL 仍用单一 `?path=` 表示 main；多实例链接用可选 `instance=<id>`，
+      不把 panel/camera 等高频状态塞进 URL。
+- [ ] `window.codeGraph` 保留 main 兼容入口；新增
+      `window.codeGraphWorkspace` 或只读 `instances` 调试入口。
+- [ ] 每个实例的 `GraphLoader` 自己管理 abort/request id；不要共享一个
+      `graphRequestId`，否则一个实例的加载会取消另一个。
+- [ ] 多实例测试矩阵：两个实例不同 path/view/label filter，互相操作不串值；
+      reload 后各自恢复；main 永远 index 0；删除实例不影响 main。
+
+#### M10.3 niri 宽屏布局
+
+- [ ] niri layout 落地后，优先做「左侧 full / 右侧 local」：
+      full 实例保持 repository/overview，local 实例跟随选中节点或独立 path。
+- [ ] 明确右栏 local 是“同一 graph 的第二个 view”还是“独立 GraphInstance”。
+      当前倾向独立实例：camera、selection、overlay、history 都需要分开；
+      repository/source 读取可共享缓存。
+- [ ] full 面板在 locked 下激活节点仍保持 full；local 面板才进入局部图。
+      这正是本次修复的行为，实例化后必须在两个面板分别成立。
+- [ ] 布局槽位/尺寸/折叠状态归 niri-layout 的 LayoutDoc，不写进
+      `GraphUiState`；实例只提供 `id` 和不透明 slot 绑定。
+
+#### M10.4 niri 之后的三块面板
+
+- [ ] **Search panel**：持久查询、结果列表、键盘上下选择、按实例限定 scope；
+      不复用当前顶部临时 search bar 的“只高亮”语义作为完整面板。
+- [ ] **History panel**：每实例的 navigation path、path commit、mode/lock 变更、
+      overlay 切换；支持 back/forward 和“跳到某次选择”。
+- [ ] **Guidance panel**：上下文引导/快捷键/当前选择能做什么；允许 dismiss 并
+      记住，不阻塞画布；优先解释 full/local、lock/unlock、projection。
+- [ ] 三块面板都应由 niri layout 管理（可拖、可折叠、可序列化），不要继续做成
+      `App.svelte` 里的固定 overlay；入口和面板 id 稳定化后再接多实例。
+
 ## 3. 已确认决策
 
 - 新 path 的 project 无效：保持 lock + 报错，不切模式。
@@ -287,8 +366,10 @@ viewport 实现不同。
 - 控制流只标 `CALLS`；嵌套只高亮同级，不展开 flow stack。
 - 视图只有 `unlock` / `lock`；默认 `lock`。unlock 跟随当前 node，无 active node 时
   显示项目根/全图；通过清空选择或 `project//` 回到根。`full` 不再是独立模式。
-  lock 永远可选，无 active node 时是 pending，下一次点击才设 anchor。切到 lock
-  时若计算出的 lock root 已经是当前 graph root，不重新加载/布局。
+  lock 永远可选；local graph 无 active node 时是 pending，下一次点击才设 anchor。
+  full repository / roots overview 下 lock 是全文锁定，激活节点只选择/高亮，
+  不设 anchor、不改 path、不转局部图。切到 lock 时若计算出的 lock root 已经是
+  当前 graph root，不重新加载/布局。
 - depth 胶囊 sync 形态只有一个 both input + `🔗`；unsync 形态是 caller input +
   `{` + callee input；两种形态 capsule 总宽度固定。
 - 交互语义（节点/边点击、reveal、help）必须跨 runtime 共用；camera 实现可不同。
