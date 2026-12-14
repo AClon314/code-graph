@@ -882,7 +882,11 @@
   }
 
   .editor :global(.cm-scroller) {
-    padding: 0.3375lh 0.5625ch;    overflow-x: auto;
+    display: flex;
+    /* CodeMirror sets flex-start in its base theme; active and inactive path
+       text must share one vertical centre. */
+    align-items: center !important;
+    padding: 0 0.5625ch;    overflow-x: auto;
     overflow-y: hidden;
     touch-action: pan-x;
   }

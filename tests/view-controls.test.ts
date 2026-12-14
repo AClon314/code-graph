@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { createGraphUiState } from "../src/lib/state/code-graph";
+import { applyEntryPath } from "../src/lib/state/symbol-path-entry";
 import { createViewControls } from "../src/lib/state/view-controls";
 import type { GraphViewData } from "../src/lib/graph/types";
 
@@ -127,4 +128,78 @@ test("entering lock reloads only when the lock root changes", () => {
   expect(reloads).toEqual([
     { reuse: false, options: { root: "b", unbounded: true, direction: "both" } },
   ]);
+});
+
+test("label filtering and path commits keep the rest of the control matrix", () => {
+  const depthModes = [
+    { depthSync: true, depthCallers: 2, depthCallees: 2 },
+    { depthSync: false, depthCallers: 1, depthCallees: 3 },
+  ] as const;
+  const layouts = ["layered", "force", "grid"] as const;
+  const renderers = ["d3", "orchgraph"] as const;
+  const granularities = ["symbol", "file"] as const;
+  const treeBys = ["none", "directory"] as const;
+  const overlays = ["none", "traffic", "balance"] as const;
+  const pathInputs = [
+    { path: "p//src/a.ts#a", entry: "p.a" },
+    { path: "p//", entry: "" },
+    { path: "p//src/b.ts#b", entry: "p.b" },
+  ] as const;
+  let cases = 0;
+
+  for (const depths of depthModes) {
+    for (const layout of layouts) {
+      for (const renderer of renderers) {
+        for (const granularity of granularities) {
+          for (const treeBy of treeBys) {
+            // Grid + folder containers is intentionally rejected by the UI.
+            if (layout === "grid" && treeBy === "directory") continue;
+            for (const overlay of overlays) {
+              for (const pathInput of pathInputs) {
+                const { state, controls } = setup();
+                Object.assign(state.current.view, {
+                  ...depths,
+                  layout,
+                  renderer,
+                  granularity,
+                  treeBy,
+                  overlay,
+                  mode: "unlock",
+                  focusArmed: true,
+                  hiddenLabels: [],
+                });
+                state.setup.path = pathInput.path;
+                state.setup.entry = pathInput.entry;
+
+                controls.changeNodeLabel("function", false);
+
+                expect(state.current.view.depthCallers).toBe(depths.depthCallers);
+                expect(state.current.view.depthCallees).toBe(depths.depthCallees);
+                expect(state.current.view.depthSync).toBe(depths.depthSync);
+                expect(state.current.view.layout).toBe(layout);
+                expect(state.current.view.granularity).toBe(granularity);
+                expect(state.current.view.treeBy).toBe(treeBy);
+                expect(state.current.view.overlay).toBe(overlay);
+                expect(state.current.view.mode).toBe("unlock");
+                expect(state.current.view.focusArmed).toBe(true);
+                expect(state.current.view.renderer).toBe(
+                  granularity === "file" || treeBy === "directory" ? "d3" : renderer,
+                );
+                expect(state.setup.path).toBe(pathInput.path);
+                expect(state.setup.entry).toBe(pathInput.entry);
+
+                const viewAfterLabel = { ...state.current.view };
+                expect(applyEntryPath(state, "p.new.symbol")).toBeNull();
+                expect(state.current.view).toEqual(viewAfterLabel);
+                cases += 1;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Cartesian product minus the invalid grid + folder combinations.
+  expect(cases).toBe(360);
 });

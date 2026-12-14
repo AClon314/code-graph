@@ -4,29 +4,5 @@
       "project": "graph-ui-svelte"
     },
     "scip": { "project": "graph-ui-svelte-scip" }
-  },
-  "graph": {
-    "depth": 1,
-    "direction": "both",
-    "layout": "layered",
-    "renderer": "d3",
-    "granularity": "symbol",
-    "treeBy": "none"
-  },
-  "labels": {
-    "hide": [
-      "class",
-      "interface",
-      "method",
-      "module",
-      "other",
-      "route"
-    ],
-    "includeUnknown": true
-  },
-  "ui": {
-    "copyMode": "svg",
-    "saveMode": "svg",
-    "detailMode": "raw"
   }
 }

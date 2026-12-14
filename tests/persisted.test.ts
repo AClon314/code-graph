@@ -141,6 +141,30 @@ describe("persisted UI state", () => {
     expect(state.current.ui.mdPageSize).toBeNull();
   });
 
+  test("round-trips every MDjson format with the rest of the view matrix", () => {
+    for (const detailMode of ["preview", "raw", "json"] as const) {
+      const state = createGraphUiState();
+      state.setup.path = "p//src/a.ts#Fn";
+      state.current.view.depthCallers = 2;
+      state.current.view.depthCallees = 4;
+      state.current.view.depthSync = false;
+      state.current.view.layout = "force";
+      state.current.view.overlay = "balance";
+      state.current.ui.detailMode = detailMode;
+
+      const parsed = parseUiState(snapshotUiState(state));
+      expect(parsed?.ui.detailMode).toBe(detailMode);
+
+      const restored = createGraphUiState();
+      restoreUiState(restored, parsed!);
+      expect(restored.current.ui.detailMode).toBe(detailMode);
+      expect(restored.current.view.depthCallers).toBe(2);
+      expect(restored.current.view.depthCallees).toBe(4);
+      expect(restored.current.view.layout).toBe("force");
+      expect(restored.current.view.overlay).toBe("balance");
+    }
+  });
+
   test("uses the host storage adapter for load/save", async () => {
     let written: unknown;
     const state = createGraphUiState();

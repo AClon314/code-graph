@@ -31,8 +31,8 @@
   }: Props = $props();
 
   const modes: readonly { value: DetailMode; label: string }[] = [
-    { value: "raw", label: "Raw" },
     { value: "preview", label: "Preview" },
+    { value: "raw", label: "Raw" },
     { value: "json", label: "JSON" },
   ];
 
@@ -208,19 +208,23 @@
 
   .ai-modes {
     display: inline-flex;
+    box-sizing: border-box;
+    block-size: var(--cg-touch-target);
     overflow: hidden;
     width: fit-content;
     border: 1px solid var(--vscode-input-border, var(--line));
-    border-radius: 0.35rem;
+    border-radius: var(--cg-control-radius);
   }
 
   .ai-tab {
     min-width: 7ch;
-    padding: 0.165lh 0.4875ch;    border: 0;
+    block-size: 100%;
+    padding: 0 0.4875ch;    border: 0;
     border-right: 1px solid var(--vscode-input-border, var(--line));
     background: transparent;
     color: var(--text);
     font-size: 0.72rem;
+    line-height: 1;
     cursor: pointer;
   }
 

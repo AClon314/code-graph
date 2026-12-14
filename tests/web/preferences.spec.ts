@@ -91,3 +91,70 @@ test("project config links can use dot-prefixed filenames", async ({ page }, tes
   await expect(links.nth(1)).toHaveText(".code-graph.config.css");
   finishPageIssues(issues, testInfo);
 });
+
+test("labels preserve the view matrix and MDjson remembers its format", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+  await page.goto("/?path=demo//src/features.ts%23useAlias");
+  await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+
+  await page.getByLabel("Both depth").fill("2");
+  await page.getByLabel("Both depth").press("Enter");
+  await page.getByLabel("Layout algorithm").selectOption("force");
+  await page.getByLabel("Metric overlay").selectOption("traffic");
+  await page.getByLabel("View mode").click();
+  await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
+  const pathBefore = await page.getByLabel("Path bar").inputValue();
+
+  const labels = page.locator(".symbol-filter");
+  await labels.locator("summary").click();
+  await labels.getByRole("checkbox", { name: "function" }).uncheck();
+  await expect(page.getByLabel("Both depth")).toHaveValue("2");
+  await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
+  await expect(page.getByLabel("Metric overlay")).toHaveValue("traffic");
+  await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "false");
+  expect(await page.getByLabel("Path bar").inputValue()).toBe(pathBefore);
+
+  await labels.getByRole("checkbox", { name: "function" }).check();
+  await expect(page.getByLabel("Both depth")).toHaveValue("2");
+  await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
+  await expect(page.getByLabel("Metric overlay")).toHaveValue("traffic");
+
+  await page.getByRole("button", { name: "MDjson panel" }).click();
+  const panel = page.getByRole("complementary", { name: "MDjson" });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".ai-tab")).toHaveText(["Preview", "Raw", "JSON"]);
+  await panel.getByRole("button", { name: "Preview" }).click();
+  await expect(panel.locator(".ai-preview")).toBeVisible();
+
+  const modes = await panel.locator(".ai-modes").boundingBox();
+  const viewSwitch = await page.getByLabel("View mode").boundingBox();
+  expect(modes).toBeTruthy();
+  expect(viewSwitch).toBeTruthy();
+  expect(Math.abs(modes!.height - viewSwitch!.height)).toBeLessThanOrEqual(1);
+
+  await panel.getByRole("button", { name: "Close MDjson" }).click();
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "MDjson panel" }).click();
+  await expect(panel.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.waitForFunction(() =>
+    Object.keys(localStorage).some((key) => {
+      if (!key.startsWith("code-graph.")) return false;
+      try {
+        return JSON.parse(localStorage.getItem(key) ?? "{}").ui?.detailMode === "preview";
+      } catch {
+        return false;
+      }
+    }),
+  );
+  await page.reload();
+  await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "MDjson" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Both depth")).toHaveValue("2");
+  await expect(page.getByLabel("Layout algorithm")).toHaveValue("force");
+  await expect(page.getByLabel("Metric overlay")).toHaveValue("traffic");
+  expect(await page.getByLabel("Path bar").inputValue()).toBe(pathBefore);
+
+  finishPageIssues(issues, testInfo);
+});

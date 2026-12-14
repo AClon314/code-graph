@@ -141,8 +141,9 @@ qualified names and `#id` remain accepted. See
 - Double-click a node opens its source location. Clicking an edge highlights it;
   clicking the active edge again reveals a missing endpoint without changing
   zoom. A node or background click clears the edge highlight.
-- The `{MD}` button opens **MDjson**: raw Markdown, rendered preview, or JSON.
-  Selecting a node does not open it; if open, selection refreshes it.
+- The `{MD}` button opens **MDjson**: **Preview**, **Raw**, or **JSON**. The
+  selected format and pagination are remembered by the host. Selecting a node
+  does not open the panel; if it is open, selection refreshes it.
 - With no active node, MDjson ranks the visible nodes by the `overlay`
   selector (call traffic, instability, cycles/dead, call balance; `none` uses PageRank).
   `page` and `page size` are native number inputs at the panel bottom; an empty

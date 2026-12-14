@@ -79,3 +79,25 @@ test("footer rows share one compact control size and radius", async ({ page }, t
   expect(new Set(metrics.map((metric) => metric.radius)).size).toBe(1);
   finishPageIssues(issues, testInfo);
 });
+
+test("path bar text keeps its vertical centre when the field activates", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+  await page.goto("/?path=demo//src/features.ts%23useAlias");
+  await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+
+  const field = page.locator(".path-bar .field");
+  const before = await field.boundingBox();
+  expect(before).toBeTruthy();
+
+  await page.getByLabel("Path bar").click();
+  const line = page.locator(".path-bar .cm-line").first();
+  await expect(line).toBeVisible();
+  const after = await field.boundingBox();
+  const text = await line.boundingBox();
+  expect(after).toBeTruthy();
+  expect(text).toBeTruthy();
+  expect(Math.abs(
+    (after!.y + after!.height / 2) - (text!.y + text!.height / 2),
+  )).toBeLessThanOrEqual(1.5);
+  finishPageIssues(issues, testInfo);
+});

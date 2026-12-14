@@ -71,16 +71,20 @@ export function createViewControls(deps: ViewControlsDeps): ViewControls {
   };
 }
 
-function resetProjectionState({ state, resetNavigationPath, resetFocus }: ProjectionContext): void {
+function resetProjectionSelection({ state, resetNavigationPath, resetFocus }: ProjectionContext): void {
   state.current.selection.id = "";
   state.current.selection.node = null;
   state.current.detail.symbol = null;
   state.current.detail.error = "";
-  state.current.view.mode = "lock";
-  state.current.view.focusArmed = false;
-  state.current.view.lockAnchorId = undefined;
   resetNavigationPath();
   resetFocus();
+}
+
+function resetProjectionState(context: ProjectionContext): void {
+  resetProjectionSelection(context);
+  context.state.current.view.mode = "lock";
+  context.state.current.view.focusArmed = false;
+  context.state.current.view.lockAnchorId = undefined;
 }
 
 function reproject({ state, sourceGraph }: SourceContext): void {
@@ -183,7 +187,10 @@ function changeNodeLabel(
   if (visible) hidden.delete(label);
   else hidden.add(label);
   state.current.view.hiddenLabels = [...hidden].sort();
-  resetProjectionState(context);
+  // Hiding a label changes graph membership, not the view mode or the other
+  // controls. Keep depth/layout/overlay and the path input intact; only the
+  // selection and its detail bundle are invalid after the filter changes.
+  resetProjectionSelection(context);
   reproject(context);
   syncGraphUrl(state);
 }
