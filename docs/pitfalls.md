@@ -81,7 +81,7 @@ engine only answers loopback requests.
 
 ## Jujutsu and hooks
 
-jj does not run `.githooks`. Use `scripts/jj-commit.sh` / `scripts/jj-push.sh`
+jj does not run `.githooks`. Use `bun scripts/jj-commit.mjs` / `bun scripts/jj-push.mjs`
 so `check:commit` / `check:push` still run. A cbm submodule worktree may have
 `.git` as a file (`gitdir: ...`); write ignore rules through
 `git rev-parse --git-path info/exclude`, not `.git/info/exclude`.

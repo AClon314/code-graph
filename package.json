@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "bun run web",
-    "web": "bash scripts/web.sh",
-    "web:public": "WEB_HOST=0.0.0.0 bash scripts/web.sh",
-    "web:preview": "bash scripts/web-preview.sh",
+    "web": "bun scripts/web.mjs",
+    "web:public": "bun scripts/web.mjs --public",
+    "web:preview": "bun scripts/web-preview.mjs",
     "build:web": "vite build --mode web",
     "build": "bun run build:webview && bun run build:extension && bun run build:fresh && bun run verify:runtime",
     "check": "svelte-check --tsconfig ./tsconfig.json",
@@ -25,10 +25,10 @@
     "build:extension": "esbuild src/extension/vscode.ts --bundle --format=cjs --platform=node --external:vscode --outfile=out/dist/extension.cjs --sourcemap",
     "build:fresh": "esbuild tui/plugin.ts --bundle --format=iife --platform=browser --alias:#host=./src/extension/hosts/fresh.ts --outfile=out/fresh-plugin/code-graph.js --sourcemap",
     "cbm": "codebase-memory-mcp",
-    "code": "bash scripts/code.sh",
-    "code:public": "HOST=0.0.0.0 AUTH=password PASSWORD=${PASSWORD:-cbm} bash scripts/code.sh",
+    "code": "bun scripts/code.mjs",
+    "code:public": "bun scripts/code.mjs --public",
     "vscode:prepublish": "bun run build",
-    "verify:runtime": "bash scripts/verify-runtime.sh",
+    "verify:runtime": "bun scripts/verify-runtime.mjs",
     "lazy_mkcert": "bun run scripts/lazy-mkcert.ts",
     "tui": "bun run tui/install.ts && bun run tui/launch.ts",
     "cli": "bun bin/run.ts",
@@ -40,8 +40,8 @@
     "test:web:perf": "CODE_GRAPH_PERF_TRACE=1 playwright test -c playwright.web.config.ts",
     "test:e2e:quick": "bun run test:web && bun run test:fresh",
     "check:commit": "bun run check && bun run lint && bun test tests/*.test.ts",
-    "check:push": "bash scripts/check-push.sh",
-    "install:hooks": "bash scripts/install-hooks.sh"
+    "check:push": "bun scripts/check-push.mjs",
+    "install:hooks": "bun scripts/install-hooks.mjs"
   },
   "devDependencies": {
     "@microsoft/tui-test": "0.1.1",

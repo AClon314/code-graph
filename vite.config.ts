@@ -45,9 +45,9 @@ function filesPlugin(): Plugin {
         return;
       }
       try {
-        const script = fileURLToPath(new URL("./scripts/restart-cbm.sh", import.meta.url));
+        const script = fileURLToPath(new URL("./scripts/restart-cbm.mjs", import.meta.url));
         const port = process.env.CBM_PORT || "9749";
-        await execFileAsync("bash", [script], {
+        await execFileAsync(process.execPath, [script], {
           timeout: 20_000,
           env: { ...process.env, CBM_PORT: port, CBM_AUTOSTART: "1" },
         });

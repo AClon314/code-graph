@@ -322,8 +322,11 @@ bun run build           # extension + webview + Fresh + runtime verify
 bun run verify:runtime  # assert each bundle contains only its host
 ```
 
-Jujutsu does not run git hooks; use `scripts/jj-commit.sh` /
-`scripts/jj-push.sh` (they run `check:commit` / `check:push`).
+The launcher scripts in `scripts/` are Node ESM, so the same commands work on
+Windows, macOS, and Linux without a separate Git Bash/WSL setup.
+
+Jujutsu does not run git hooks; use `bun scripts/jj-commit.mjs` /
+`bun scripts/jj-push.mjs` (they run `check:commit` / `check:push`).
 
 Read [`AGENTS.md`](AGENTS.md) before changing architecture. It contains the
 module map, invariants, testing rules, and links to design notes.

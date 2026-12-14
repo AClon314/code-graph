@@ -48,7 +48,8 @@ See [`docs/code-canvas.md`](docs/code-canvas.md).
 - 复制逻辑：用户有文本选区时 **不要拦截 Ctrl/Cmd+C**，交给浏览器原生复制。
 - view mode 只有 `unlock | lock`（见 `src/lib/graph/view-mode.ts`）。
   `unlock` 跟随当前 node；无 active node 时显示项目根/全图。`lock` 永远可选，
-  无 active node 时进入 pending，下一次点击节点才设 anchor。`full` 不再是独立模式。
+  进入时以 active node 为 target；无 active node 时锁定当前整张图。没有 pending，
+  选择变化不改变 target；`full` 不再是独立模式。
 - repository 默认仍是 **平铺 symbol**；`granularity: file + treeBy: directory` 是可选投影，不要改默认。
   文件投影的文件夹折叠只隐藏后代并 rollup 边，不改变原始图。
 
@@ -68,8 +69,11 @@ bun run build
 bun run verify:runtime
 ```
 
-Jujutsu 不执行 git hooks：提交/推送用 `scripts/jj-commit.sh` /
-`scripts/jj-push.sh`，它们会跑 `check:commit` / `check:push`。
+Jujutsu 不执行 git hooks：提交/推送用 `bun scripts/jj-commit.mjs` /
+`bun scripts/jj-push.mjs`，它们会跑 `check:commit` / `check:push`。
+
+`scripts/*.mjs` 只用 Node 标准库和 `bun`；不要在 scripts 入口重新引入
+`.sh` 或 `bash -c`，否则 Windows 原生开发会直接断掉。
 
 ## 调试与坑
 

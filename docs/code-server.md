@@ -30,15 +30,14 @@ if code-server previously stored another folder in `.code-server/data/coder.json
 For LAN/public access:
 
 ```bash
-bun run code:public
-# HOST=0.0.0.0 AUTH=password PASSWORD=cbm bash scripts/code.sh
+bun run code:public          # default password: cbm
 PASSWORD=... bun run code:public
 ```
 
 The default password `cbm` is a convenience, not a secret. Change it before
 exposing the server beyond a trusted network.
 
-`scripts/code.sh` runs `bun run lazy_mkcert` and passes `out/certs/pub.pem` /
+`scripts/code.mjs` runs `bun run lazy_mkcert` and passes `out/certs/pub.pem` /
 `out/certs/key.pem` to code-server. The certificate covers `localhost`, loopback
 addresses, and addresses reported by `ip -j addr`. Existing files are reused;
 `bun run lazy_mkcert --force` regenerates them.

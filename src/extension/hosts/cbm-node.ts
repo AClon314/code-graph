@@ -52,7 +52,8 @@ export async function restartLocalCbm(configured?: string): Promise<void> {
     // be restarted directly.
   }
   // cbm's UI listener exits when stdin closes. Keep it open with a sleeper,
-  // mirroring scripts/cbm-service.sh, and detach the shell from the extension.
+  // mirroring the keeper in scripts/cbm-service.mjs, and detach the shell from
+  // the extension.
   const command = `sleep 2147483647 | ${shellQuote(bin)} --ui=true --port=${shellQuote(port)}`;
   const child = spawn("bash", ["-c", command], {
     detached: true,

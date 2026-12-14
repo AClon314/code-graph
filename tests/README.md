@@ -2,7 +2,7 @@
 
 | Layer | Location | Command | Purpose |
 | --- | --- | --- | --- |
-| Unit | `tests/*.test.ts` | `bun run test` | Pure graph/URL/config/CLI/host logic |
+| Unit | `tests/*.test.ts` | `bun run test` | Pure graph/URL/config/CLI/host/script logic |
 | Web e2e | `tests/web` | `bun run test:web` | Browser user journey, offline `computed` source |
 | Card/LOD e2e | `tests/card` | `bun run test:card` | Card budget, navigation, large-graph LOD |
 | VS Code e2e | `tests/vscode` | `bun run test:vscode` | code-server + webview + editor jump |
