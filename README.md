@@ -3,6 +3,8 @@
 Symbol-level call-graph UI for `codebase-memory-mcp` (cbm), with source jump,
 persistent local indexes, MDjson output, and an Agent-friendly CLI.
 
+![Code Graph browser GUI showing a focused call graph with mode, depth, overlay and layout controls](docs/web-ui.png)
+
 Three surfaces share one graph core:
 
 | Surface | Start | Notes |
