@@ -6,7 +6,7 @@ const startUrl = "/?path=demo//src/features.ts%23useAlias";
 const graph = (page: import("@playwright/test").Page) =>
   page.getByRole("group", { name: /Call graph for/ });
 
-test("lock keeps its anchor and unlock follows the active node", async ({ page }, testInfo) => {
+test("lock keeps the current graph and unlock follows the active node", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await timed(testInfo, "load graph", 4_000, async () => {
@@ -79,7 +79,7 @@ test("a path commit leaves lock by target scope", async ({ page }, testInfo) => 
   finishPageIssues(issues, testInfo);
 });
 
-test("the project root can arm a pending lock", async ({ page }, testInfo) => {
+test("the project root stays full while locked", async ({ page }, testInfo) => {
   const issues = watchPage(page, testInfo);
 
   await page.goto("/?path=demo//");
@@ -87,8 +87,12 @@ test("the project root can arm a pending lock", async ({ page }, testInfo) => {
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
   await expect(page.getByLabel("View mode")).toHaveAttribute("aria-pressed", "true");
 
+  await expect(page.locator(".code-graph-node")).not.toHaveCount(0);
+  const nodesBefore = await page.locator(".code-graph-node").count();
   await page.locator(".code-graph-node").first().click();
   await expect(page.getByLabel("View mode")).toHaveText("🔒");
+  await expect(page.getByRole("group", { name: /Call graph for all entries/ })).toBeVisible();
+  await expect(page.locator(".code-graph-node")).toHaveCount(nodesBefore);
 
   finishPageIssues(issues, testInfo);
 });
@@ -183,7 +187,7 @@ test("MDjson puts its format switch next to the close button", async ({ page }, 
   finishPageIssues(issues, testInfo);
 });
 
-test("lock toggles keep the camera when the anchor is already the graph root", async ({
+test("lock toggles keep the camera when the lock target is the graph root", async ({
   page,
 }, testInfo) => {
   const issues = watchPage(page, testInfo);

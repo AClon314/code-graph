@@ -62,7 +62,7 @@
   import type { GraphViewHandle } from "./lib/graph/view-handle";
   import { applyGraphUrlToState, syncGraphUrl } from "./lib/state/url-sync";
   import { parseGraphPath } from "./lib/graph/url-state";
-  import { anchorForLock, isFullGraph, isLockPending } from "./lib/graph/view-mode";
+  import { isLocked } from "./lib/graph/view-mode";
   import {
     createUiStatePersistence,
     loadPersistedUiState,
@@ -131,9 +131,6 @@
       });
   });
 
-  const fullView = $derived(
-    isFullGraph(codeGraph.current.graph) && !codeGraph.setup.entry.trim(),
-  );
   const selectedNode = $derived(
     codeGraph.current.graph?.nodes.find((node) => node.id === codeGraph.current.selection.id) ?? codeGraph.current.selection.node,
   );
@@ -207,7 +204,6 @@
   const {
     reproject,
     changeViewMode,
-    lockGraphAt,
     leaveLockForPath,
     changeGranularity,
     changeTreeBy,
@@ -457,26 +453,22 @@
     options: { preservePath?: boolean } = {},
   ): Promise<void> {
     if (!options.preservePath) navigationPath = [node.id];
-    // Lock on the full repository/overview keeps the full graph. Only a loaded
-    // local graph has a lock anchor; activating a node in full view is just a
-    // selection and must not clip the graph to that node's neighborhood.
-    const full = fullView;
-    const pendingLock = !full && isLockPending(codeGraph.current.view);
-    const locked = codeGraph.current.view.mode === "lock";
+    const locked = isLocked(codeGraph.current.view);
     codeGraph.current.selection.id = node.id;
     codeGraph.current.selection.node = node;
-    // A node selected in the repository view is a focus target, not a new BFS
-    // root; keep reload on the repository until the path bar enters a symbol.
-    if (!locked || pendingLock) {
+    // Lock keeps the loaded graph: selection only changes spotlight/details.
+    // Unlock follows the node; the repository view keeps the full graph while
+    // remembering the selected path until the path bar enters a symbol.
+    if (!locked) {
       if (!codeGraph.current.graph?.repository) {
         codeGraph.setup.entry = node.qualifiedName || node.id;
       }
       codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
-      if (!locked) codeGraph.current.view.focusArmed = true;
-    }
-    if (pendingLock) {
-      codeGraph.current.view.lockAnchorId = anchorForLock(codeGraph.current.view, node.id);
-      lockGraphAt(node.id);
+      codeGraph.current.view.focusArmed = true;
+    } else if (codeGraph.current.graph?.fileLevel && node.kind === "file") {
+      // File cards are navigation targets even while locked. Update the path
+      // for reload/share, but keep the lock target and loaded graph unchanged.
+      codeGraph.setup.path = pathForGraphNode(node, codeGraph.setup.workspaceRoot, codeGraph.setup.project);
     }
     syncGraphUrl(codeGraph);
     if (codeGraph.current.ui.inspectorOpen) {
@@ -815,9 +807,8 @@
               {searchHits}
               viewMode={codeGraph.current.view.mode}
               focusArmed={codeGraph.current.view.focusArmed}
-              lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
-              {fullView}
+              lockAnchorId={codeGraph.current.view.lockAnchorId}
               onselect={(node) => void selectGraphNode(node)}
               onjump={jumpFromNode}
               onlayoutstatus={(value) => (codeGraph.current.load.layout = value)}
@@ -832,9 +823,8 @@
               layoutAlgorithm={codeGraph.current.view.layout}
               viewMode={codeGraph.current.view.mode}
               focusArmed={codeGraph.current.view.focusArmed}
-              lockAnchorId={codeGraph.current.view.lockAnchorId}
               {focusEpoch}
-              {fullView}
+              lockAnchorId={codeGraph.current.view.lockAnchorId}
               collapsedFolders={codeGraph.current.view.collapsedFolders}
               overlay={codeGraph.current.view.overlay}
               oncollapse={toggleFolder}

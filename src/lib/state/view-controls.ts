@@ -11,7 +11,7 @@ import type { MetricOverlay } from "../graph/metrics";
 import { filterGraphByLabels } from "../graph/node-kind";
 import { projectGraph, type GraphGranularity, type GraphTreeBy } from "../graph/projection";
 import { LAYOUT_ALGORITHMS, type LayoutAlgorithm } from "../graph/url-state";
-import { isFullGraph, modeForPath, setViewMode, type ViewMode } from "../graph/view-mode";
+import { modeForPath, setViewMode, type ViewMode } from "../graph/view-mode";
 import type { GraphUiState } from "./code-graph";
 import type { ReloadGraphOptions } from "./graph-loader";
 import { syncGraphUrl } from "./url-sync";
@@ -27,7 +27,6 @@ export interface ViewControlsDeps {
 export interface ViewControls {
   reproject(): void;
   changeViewMode(value: string): void;
-  lockGraphAt(anchor: string): void;
   leaveLockForPath(): void;
   changeGranularity(value: string): void;
   changeTreeBy(value: string): void;
@@ -54,7 +53,6 @@ export function createViewControls(deps: ViewControlsDeps): ViewControls {
   return {
     reproject: () => reproject(deps),
     changeViewMode: (value) => changeViewMode(deps, value),
-    lockGraphAt: (anchor) => lockGraphAt(deps, anchor),
     leaveLockForPath: () => leaveLockForPath(deps),
     changeGranularity: (value) => changeGranularity(deps, value),
     changeTreeBy: (value) => changeTreeBy(deps, value),
@@ -84,7 +82,6 @@ function resetProjectionState(context: ProjectionContext): void {
   resetProjectionSelection(context);
   context.state.current.view.mode = "lock";
   context.state.current.view.focusArmed = false;
-  context.state.current.view.lockAnchorId = undefined;
 }
 
 function reproject({ state, sourceGraph }: SourceContext): void {
@@ -105,31 +102,15 @@ function reproject({ state, sourceGraph }: SourceContext): void {
   state.current.graph = projected;
 }
 
-function lockGraphAt({ state, reloadGraph }: ReloadContext, anchor: string): void {
-  // Do not overwrite the user's depth controls: the initial lock load is
-  // explicitly unbounded, while the status bar keeps its depth memory.
-  if (state.current.graph?.repository) return;
-  void reloadGraph(false, { root: anchor, unbounded: true, direction: "both" });
-}
-
-function changeViewMode({ state, reloadGraph }: ReloadContext, value: string): void {
+function changeViewMode({ state }: StateContext, value: string): void {
   if (value !== "unlock" && value !== "lock") return;
+  // Lock freezes the already loaded graph and never reloads or re-layouts.
+  // Unlock follows the active node; no anchor/pending state is involved.
   const next = setViewMode(state.current.view, value as ViewMode, state.current.selection.id);
   if (next === state.current.view) return;
-  const enteringLock = next.mode === "lock" && state.current.view.mode !== "lock";
-  const currentRoot = state.current.graph?.root ?? "";
-  const full = isFullGraph(state.current.graph) && !state.setup.entry.trim();
-  // Locking a full repository/overview pins the full graph. A lock anchor is
-  // meaningful only for a local graph, where it keeps the loaded region.
-  const lockAnchorId = full ? undefined : next.lockAnchorId;
   state.current.view.mode = next.mode;
   state.current.view.focusArmed = next.focusArmed;
-  state.current.view.lockAnchorId = lockAnchorId;
-  // Toggling lock only changes who owns re-rooting. If the computed lock node
-  // is already the loaded graph root, keep the graph and its camera/cache.
-  if (enteringLock && lockAnchorId && lockAnchorId !== currentRoot) {
-    lockGraphAt({ state, reloadGraph }, lockAnchorId);
-  }
+  state.current.view.lockAnchorId = next.lockAnchorId;
   syncGraphUrl(state);
 }
 

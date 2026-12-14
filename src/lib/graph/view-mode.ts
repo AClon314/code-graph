@@ -1,13 +1,12 @@
 /**
- * Lock/unlock state machine.
+ * Lock/unlock view state.
  *
- * `lock` is the default: it anchors the graph at one node, so selecting another
- * node updates details and highlighting but keeps the anchored graph. Without
- * an anchor it is pending and waits for the first node click.
+ * `lock` keeps a target: the active node at mode entry, or the whole loaded
+ * graph when there is none. Selecting another node updates details and
+ * highlighting but never changes that target or triggers a reload.
  *
- * `unlock` follows the active node (the old focus mode). With no active node
- * it shows the loaded graph as-is; loading with an empty entry is the root
- * repository, so "full" is not a third mode.
+ * `unlock` follows the active node; with no active node it shows the loaded
+ * graph as-is.
  */
 export type ViewMode = "unlock" | "lock";
 
@@ -15,18 +14,13 @@ export interface ViewModeState {
   mode: ViewMode;
   /** True when unlock is following the active node; false shows the whole graph. */
   focusArmed: boolean;
-  /** Runtime-only root captured when entering lock. */
+  /** Lock target; undefined means the whole loaded graph (including full). */
   lockAnchorId?: string;
 }
 
 export interface PathResolution {
   nodeExists: boolean;
   projectExists: boolean;
-}
-
-/** A repository/roots overview is already the full view, so lock must not clip it. */
-export function isFullGraph(graph: { root?: string; repository?: boolean } | null): boolean {
-  return Boolean(graph && (graph.repository || !graph.root));
 }
 
 export function initialViewMode(): ViewModeState {
@@ -37,43 +31,17 @@ export function isLocked(state: ViewModeState): boolean {
   return state.mode === "lock";
 }
 
-/** Lock is always selectable; a lock without an anchor waits for a node. */
-export function isLockPending(state: ViewModeState): boolean {
-  return state.mode === "lock" && !state.lockAnchorId;
-}
-
-export function anchorForLock(state: ViewModeState, activeId: string): string | undefined {
-  return activeId || state.lockAnchorId;
-}
-
-/**
- * Switch between the two modes. Lock is always available; without an active
- * node it becomes a pending lock and the next node click supplies the anchor.
- */
+/** Switch modes immediately. Lock takes the active node as its target, if any. */
 export function setViewMode(state: ViewModeState, next: ViewMode, activeId = ""): ViewModeState {
   if (next === state.mode) return state;
   if (next === "lock") {
-    const anchor = anchorForLock(state, activeId);
-    return { mode: "lock", focusArmed: false, ...(anchor ? { lockAnchorId: anchor } : {}) };
+    return {
+      mode: "lock",
+      focusArmed: false,
+      ...(activeId ? { lockAnchorId: activeId } : {}),
+    };
   }
   return { mode: "unlock", focusArmed: Boolean(activeId) };
-}
-
-/** A node click while unlocked starts following that node. */
-export function activateViewNode(state: ViewModeState, activeId: string): ViewModeState {
-  if (state.mode === "lock" || !activeId) return state;
-  return { ...state, focusArmed: true };
-}
-
-/**
- * Which id the graph loader should use for a node activation.
- *
- * `null` means "do not reload because of selection"; the caller still updates
- * details/highlight. Lock always keeps its anchor.
- */
-export function graphRootForMode(state: ViewModeState, activeId: string): string | null {
-  if (state.mode === "lock") return state.lockAnchorId ?? null;
-  return state.focusArmed ? activeId || null : null;
 }
 
 /** Any resolvable path leaves lock for unlock. */

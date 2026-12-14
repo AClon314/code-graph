@@ -68,9 +68,8 @@
     searchHits?: Set<string>;
     viewMode?: ViewMode;
     focusArmed?: boolean;
+    /** Lock target node; empty keeps the whole loaded graph. */
     lockAnchorId?: string;
-    /** The loaded graph is the full repository/overview, not a local focus. */
-    fullView?: boolean;
     /** Increments only when a pending focus is activated, forcing one re-layout. */
     focusEpoch?: number;
     collapsedFolders?: string[];
@@ -94,7 +93,6 @@
     viewMode = "unlock",
     focusArmed = false,
     lockAnchorId = "",
-    fullView = false,
     focusEpoch = 0,
     collapsedFolders = [],
     overlay = "none",
@@ -132,13 +130,7 @@
   // Focus mode re-layouts only the selected connected component. Keeping this
   // as a derived snapshot means the full graph is still available for undo.
   const focusId = $derived(
-    fullView
-      ? ""
-      : viewMode === "lock"
-        ? lockAnchorId
-        : focusArmed
-          ? selectedId
-          : "",
+    viewMode === "lock" ? lockAnchorId : focusArmed ? selectedId : "",
   );
   let cachedFocusSource: GraphViewData | null = null;
   let cachedFocusId = "";

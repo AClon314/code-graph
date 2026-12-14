@@ -3,14 +3,14 @@
 These journeys describe what a developer is trying to accomplish, not which
 button or handler implements it. Tests should assert observable outcomes
 (visible graph, stable counts, persisted controls, no loading flash) and should
-not pin internal states such as a pending lock.
+not pin internal state fields such as the lock target id.
 
 ## Primary journeys
 
 | ID | Goal | Start → actions → outcome | Automated where |
 |---|---|---|---|
-| J1 | Fix one area of the call graph while reading it | Open a symbol (default locked) → click another node: graph skeleton and camera stay; toggle unlock/lock with the same anchor: camera still stays | `tests/web/focus.spec.ts` |
-| J2 | Return to the same reading context after a refresh | Default locked → reload: the URL symbol re-anchors the local graph, depth/layout/tree/filter preferences survive, and lock is the default again | `tests/web/focus.spec.ts`, `tests/web/preferences.spec.ts` |
+| J1 | Fix one area of the call graph while reading it | Open a symbol (default locked) → click another node: graph skeleton and camera stay; toggle unlock/lock with the same target: camera still stays | `tests/web/focus.spec.ts` |
+| J2 | Return to the same reading context after a refresh | Default locked → reload: the URL symbol becomes the lock target, depth/layout/tree/filter preferences survive, and lock is the default again | `tests/web/focus.spec.ts`, `tests/web/preferences.spec.ts` |
 | J3 | Restoring a local view is not slower than opening the full view | Full repository → local/lock → reload: restore stays in the same time order and shows progress rather than a blank screen | performance budget on the same journey; not a hard DOM assertion |
 | J4 | View controls remember each other | Set depth=2 → change layout/nodes/treeBy/filter → focus path-bar then leave: depth remains 2 | `tests/web/preferences.spec.ts` |
 | J5 | Touching the path bar does not rebuild the graph | Load graph → focus path bar without editing → leave: node/edge counts and camera do not change | `SymbolPathField` commit guard + `commitSetupPath` before/after check; extend with a request/load counter when the source is network-backed |
@@ -26,7 +26,7 @@ not pin internal states such as a pending lock.
 - Start from the user's real entry point: URL/overview or a loaded graph, not a
   synthetic state injected through internals.
 - Assert business observables: graph counts, visible nodes/folders, status text,
-  control values, tooltip hit-testing. Avoid asserting a pending lock,
+  control values, tooltip hit-testing. Avoid asserting the lock target,
   `focusArmed`, or other state-machine fields directly.
 - A no-op interaction must assert **no observable change**: counts, camera,
   and absence of a loading state. Do not rely only on "handler not called".
@@ -43,7 +43,7 @@ not pin internal states such as a pending lock.
   first-paint target; use the performance reporter for that measurement.
 - J5 has no network-backed e2e counter for "same path = no reload".
 - J7 discovery is deliberately not scripted beyond a weak presence check.
-- `lock` is runtime-only: storage never restores a previous mode or anchor.
-  After a refresh the default lock re-anchors at the URL symbol; a project-root
-  overview starts as a pending lock. This is a product decision, not a test
-  assertion. Record it in the lock/unlock semantics table before changing it.
+- `lock` is runtime-only: storage never restores a previous mode or lock target.
+  After a refresh the default lock uses the loaded graph as its target; a
+  project-root overview stays full. Other controls and a path commit still
+  recompute the graph. This is a product decision, not a test assertion.

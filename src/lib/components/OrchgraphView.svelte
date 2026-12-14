@@ -13,9 +13,8 @@
     searchHits?: Set<string>;
     viewMode?: ViewMode;
     focusArmed?: boolean;
+    /** Lock target node; empty keeps the whole loaded graph. */
     lockAnchorId?: string;
-    /** The loaded graph is the full repository/overview, not a local focus. */
-    fullView?: boolean;
     /** Increments only when a pending focus is activated, forcing one re-layout. */
     focusEpoch?: number;
     onselect: (node: GraphViewNode) => void;
@@ -31,7 +30,6 @@
     viewMode = "unlock",
     focusArmed = false,
     lockAnchorId = "",
-    fullView = false,
     focusEpoch = 0,
     onselect,
     onjump,
@@ -48,7 +46,7 @@
   let offsetY = $state(0);
 
   const focusId = $derived(
-    fullView ? "" : viewMode === "lock" ? lockAnchorId : focusArmed ? selectedId : "",
+    viewMode === "lock" ? lockAnchorId : focusArmed ? selectedId : "",
   );
   let cachedFocusSource: GraphViewData | null = null;
   let cachedFocusId = "";

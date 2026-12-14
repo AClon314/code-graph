@@ -103,31 +103,35 @@ test("projection reset clears selection and calls navigation/focus resets", () =
   expect(state.current.graph?.nodes.length).toBeGreaterThan(0);
 });
 
-test("entering lock does not reload an already loaded graph root", () => {
-  const { state, controls, reloads } = setup();
-  state.current.graph = { ...source, root: "a" };
-  state.current.selection.id = "a";
-  state.current.view.mode = "unlock";
-
-  controls.changeViewMode("lock");
-
-  expect(state.current.view.mode as string).toBe("lock");
-  expect(state.current.view.lockAnchorId).toBe("a");
-  expect(reloads).toHaveLength(0);
-});
-
-test("entering lock reloads only when the lock root changes", () => {
+test("lock does not reload or replace the loaded graph", () => {
   const { state, controls, reloads } = setup();
   state.current.graph = { ...source, root: "a" };
   state.current.selection.id = "b";
   state.current.view.mode = "unlock";
+  state.current.view.focusArmed = true;
 
   controls.changeViewMode("lock");
 
-  expect(state.current.view.lockAnchorId).toBe("b");
-  expect(reloads).toEqual([
-    { reuse: false, options: { root: "b", unbounded: true, direction: "both" } },
-  ]);
+  expect(state.current.view.mode as string).toBe("lock");
+  expect(state.current.view.focusArmed).toBe(false);
+  expect(state.current.graph).toEqual({ ...source, root: "a" });
+  expect(reloads).toHaveLength(0);
+});
+
+test("view controls keep the lock target while recomputing", () => {
+  const { state, controls } = setup();
+  state.current.view.mode = "lock";
+  state.current.view.lockAnchorId = "a";
+  state.current.view.hiddenLabels = [];
+
+  controls.changeNodeLabel("class", false);
+  expect(state.current.view.lockAnchorId).toBe("a");
+  expect(state.current.view.mode as string).toBe("lock");
+
+  controls.changeGranularity("file");
+  expect(state.current.view.lockAnchorId).toBe("a");
+  expect(state.current.view.mode as string).toBe("lock");
+  expect(state.current.view.renderer).toBe("d3");
 });
 
 test("label filtering and path commits keep the rest of the control matrix", () => {
@@ -204,7 +208,7 @@ test("label filtering and path commits keep the rest of the control matrix", () 
   expect(cases).toBe(360);
 });
 
-test("locking a full repository keeps the full graph and no anchor", () => {
+test("locking a full repository keeps the full graph", () => {
   const full = { ...source, root: "repository", repository: true };
   const { state, controls, reloads } = setup(full);
   state.current.graph = full;
@@ -214,6 +218,6 @@ test("locking a full repository keeps the full graph and no anchor", () => {
   controls.changeViewMode("lock");
 
   expect(state.current.view.mode as string).toBe("lock");
-  expect(state.current.view.lockAnchorId).toBeUndefined();
+  expect(state.current.graph).toEqual(full);
   expect(reloads).toHaveLength(0);
 });

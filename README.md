@@ -60,20 +60,21 @@ default and may be open together. Loading is never modal.
 The footer has one `mode` toggle button:
 
 ```text
-🔒  lock    anchor a local graph; a full repository/overview stays full
+🔒  lock    keep the lock target / loaded graph; selection does not re-root
 🔓  unlock  follow the active node; no active node shows the loaded graph
 ```
 
 The button shows the current mode and starts in `lock`. Locked uses the accent
 background; the unlocked icon is rendered grayscale. `lock` is runtime-only and
-always selectable. In a full repository/root overview, `lock` pins the full
-view: activating a node only selects and spotlights it. A local graph with no
-anchor enters a pending lock; the next node click supplies the anchor.
-Switching back to lock does not reload when the computed lock node is already
-the loaded graph root. `unlock` is the old focus mode, and the root/full view is
-just unlock with no active node: clear the selection or enter `projectName//`
-in the path bar. There is no separate `full` mode and no duplicated lock badge
-in the status text.
+always selectable. Entering lock takes the active node as its target when one is
+selected; otherwise the whole loaded graph is the target (including a full
+repository/overview). There is no pending step: selecting another node only
+changes details/highlighting. Changing depth, layout, labels, granularity or
+treeBy still recomputes the graph around that target; committing a new path
+leaves lock for unlock. `unlock` is the old focus mode, and the root/full view
+is just unlock with no active node: clear the selection or enter
+`projectName//` in the path bar. There is no separate `full` mode and no
+duplicated lock badge in the status text.
 
 ### Tree by
 

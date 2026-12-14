@@ -77,7 +77,7 @@ export interface ViewState {
   overlay: MetricOverlay;
   /** Unlock follows the active node; false shows the whole loaded graph. */
   focusArmed: boolean;
-  /** Runtime-only root captured when entering lock. */
+  /** Lock target; undefined means the whole loaded graph (including full). */
   lockAnchorId?: string;
 }
 

@@ -366,10 +366,10 @@ interface GraphWorkspace {
 - 控制流只标 `CALLS`；嵌套只高亮同级，不展开 flow stack。
 - 视图只有 `unlock` / `lock`；默认 `lock`。unlock 跟随当前 node，无 active node 时
   显示项目根/全图；通过清空选择或 `project//` 回到根。`full` 不再是独立模式。
-  lock 永远可选；local graph 无 active node 时是 pending，下一次点击才设 anchor。
-  full repository / roots overview 下 lock 是全文锁定，激活节点只选择/高亮，
-  不设 anchor、不改 path、不转局部图。切到 lock 时若计算出的 lock root 已经是
-  当前 graph root，不重新加载/布局。
+  lock target = 进入 lock 时的 active node；没有 active node 时就是当前已加载
+  的整张图（包括 full repository / roots overview）。没有 pending 步骤；
+  selection 变化不改变 target。改 depth/layout/labels/granularity/treeBy 会围绕
+  target 重新计算；path commit 离开 lock。切到 lock 本身不重新加载/布局。
 - depth 胶囊 sync 形态只有一个 both input + `🔗`；unsync 形态是 caller input +
   `{` + callee input；两种形态 capsule 总宽度固定。
 - 交互语义（节点/边点击、reveal、help）必须跨 runtime 共用；camera 实现可不同。
