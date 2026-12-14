@@ -29,7 +29,9 @@
   /* Text has its own size token; UI scale stays a separate zoom knob. */
   --code-graph-font-size: calc(var(--vscode-font-size, 13px) + 4px);
   --cg-font-size: var(--code-graph-font-size);
-  --cg-touch-target: 2.1lh;
+  /* Absolute size, not `lh`: footer controls live at different font sizes,
+     so `lh` would make the same token resolve to different heights per row. */
+  --cg-touch-target: 2.1rem;
 
   /* OLED-first dark fallbacks: pure black canvas, slightly lifted panels. */
   --cg-bg: var(--vscode-editor-background, light-dark(#ffffff, #000000));
@@ -39,13 +41,8 @@
   --cg-muted: var(--vscode-descriptionForeground, light-dark(#6f6f6f, #a8b0b8));
   --cg-accent: var(--vscode-button-background, light-dark(#0e639c, #4d9fff));
   --cg-accent-fg: var(--vscode-button-foreground, #ffffff);
-  /* Outlined by default; filled with the inverse palette while Setup is open. */
-  --cg-brand-pill-bg: transparent;
-  --cg-brand-pill-fg: var(--cg-text);
-  --cg-brand-pill-border: var(--cg-text);
-  --cg-brand-pill-active-bg: var(--cg-text);
-  --cg-brand-pill-active-fg: var(--cg-bg);
   --cg-control-border: color-mix(in srgb, var(--cg-muted) 55%, transparent);
+  --cg-control-radius: 0.4rem;
   --cg-flash-ok-bg: light-dark(#bbf7d0, #14532d);
   --cg-flash-ok-border: light-dark(#22c55e, #4ade80);
   --cg-flash-ok-glow: light-dark(#22c55e55, #4ade8033);

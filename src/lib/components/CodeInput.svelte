@@ -836,10 +836,11 @@
     display: flex;
     align-items: stretch;
     min-width: 0;
-    min-height: var(--cg-touch-target);
+    block-size: var(--cg-touch-target);
+    min-height: 0;
     overflow: hidden;
     border: 1px solid var(--vscode-input-border, var(--cg-line));
-    border-radius: 0.25rem;
+    border-radius: var(--cg-control-radius);
     background: var(--vscode-input-background, var(--cg-bg));
   }
 
@@ -859,7 +860,8 @@
     flex: 1;
     width: 100%;
     min-width: 0;
-    min-height: var(--cg-touch-target);
+    block-size: 100%;
+    min-height: 0;
     padding: 0.3375lh 0.5625ch;    overflow-x: auto;
     white-space: nowrap;
     border: 0;

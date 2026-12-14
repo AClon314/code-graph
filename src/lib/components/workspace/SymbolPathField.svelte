@@ -344,7 +344,8 @@
 
   :global(.path-action) {
     min-width: var(--cg-touch-target);
-    min-height: var(--cg-touch-target);
+    block-size: 100%;
+    min-height: 0;
     padding: 0 0.2625ch;    border: 0;
     border-left: 1px solid var(--vscode-input-border, var(--cg-line));
     background: transparent;

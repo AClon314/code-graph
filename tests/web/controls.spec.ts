@@ -45,3 +45,37 @@ test("the depth capsule keeps one width across both shapes", async ({ page }, te
   expect(Math.abs(restoredWidth! - syncWidth!)).toBeLessThanOrEqual(1);
   finishPageIssues(issues, testInfo);
 });
+
+test("footer rows share one compact control size and radius", async ({ page }, testInfo) => {
+  const issues = watchPage(page, testInfo);
+  await page.goto("/?path=demo//src/features.ts%23useAlias");
+  await expect(page.getByRole("group", { name: /Call graph for/ })).toBeVisible();
+
+  const selectors = [
+    ".brand-pill",
+    ".path-bar .field",
+    ".bar-actions .tool-button",
+    ".split-action",
+    ".view-toggle",
+    ".depth-capsule",
+    ".overlay-select",
+    ".layout-select",
+    ".symbol-filter summary",
+  ];
+  const metrics = await page.evaluate((items) => items.map((selector) => {
+    const element = document.querySelector(selector);
+    if (!element) return { selector, height: null, radius: "" };
+    const box = element.getBoundingClientRect();
+    return {
+      selector,
+      height: Math.round(box.height * 10) / 10,
+      radius: getComputedStyle(element).borderRadius,
+    };
+  }), selectors);
+
+  expect(metrics.filter((metric) => metric.height === null)).toEqual([]);
+  const heights = metrics.map((metric) => metric.height as number);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  expect(new Set(metrics.map((metric) => metric.radius)).size).toBe(1);
+  finishPageIssues(issues, testInfo);
+});

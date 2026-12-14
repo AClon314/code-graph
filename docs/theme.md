@@ -42,6 +42,12 @@ deliberately uses `clientWidth` / `clientHeight` (local px), not
 `getBoundingClientRect()` (visual px), so UI scaling does not make the graph
 shrink twice.
 
+Footer controls use one absolute height, `--cg-touch-target: 2.1rem`, and one
+shared `--cg-control-radius`. The size is intentionally not written in `lh`:
+the status and operation rows have different font sizes, so an `lh` token would
+resolve to different heights in each row. This also keeps the path field, depth
+capsule, selects and square toggles aligned without per-component overrides.
+
 The default font size is intentionally larger than the spacing-only baseline:
 the standalone shell declares `17px`, and VS Code derives
 `calc(var(--vscode-font-size) + 4px)`; the `0.95` shell zoom baseline keeps the

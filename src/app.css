@@ -108,7 +108,7 @@ h3 {
   grid-template-areas: "brand path actions";
   grid-template-columns: minmax(0, auto) minmax(12ch, 1fr) auto;
   align-items: center;
-  gap: 0.6ch;  padding: 0.3375lh 0.75ch;  border-top: 1px solid var(--line);
+  gap: 0.6ch;  padding: 0.15lh 0.75ch;  border-top: 1px solid var(--line);
   background: var(--panel);
 }
 
@@ -121,14 +121,14 @@ h3 {
 
 .brand-pill {
   flex: none;
-  min-height: var(--cg-touch-target);
-  padding: 0.135lh 0.675ch;  border: 1px solid var(--cg-brand-pill-border, var(--text));
-  border-radius: 999px;
-  background: var(--cg-brand-pill-bg, transparent);
-  color: var(--cg-brand-pill-fg, var(--text));
+  block-size: var(--cg-touch-target);
+  padding: 0 0.675ch;  border: 1px solid var(--text);
+  border-radius: var(--cg-control-radius);
+  background: transparent;
+  color: var(--text);
   font: inherit;
   font-size: 0.74rem;
-  line-height: 1.45;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -140,8 +140,8 @@ h3 {
 }
 
 .brand-pill.active {
-  background: var(--cg-brand-pill-active-bg, var(--text));
-  color: var(--cg-brand-pill-active-fg, var(--bg));
+  background: var(--text);
+  color: var(--bg);
 }
 
 .path-bar {
@@ -174,9 +174,10 @@ h3 {
   min-width: 0;
   align-items: stretch;
   overflow: hidden;
-  min-height: var(--cg-touch-target);
+  block-size: var(--cg-touch-target);
+  min-height: 0;
   border: 1px solid var(--cg-control-border, color-mix(in srgb, var(--cg-muted) 55%, transparent));
-  border-radius: 999px;
+  border-radius: var(--cg-control-radius);
   background: transparent;
 }
 
@@ -197,8 +198,9 @@ h3 {
 
 .mode-select {
   max-width: 11ch;
-  min-height: var(--cg-touch-target);
-  padding: 0.15lh 0.4875ch 0.15lh 0.3375ch;  border: 0;
+  block-size: 100%;
+  min-height: 0;
+  padding: 0 0.4875ch 0 0.3375ch;  border: 0;
   border-left: 1px solid var(--cg-control-border, color-mix(in srgb, var(--cg-muted) 55%, transparent));
   border-radius: 0;
   background: transparent;
@@ -376,7 +378,11 @@ h3 {
 
 .tool-button {
   min-width: var(--cg-touch-target);
-  padding: 0.2625lh 0.525ch;  font-size: 0.78rem;
+  min-height: 0;
+  block-size: var(--cg-touch-target);
+  padding: 0 0.525ch;  border-radius: var(--cg-control-radius);
+  font-size: 0.78rem;
+  line-height: 1;
 }
 
 .icon-button {
@@ -404,9 +410,10 @@ h3 {
 .view-control select,
 .view-control input[type="number"] {
   min-width: 10ch;
-  min-height: var(--cg-touch-target);
-  padding: 0.15lh 0.3375ch;  border: 1px solid var(--vscode-dropdown-border, var(--line));
-  border-radius: 0.25rem;
+  block-size: var(--cg-touch-target);
+  min-height: 0;
+  padding: 0 0.3375ch;  border: 1px solid var(--vscode-dropdown-border, var(--line));
+  border-radius: var(--cg-control-radius);
   background: var(--vscode-dropdown-background, var(--panel));
   color: var(--vscode-dropdown-foreground, var(--text));
   font-size: 0.74rem;
@@ -811,11 +818,12 @@ h3 {
   grid-auto-flow: column;
   align-items: stretch;
   inline-size: calc(4.5ch * 2 + 3.25ch);
-  min-height: var(--cg-touch-target);
+  block-size: var(--cg-touch-target);
+  min-height: 0;
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--vscode-dropdown-border, var(--line));
-  border-radius: 999px;
+  border-radius: var(--cg-control-radius);
   background: var(--vscode-dropdown-background, var(--panel));
 }
 
@@ -881,7 +889,7 @@ h3 {
   box-sizing: border-box;
   padding: 0;
   border: 1px solid var(--vscode-dropdown-border, var(--line));
-  border-radius: 0.55rem;
+  border-radius: var(--cg-control-radius);
   background: var(--vscode-dropdown-background, var(--panel));
   color: var(--muted);
   font-family: inherit;
@@ -955,10 +963,15 @@ h3 {
 }
 
 .symbol-filter summary {
-  cursor: pointer;
-  padding: 0.15lh 0.25ch;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--cg-touch-target);
+  padding: 0 0.25ch;
   border: 1px solid var(--line);
-  border-radius: 0.3rem;
+  border-radius: var(--cg-control-radius);
+  cursor: pointer;
+  list-style: none;
   user-select: none;
 }
 
